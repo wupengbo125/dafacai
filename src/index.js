@@ -173,6 +173,8 @@ async function createLog(req, env, by) {
   if (!task) return bad('任务不存在', 404);
   const secs = Math.max(0, Math.min(24 * 3600, Number(body.secs) || 0));
   if (task.minutes > 0 && secs < task.minutes * 60) return bad(`计时没跑满，需 ${task.minutes} 分钟`, 400);
+  const dup = await env.DB.prepare('SELECT id FROM logs WHERE task_id=? AND day=?').bind(task.id, d).first();
+  if (dup) return bad('这件事今天已经交付过了', 409);
   const now = Math.floor(Date.now() / 1000);
   const res = await env.DB.prepare(
     'INSERT INTO logs (task_id,day,title,cat,gained,secs,photo,created_at) VALUES (?,?,?,?,?,?,?,?)'

@@ -53,6 +53,8 @@ async function api(path, opts = {}) {
   return data;
 }
 const post = (p, body) => api(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+let busy = false;
+const emsg = (e) => (/fetch|network|ERR_/i.test(String((e && e.message) || '')) ? '网络不通，再试一次' : String((e && e.message) || '出错了'));
 
 function toast(msg) {
   const el = $('#toast');
@@ -106,7 +108,8 @@ function renderNow() {
     $('#nowMeta').textContent = '该做的都做了。开了宝箱，明天再来。';
     $('#nowGain').textContent = '';
     $('#nowBar').parentElement.hidden = true;
-    actions.innerHTML = `<button class="sysbtn" data-chest>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
+    const chestReady = !!(state.chest && state.chest.ready > 0);
+    actions.innerHTML = `<button class="sysbtn" data-chest ${chestReady ? '' : 'disabled'}>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
     actions.querySelector('[data-chest]').onclick = openChest;
     actions.querySelector('[data-dlg-task]').onclick = () => $('#taskDlg').showModal();
     return;
@@ -177,11 +180,13 @@ function renderVault() {
     </div>`).join('');
   $('#rewards').querySelectorAll('[data-redeem]').forEach((b) => {
     b.onclick = async () => {
+      if (busy) return; busy = true; b.disabled = true;
       try {
         ding('big');
         const r = await post(`/api/rewards/${b.dataset.redeem}/redeem`);
         state = r.state; render(); toast('兑换成功，去享用');
-      } catch (e) { toast(e.message); }
+      } catch (e) { b.disabled = false; toast(emsg(e)); }
+      finally { busy = false; }
     };
   });
 }
@@ -190,6 +195,7 @@ function renderVault() {
 const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 const START_KEY = 'dfc_started';
 function startExec(t) {
+  if (execElapsed(t) !== null) return;
   ding('open');
   try { localStorage.setItem(START_KEY, JSON.stringify({ id: t.id, day: dayStr(), at: Date.now() })); } catch {}
   renderNow();
@@ -203,7 +209,7 @@ function execElapsed(t) {
 }
 function clearStart() { try { localStorage.removeItem(START_KEY); } catch {} }
 setInterval(() => {
-  if (!state) return;
+  if (!state || !Array.isArray(state.tasks)) return;
   const t = state.tasks.find((x) => x.id === state.active);
   if (!t || t.minutes <= 0) return;
   const elapsed = execElapsed(t);
@@ -222,16 +228,18 @@ setInterval(() => {
 
 /* ---------- 完成 ---------- */
 async function finish(t, secs) {
-  clearStart();
+  if (busy) return; busy = true;
   try {
     const r = await post('/api/logs', { task_id: t.id, secs, day: dayStr() });
+    clearStart();
     const before = state.level.level;
     state = r.state;
     combo = Date.now() - lastDone < 6 * 3600 * 1000 ? combo + 1 : 1;
     lastDone = Date.now();
     render();
     finishScene(t.title, r.gained, r.cat, before);
-  } catch (e) { renderNow(); toast(e.message); }
+  } catch (e) { renderNow(); toast(emsg(e)); }
+  finally { busy = false; }
 }
 
 function finishScene(name, gain, cat, beforeLevel) {
@@ -268,17 +276,20 @@ function finishScene(name, gain, cat, beforeLevel) {
 
 /* ---------- 换一条 ---------- */
 async function skip() {
-  clearStart();
+  if (busy) return; busy = true;
   try {
     const r = await post('/api/skip', { day: dayStr() });
+    clearStart();
     state = r.state;
     render();
     toast('换了一条，扣 10 功时');
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(emsg(e)); }
+  finally { busy = false; }
 }
 
 /* ---------- 宝箱 ---------- */
 async function openChest() {
+  if (busy) return; busy = true;
   try {
     ding('open');
     const r = await post('/api/chest');
@@ -287,7 +298,8 @@ async function openChest() {
     ding('big');
     toast(`开出 ${r.gain} 功时`);
     finishScene('系统赏赐', r.gain, '财库', state.level.level);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(emsg(e)); }
+  finally { busy = false; }
 }
 
 /* ---------- 登录 ---------- */
@@ -306,7 +318,7 @@ $('#loginForm').onsubmit = async (e) => {
     $('#login').hidden = true;
     await load();
     ding('open');
-  } catch (err) { $('#loginErr').textContent = err.message; }
+  } catch (err) { $('#loginErr').textContent = emsg(err); }
 };
 $('#logout').onclick = async () => {
   await fetch('/api/logout', { method: 'POST' });
@@ -318,7 +330,11 @@ $('#vaultBtn').onclick = () => { renderVault(); $('#vaultDlg').showModal(); };
 document.querySelectorAll('[data-dlg]').forEach((b) => { b.onclick = () => $('#' + b.dataset.dlg)?.showModal?.(); });
 
 $('#taskDlg').addEventListener('close', async () => {
-  if ($('#taskDlg').returnValue !== 'ok') return;
+  const dlg = $('#taskDlg');
+  const rv = dlg.returnValue;
+  dlg.returnValue = '';
+  if (rv !== 'ok') return;
+  if (busy) return; busy = true;
   const f = $('#taskForm');
   try {
     const r = await post('/api/tasks', {
@@ -328,10 +344,23 @@ $('#taskDlg').addEventListener('close', async () => {
       minutes: Number(f.elements.minutes.value),
     });
     state = r.state; render(); ding('open'); toast('新任务已派发'); f.reset();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(emsg(e)); }
+  finally { busy = false; }
+});
+
+/* 弹窗：关闭按钮、点背景收起（手机没有 ESC） */
+$('#vaultClose').onclick = () => $('#vaultDlg').close();
+$('#taskCancel').onclick = () => $('#taskDlg').close('cancel');
+[$('#taskDlg'), $('#vaultDlg')].forEach((d) => {
+  d.addEventListener('click', (e) => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  });
 });
 
 $('#addReward').onclick = async () => {
+  if (busy) return; busy = true; $('#addReward').disabled = true;
   const f = $('#rewardForm');
   try {
     const r = await post('/api/rewards', {
@@ -339,7 +368,8 @@ $('#addReward').onclick = async () => {
       cost: Number(f.elements.cost.value),
     });
     state = r.state; render(); toast('奖励已入库'); f.reset();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(emsg(e)); }
+  finally { busy = false; $('#addReward').disabled = false; }
 };
 
 $('#clearOk').onclick = () => { $('#clear').hidden = true; };
