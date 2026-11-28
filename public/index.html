@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>大发财系统</title>
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#04070c">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon.svg">
 <link rel="icon" href="/icon.svg">
@@ -12,76 +12,108 @@
 </head>
 <body>
 
+<!-- 开机：系统绑定 -->
+<div id="boot" class="boot">
+  <div class="boot-grid"></div>
+  <div class="boot-core">
+    <div class="boot-ring"></div>
+    <div class="boot-seal">發</div>
+  </div>
+  <pre id="bootLog" class="boot-log"></pre>
+  <button id="bootBtn" class="sysbtn" hidden>绑定系统</button>
+</div>
+
+<!-- 登录 -->
 <section id="login" hidden>
-  <h1>大发财系统</h1>
-  <p class="sub">口令进入</p>
-  <form id="loginForm">
-    <input id="pw" type="password" inputmode="text" autocomplete="current-password" placeholder="输入口令" required>
-    <button type="submit">进入</button>
-  </form>
-  <p id="loginErr" class="err"></p>
+  <div class="glass login-box">
+    <p class="sys-line">【系统】检测到未登记的宿主，请核验身份</p>
+    <h1>大发财系统</h1>
+    <form id="loginForm">
+      <input id="pw" type="password" placeholder="口令" required>
+      <button class="sysbtn" type="submit">验证</button>
+    </form>
+    <p id="loginErr" class="err"></p>
+  </div>
 </section>
 
 <main id="app" hidden>
-  <header>
-    <div class="brand">
-      <span class="seal">發</span>
-      <div>
-        <h1>大发财系统</h1>
-        <p class="sub" id="dayLine"></p>
-      </div>
-    </div>
-    <button id="logout" class="ghost">退出</button>
-  </header>
+  <div class="scan"></div>
 
-  <section class="panel stats">
-    <div class="stat"><b id="sLevel">1</b><span>等级</span></div>
-    <div class="stat"><b id="sTotal">0</b><span>总功时</span></div>
-    <div class="stat"><b id="sToday">0/0</b><span>今日</span></div>
-    <div class="stat"><b id="sStreak">0</b><span>连续天</span></div>
-    <div class="levelbar"><i id="levelFill"></i></div>
-    <p class="hint" id="levelHint"></p>
-  </section>
+  <header class="hud">
+    <div class="hud-l">
+      <span id="rank" class="rank">LV.1 · 凡夫</span>
+      <span class="sysid">SYSTEM v1.0</span>
+    </div>
+    <div class="hud-r">
+      <b id="hTotal">0</b><span>功时</span>
+    </div>
+  </header>
+  <div class="xp"><i id="xpFill"></i></div>
+  <p class="xp-hint" id="xpHint"></p>
 
   <section class="attrs" id="attrs"></section>
 
+  <div class="meta-line">
+    <span>今日 <b id="mToday">0/0</b></span>
+    <span>连击 <b id="mCombo">0</b></span>
+    <span>连续 <b id="mStreak">0</b> 天</span>
+  </div>
+
   <section>
-    <div class="section-head"><h2>今日任务</h2><button class="ghost small" data-dlg="taskDlg">＋ 新任务</button></div>
-    <div id="tasks" class="list"></div>
+    <div class="sec-head"><h2>任务派发</h2><button class="ghost tiny" data-dlg="taskDlg">＋ 新任务</button></div>
+    <div id="tasks" class="quests"></div>
   </section>
 
   <section>
-    <div class="section-head"><h2>奖励池</h2><button class="ghost small" data-dlg="rewardDlg">＋ 新奖励</button></div>
+    <div class="sec-head"><h2>系统宝库</h2><button class="ghost tiny" data-dlg="rewardDlg">＋ 新奖励</button></div>
     <p class="hint" id="poolHint"></p>
-    <div id="rewards" class="list"></div>
+    <div id="rewards" class="vault"></div>
   </section>
 
   <section>
-    <div class="section-head"><h2>近七日</h2></div>
+    <div class="sec-head"><h2>修行轨迹</h2></div>
     <div id="recent" class="chart"></div>
   </section>
 
   <section id="todayLogs" hidden>
-    <div class="section-head"><h2>今日流水</h2></div>
-    <div id="logs" class="list"></div>
+    <div class="sec-head"><h2>今日记录</h2></div>
+    <div id="logs" class="quests"></div>
   </section>
+
+  <footer class="foot">
+    <button id="logout" class="ghost tiny">解除绑定</button>
+  </footer>
 </main>
+
+<!-- 结算 -->
+<div id="clear" class="clear" hidden>
+  <div class="clear-panel glass">
+    <p class="sys-line" id="clearLine">【系统】任务达成，开始结算</p>
+    <h2 class="clear-title">任务完成</h2>
+    <p class="clear-name" id="clearName"></p>
+    <div class="clear-gain"><b id="clearGain">+0</b><span>功时</span></div>
+    <div class="clear-cat" id="clearCat"></div>
+    <div class="combo" id="clearCombo" hidden>连击 ×1</div>
+    <div class="clear-xp"><i id="clearXpFill"></i></div>
+    <button class="sysbtn" id="clearOk">继续</button>
+  </div>
+</div>
 
 <dialog id="taskDlg">
   <form method="dialog" id="taskForm">
     <h3>新任务</h3>
     <input name="title" placeholder="做什么，比如 站桩 30 分钟" required maxlength="40">
-    <div class="row">
+    <div class="row3">
       <select name="cat">
         <option>体魄</option><option>心性</option><option>学识</option><option>财库</option>
       </select>
       <input name="points" type="number" min="1" max="500" value="20" placeholder="功时">
       <input name="minutes" type="number" min="0" max="600" value="0" placeholder="分钟">
     </div>
-    <p class="hint">分钟填 0 就是打卡任务；填了分钟必须计时跑满。</p>
+    <p class="hint">分钟填 0 就是打卡任务；填了必须计时跑满才结算。</p>
     <menu>
       <button value="cancel" class="ghost">取消</button>
-      <button value="ok" class="primary">加上</button>
+      <button value="ok" class="sysbtn">派发</button>
     </menu>
   </form>
 </dialog>
@@ -93,7 +125,7 @@
     <input name="cost" type="number" min="1" value="100" placeholder="需要多少功时">
     <menu>
       <button value="cancel" class="ghost">取消</button>
-      <button value="ok" class="primary">加上</button>
+      <button value="ok" class="sysbtn">入库</button>
     </menu>
   </form>
 </dialog>
