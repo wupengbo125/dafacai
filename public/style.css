@@ -14,43 +14,40 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-/* 固定容器内滚动：消掉移动端上下的橡皮筋回弹，背景始终铺满 */
-html{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;
-  background:#0d1f2a;color-scheme:dark}
+/* 单一背景层：html 与 .sky 用完全相同的渐变，任何一层露出来都是同一个色，不会出现分界线 */
+html{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;color-scheme:dark;
+  background:#0f2734}
 html,body{color:var(--ink);
   font:15px/1.55 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;
   -webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{position:fixed;inset:0;margin:0 auto;width:100%;max-width:680px;
-  overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;
-  -webkit-overflow-scrolling:touch;
-  background:#0d1f2a;
-  padding:calc(14px + env(safe-area-inset-top))
+  background:transparent;overflow:hidden;overscroll-behavior:none;
+  padding:calc(12px + env(safe-area-inset-top))
           calc(16px + env(safe-area-inset-right))
-          calc(44px + env(safe-area-inset-bottom))
+          calc(10px + env(safe-area-inset-bottom))
           calc(16px + env(safe-area-inset-left))}
-body::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;
-  background:radial-gradient(120% 100% at 50% 45%,transparent 60%,rgba(0,0,0,.35) 100%)}
+/* 不再压暗四角：上下同色，避免出现分界线 */
 
 /* ---------- 空间分层：深蓝底 + 蓝色辉光 + 网格 ---------- */
 .sky{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(1100px 760px at 50% -6%, rgba(77,248,228,.28), transparent 64%),
-    radial-gradient(820px 620px at 90% 106%, rgba(64,150,210,.22), transparent 62%),
-    radial-gradient(700px 560px at 6% 62%, rgba(53,230,213,.14), transparent 66%),
-    linear-gradient(#102630,#081720 72%)}
+  background:#0f2734}
 .sky::after{content:"";position:absolute;inset:0;opacity:.6;
   background:
     linear-gradient(rgba(77,248,228,.1) 1px,transparent 1px) 0 0/100% 46px,
     linear-gradient(90deg,rgba(77,248,228,.1) 1px,transparent 1px) 0 0/46px 100%;
   mask-image:radial-gradient(120% 90% at 50% 0%,#000 34%,transparent 88%)}
 #dust{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.7}
-.halo{position:fixed;z-index:1;left:50%;top:26%;width:min(520px,92vw);height:420px;
-  transform:translate(-50%,-50%);pointer-events:none;filter:blur(46px);
-  background:radial-gradient(circle,rgba(77,248,228,.5),rgba(77,248,228,.14) 55%,transparent 74%)}
-.halo.gold{top:72%;width:min(420px,88vw);height:300px;
-  background:radial-gradient(circle,rgba(64,170,255,.24),transparent 70%)}
+/* 全屏辉光去掉：上下必须同色 */
+.halo{display:none}
 
 main,header,section,.hud{position:relative;z-index:2}
+/* 第二页整屏定高：页面本身不滚动，只有消息流内部可滚 */
+#app{display:flex;flex-direction:column;height:100%;min-height:0}
+.hud,.xp,.xp-hint,.chips,.path,.now,.chest-wrap,.foot{flex:0 0 auto}
+.feed-sec{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.feed{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.feed::-webkit-scrollbar{width:0;height:0;display:none}
 
 /* ---------- 文本层级 ---------- */
 .hud{display:flex;justify-content:space-between;align-items:flex-end;margin:2px 0 10px}
@@ -64,7 +61,7 @@ main,header,section,.hud{position:relative;z-index:2}
 .xp{height:2px;background:rgba(53,230,213,.1);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(53,230,213,.25),var(--cyan));
   box-shadow:0 0 14px rgba(53,230,213,.7);transition:width .6s}
-.xp-hint{font-size:10px;color:rgba(150,190,205,.9);margin:7px 0 16px;letter-spacing:1px}
+.xp-hint{font-size:10px;color:rgba(150,190,205,.9);margin:6px 0 10px;letter-spacing:1px}
 
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .chip{position:relative;padding:9px 10px;border:1px solid rgba(77,248,228,.28);border-radius:8px;
@@ -73,14 +70,14 @@ main,header,section,.hud{position:relative;z-index:2}
 .chip b{font-size:17px;display:block;line-height:1.3;font-variant-numeric:tabular-nums}
 .chip .cb{display:block;height:1px;background:rgba(53,230,213,.14);margin-top:6px;overflow:hidden}
 .chip .cb em{display:block;height:100%;background:var(--cyan2);box-shadow:0 0 8px rgba(53,230,213,.5)}
-.path{font-size:9px;color:rgba(140,180,196,.8);letter-spacing:1px;margin:0 0 20px}
+.path{font-size:9px;color:rgba(140,180,196,.8);letter-spacing:1px;margin:0 0 10px}
 
 /* ---------- 主面板：磨砂玻璃 + 多层描边立体框 ---------- */
-.now{position:relative;margin:0 0 8px;padding:0 2px}
+.now{position:relative;margin:0 0 6px;padding:0 2px}
 .now::before{content:"";position:absolute;inset:-46px -30px -34px;z-index:-1;pointer-events:none;
   background:radial-gradient(58% 52% at 50% 42%,rgba(77,248,228,.4),rgba(77,248,228,.12) 62%,transparent 78%);
   filter:blur(16px)}
-.now-glass{position:relative;padding:0 22px 24px;border-radius:6px;
+.now-glass{position:relative;padding:0 20px 18px;border-radius:6px;
   background:var(--glass);
   backdrop-filter:blur(22px) saturate(140%);
   -webkit-backdrop-filter:blur(22px) saturate(140%);
@@ -122,22 +119,22 @@ main,header,section,.hud{position:relative;z-index:2}
 /* 顶栏：压在外框线上，下方一条发光分隔线 */
 .now-head{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
   font:10px/1 ui-monospace,Menlo,monospace;color:rgba(180,250,245,.95);letter-spacing:3px;
-  margin:0 -22px 18px;padding:11px 18px 11px;
+  margin:0 -20px 12px;padding:10px 18px 10px;
   border-bottom:1px solid rgba(77,248,228,.6);
   background:linear-gradient(90deg,rgba(77,248,228,.16),rgba(77,248,228,.05) 40%,rgba(77,248,228,.16));
   text-shadow:0 0 8px rgba(53,230,213,.6)}
 .now-body{position:relative;z-index:1}
-.now-title{font-size:31px;line-height:1.3;letter-spacing:3px;margin:0;text-align:center;color:#d8fbf8;
+.now-title{font-size:26px;line-height:1.25;letter-spacing:3px;margin:0;text-align:center;color:#d8fbf8;
   text-shadow:0 0 18px rgba(53,230,213,.7),0 0 46px rgba(53,230,213,.4),0 0 90px rgba(53,230,213,.2)}
-.now-meta{text-align:center;font-size:11px;color:rgba(155,196,212,.95);letter-spacing:2px;margin-top:12px}
-.now-bar{height:3px;width:70%;margin:16px auto 0;background:rgba(53,230,213,.16);
+.now-meta{text-align:center;font-size:11px;color:rgba(155,196,212,.95);letter-spacing:2px;margin-top:8px}
+.now-bar{height:3px;width:70%;margin:10px auto 0;background:rgba(53,230,213,.16);
   box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 .now-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(53,230,213,.5),var(--cyan));
   box-shadow:0 0 12px rgba(53,230,213,.85);transition:width .5s}
-.now-gain{text-align:center;color:var(--cyan);font-size:27px;letter-spacing:1px;margin-top:18px;
+.now-gain{text-align:center;color:var(--cyan);font-size:22px;letter-spacing:1px;margin-top:10px;
   font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(53,230,213,.55)}
-.now-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
-.quickline{text-align:center;font-size:10px;color:rgba(150,190,205,.9);margin:12px 0 0;letter-spacing:1px}
+.now-actions{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.quickline{text-align:center;font-size:10px;color:rgba(150,190,205,.9);margin:8px 0 0;letter-spacing:1px}
 .quickline b{color:rgba(230,244,248,.95);font-variant-numeric:tabular-nums}
 
 /* 漂浮数值 */
@@ -164,15 +161,15 @@ button{font:inherit;border:0;border-radius:6px;padding:10px 16px;
   box-shadow:0 0 16px rgba(53,230,213,.3) inset}
 
 /* ---------- 宝箱 ---------- */
-.chest-wrap{text-align:center;margin:20px 0 8px}
-.chest{position:relative;padding:13px 28px;border-radius:8px;letter-spacing:4px;
+.chest-wrap{text-align:center;margin:10px 0 4px}
+.chest{position:relative;padding:11px 26px;border-radius:8px;letter-spacing:4px;
   border:1px solid rgba(77,248,228,.5);color:var(--cyan);
   background:radial-gradient(circle at 50% 20%,rgba(53,230,213,.2),rgba(10,24,30,.8));
   box-shadow:0 0 30px rgba(53,230,213,.3),inset 0 0 24px rgba(53,230,213,.1)}
 .chest:disabled{opacity:.4;box-shadow:none}
 
 /* ---------- 消息流 ---------- */
-.sec-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px}
 h2{font-size:10px;letter-spacing:5px;color:rgba(160,205,220,.95);font-weight:400;margin:0}
 .feed{display:flex;flex-direction:column;gap:5px}
 .feed-row{display:flex;gap:12px;font:11px/1.6 ui-monospace,Menlo,monospace;
@@ -233,7 +230,7 @@ menu{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:0}
 .reward button{width:100%}
 
 /* ---------- 登录 / 开机 ---------- */
-#login{min-height:calc(100dvh - 58px);display:grid;place-items:center;padding:8px 0}
+#login{height:100%;display:grid;place-items:center;padding:0}
 .login-box{padding:26px 20px;width:min(92vw,340px);text-align:center;
   background:var(--glass);border:1px solid var(--line);border-radius:6px;
   backdrop-filter:blur(22px) saturate(140%);
@@ -268,7 +265,18 @@ menu{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:0}
   background:rgba(8,18,24,.95);border:1px solid rgba(53,230,213,.55);color:var(--cyan);
   padding:9px 16px;border-radius:5px;font-size:12px;letter-spacing:1px;max-width:88vw;
   box-shadow:0 0 26px rgba(53,230,213,.3)}
-.foot{display:flex;justify-content:center;gap:8px;margin-top:30px;flex-wrap:wrap}
+.foot{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .foot .vault-btn{display:inline-flex;align-items:center;gap:6px}
 .foot .vault-btn img{width:18px;height:18px;border-radius:3px;opacity:.85}
 .hint{font-size:10px;color:rgba(111,139,156,.75);letter-spacing:1px}
+
+/* 矮屏（小尺寸手机 / 浏览器带地址栏）只留核心一屏，不再挤压 */
+@media (max-height:720px){
+  .feed-sec{display:none}
+  .now-title{font-size:23px}
+  .now-gain{font-size:19px;margin-top:8px}
+  .now-meta{font-size:10px}
+  .path{display:none}
+  .chest-wrap{margin:8px 0 2px}
+  .chest{padding:9px 22px}
+}

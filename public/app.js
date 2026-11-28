@@ -106,7 +106,6 @@ function renderNow() {
     box.textContent = '今日已清空';
     $('#nowMeta').textContent = '该做的都做了。开了宝箱，明天再来。';
     $('#nowGain').textContent = '';
-    $('#nowPool').textContent = '';
     $('#nowBar').style.width = '0%';
     actions.innerHTML = `<button class="sysbtn" data-chest>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
     actions.querySelector('[data-chest]').onclick = openChest;
@@ -114,9 +113,7 @@ function renderNow() {
     return;
   }
 
-  const left = state.tasks.filter((x) => !x.done).length;
   $('#nowLabel').textContent = '系统发布';
-  $('#nowPool').textContent = '仅此一件';
   box.textContent = t.title;
   $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
   $('#nowGain').textContent = `+${t.points} 功时`;
