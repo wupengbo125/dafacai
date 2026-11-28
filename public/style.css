@@ -83,6 +83,7 @@ button{font:inherit;border:0;border-radius:10px;padding:9px 15px;background:#122
 .xp{height:5px;border-radius:3px;background:#0a141b;border:1px solid rgba(53,230,213,.15);overflow:hidden}
 .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan2),var(--cyan));
   box-shadow:0 0 12px rgba(53,230,213,.6);transition:width .6s}
+.path{font-size:11px;color:var(--dim);margin:-4px 0 14px;letter-spacing:.5px}
 .xp-hint{font-size:11px;color:var(--dim);margin:6px 0 14px}
 
 .attrs{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}

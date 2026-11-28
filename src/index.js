@@ -58,9 +58,9 @@ async function authed(req, env) {
 const today = (day) => (typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null);
 
 function levelOf(total) {
-  const level = Math.floor(Math.sqrt(total / 50)) + 1;
-  const floor = 50 * (level - 1) ** 2;
-  const next = 50 * level ** 2;
+  const level = Math.floor(total / 100) + 1;
+  const floor = 100 * (level - 1);
+  const next = 100 * level;
   return { level, floor, next, toNext: Math.max(0, next - total), pct: Math.round(((total - floor) / (next - floor)) * 100) };
 }
 
