@@ -64,6 +64,42 @@ function levelOf(total) {
   return { level, floor, next, toNext: Math.max(0, next - total), pct: Math.round(((total - floor) / (next - floor)) * 100) };
 }
 
+const dayMinus = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
+
+// 系统/AI 派活的规则：今天没做过、两天内没重复、往最久没练的属性倾斜
+async function pickTask(env, day, excludeId = null) {
+  const tasks = (await env.DB.prepare('SELECT id,title,cat,points,minutes FROM tasks WHERE active=1').all()).results;
+  const logs = (await env.DB.prepare('SELECT task_id, cat, day FROM logs WHERE day>=?').bind(dayMinus(day, 6)).all()).results;
+  const doneToday = new Set(logs.filter((l) => l.day === day).map((l) => l.task_id));
+  const recent = new Set(logs.filter((l) => l.day >= dayMinus(day, 2)).map((l) => l.task_id));
+  const load = {};
+  for (const l of logs) load[l.cat] = (load[l.cat] || 0) + 1;
+
+  let cands = tasks.filter((t) => !doneToday.has(t.id) && !recent.has(t.id) && t.id !== excludeId);
+  if (!cands.length) cands = tasks.filter((t) => !doneToday.has(t.id) && t.id !== excludeId);
+  if (!cands.length) cands = tasks.filter((t) => !doneToday.has(t.id));
+  cands.sort((a, b) => (load[a.cat] || 0) - (load[b.cat] || 0) || b.points - a.points || a.id - b.id);
+  return cands[0] || null;
+}
+
+async function setActive(env, taskId, by = 'system') {
+  await env.DB.prepare('INSERT INTO active_task (id,task_id,set_at,set_by) VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET task_id=excluded.task_id, set_at=excluded.set_at, set_by=excluded.set_by')
+    .bind(taskId, Math.floor(Date.now() / 1000), by).run();
+}
+
+async function currentActive(env, day) {
+  const row = await env.DB.prepare('SELECT task_id FROM active_task WHERE id=1').first();
+  const done = await env.DB.prepare('SELECT 1 AS x FROM logs WHERE task_id=? AND day=?').bind(row?.task_id || -1, day).first();
+  if (row?.task_id && !done) {
+    const t = await env.DB.prepare('SELECT id FROM tasks WHERE id=? AND active=1').bind(row.task_id).first();
+    if (t) return row.task_id;
+  }
+  const picked = await pickTask(env, day);
+  if (!picked) return null;
+  await setActive(env, picked.id);
+  return picked.id;
+}
+
 async function buildState(env, day) {
   const d = today(day) || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -106,8 +142,11 @@ async function buildState(env, day) {
   const done = new Map();
   for (const log of todayRes.results) if (!done.has(log.task_id)) done.set(log.task_id, log);
 
+  const activeId = await currentActive(env, d);
+
   return {
     day: d,
+    active: activeId,
     level: levelOf(total),
     total,
     spent,
@@ -126,6 +165,34 @@ async function buildState(env, day) {
       ready: Math.max(0, Math.floor((doneAllRes.results[0]?.n || 0) / 10) - (chestsRes.results[0]?.n || 0)),
     },
   };
+}
+
+async function createLog(req, env, by) {
+  const body = await readBody(req);
+  const d = today(body.day) || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const task = await env.DB.prepare('SELECT * FROM tasks WHERE id=? AND active=1').bind(Number(body.task_id)).first();
+  if (!task) return bad('任务不存在', 404);
+  const secs = Math.max(0, Math.min(24 * 3600, Number(body.secs) || 0));
+  if (task.minutes > 0 && secs < task.minutes * 60) return bad(`计时没跑满，需 ${task.minutes} 分钟`, 400);
+  const now = Math.floor(Date.now() / 1000);
+  const res = await env.DB.prepare(
+    'INSERT INTO logs (task_id,day,title,cat,gained,secs,photo,created_at) VALUES (?,?,?,?,?,?,?,?)'
+  ).bind(task.id, d, task.title, task.cat, task.points, secs, body.photo || null, now).run();
+  await env.DB.prepare('DELETE FROM active_task WHERE id=1').run();
+  return json({ ok: true, id: res.meta.last_row_id, gained: task.points, cat: task.cat, by, state: await buildState(env, d) });
+}
+
+async function addTask(req, env) {
+  const b = await readBody(req);
+  const title = String(b.title || '').trim().slice(0, 40);
+  const cat = CATS.includes(b.cat) ? b.cat : null;
+  if (!title || !cat) return bad('标题和属性都要填');
+  const points = Math.max(1, Math.min(500, Number(b.points) || 10));
+  const minutes = Math.max(0, Math.min(600, Number(b.minutes) || 0));
+  const sort = (await env.DB.prepare('SELECT COALESCE(MAX(sort),0) AS m FROM tasks').first()).m + 1;
+  await env.DB.prepare('INSERT INTO tasks (title,cat,points,minutes,note,active,sort,created_at) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(title, cat, points, minutes, String(b.note || '').slice(0, 60), 1, sort, Math.floor(Date.now() / 1000)).run();
+  return json({ ok: true, state: await buildState(env) });
 }
 
 async function readBody(req) {
@@ -169,6 +236,38 @@ export default {
       });
     }
 
+    if (path.startsWith('/api/v1/')) {
+      const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!env.API_TOKEN || tok !== env.API_TOKEN) return bad('token 不对', 401);
+      /* ---- AI 侧接口 ---- */
+      if (path === '/api/v1/state' && req.method === 'GET') {
+        return json(await buildState(env, url.searchParams.get('day')));
+      }
+      if (path === '/api/v1/tasks' && req.method === 'GET') {
+        const st = await buildState(env, url.searchParams.get('day'));
+        return json({ day: st.day, active: st.active, tasks: st.tasks });
+      }
+      if (path === '/api/v1/active' && req.method === 'POST') {
+        const b = await readBody(req);
+        const id = Number(b.task_id);
+        const t = await env.DB.prepare('SELECT id FROM tasks WHERE id=? AND active=1').bind(id).first();
+        if (!t) return bad('没有这个任务', 404);
+        await setActive(env, id, String(b.by || 'ai').slice(0, 20));
+        return json({ ok: true, active: id, state: await buildState(env) });
+      }
+      if (path === '/api/v1/logs' && req.method === 'POST') {
+        return await createLog(req, env, 'ai');
+      }
+      if (path === '/api/v1/tasks' && req.method === 'POST') {
+        return await addTask(req, env);
+      }
+      if (path === '/api/v1/logs' && req.method === 'GET') {
+        const st = await buildState(env, url.searchParams.get('day'));
+        return json({ logs: st.logs, today: st.day });
+      }
+      return bad('没有这个接口', 404);
+    }
+
     if (!(await authed(req, env))) return bad('未登录', 401);
 
     if (path === '/api/state' && req.method === 'GET') {
@@ -176,21 +275,7 @@ export default {
     }
 
     if (path === '/api/logs' && req.method === 'POST') {
-      const body = await readBody(req);
-      const d = today(body.day);
-      if (!d) return bad('日期格式不对');
-      const task = await env.DB.prepare('SELECT * FROM tasks WHERE id=? AND active=1').bind(Number(body.task_id)).first();
-      if (!task) return bad('任务不存在', 404);
-      const secs = Math.max(0, Math.min(24 * 3600, Number(body.secs) || 0));
-      if (task.minutes > 0 && secs < task.minutes * 60) {
-        return bad(`计时没跑满，需 ${task.minutes} 分钟`, 400);
-      }
-      const gained = task.points;
-      const now = Math.floor(Date.now() / 1000);
-      const res = await env.DB.prepare(
-        'INSERT INTO logs (task_id,day,title,cat,gained,secs,photo,created_at) VALUES (?,?,?,?,?,?,?,?)'
-      ).bind(task.id, d, task.title, task.cat, gained, secs, body.photo || null, now).run();
-      return json({ ok: true, id: res.meta.last_row_id, gained, cat: task.cat, state: await buildState(env, d) });
+      return await createLog(req, env, 'host');
     }
 
     if (path.match(/^\/api\/logs\/\d+$/) && req.method === 'DELETE') {
@@ -225,7 +310,9 @@ export default {
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare('INSERT INTO rewards (title,cost,redeemed_at,created_at) VALUES (?,?,?,?)')
         .bind('换一条任务', 10, now, now).run();
-      return json({ ok: true, state: await buildState(env) });
+      const next = await pickTask(env, st.day, st.active);
+      if (next) await setActive(env, next.id, 'host');
+      return json({ ok: true, state: await buildState(env, st.day) });
     }
 
     if (path === '/api/chest' && req.method === 'POST') {
@@ -242,16 +329,7 @@ export default {
     }
 
     if (path === '/api/tasks' && req.method === 'POST') {
-      const b = await readBody(req);
-      const title = String(b.title || '').trim().slice(0, 40);
-      const cat = CATS.includes(b.cat) ? b.cat : null;
-      if (!title || !cat) return bad('标题和属性都要填');
-      const points = Math.max(1, Math.min(500, Number(b.points) || 10));
-      const minutes = Math.max(0, Math.min(600, Number(b.minutes) || 0));
-      const sort = (await env.DB.prepare('SELECT COALESCE(MAX(sort),0) AS m FROM tasks').first()).m + 1;
-      await env.DB.prepare('INSERT INTO tasks (title,cat,points,minutes,note,active,sort,created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(title, cat, points, minutes, String(b.note || '').slice(0, 60), 1, sort, Math.floor(Date.now() / 1000)).run();
-      return json({ ok: true, state: await buildState(env) });
+      return await addTask(req, env);
     }
 
     if (path.match(/^\/api\/tasks\/\d+\/archive$/) && req.method === 'POST') {

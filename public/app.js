@@ -19,8 +19,6 @@ const LINES = [
 const STAR = (p) => '★'.repeat(Math.min(5, Math.max(1, Math.round(p / 10))));
 
 let state = null;
-let picked = null;     // 当前盯着的这一件事
-let skipped = null;    // 刚换掉的那一条，别立刻再派
 let combo = 0;
 let lastDone = 0;
 let timer = null;
@@ -70,18 +68,7 @@ async function load() {
   state = await api(`/api/state?day=${dayStr()}`);
   $('#login').hidden = true;
   $('#app').hidden = false;
-  pickNext();
   render();
-}
-
-/* ---------- 系统派活：一次只给一件事 ---------- */
-function pickNext() {
-  const open = state.tasks.filter((t) => !t.done);
-  if (!open.length) { picked = null; return; }
-  const ranked = open.slice().sort((a, b) => b.points - a.points || a.id - b.id);
-  const fresh = ranked.filter((t) => t.id !== skipped);
-  const t = fresh[0] || ranked[0];
-  picked = t.id;
 }
 
 /* ---------- 渲染 ---------- */
@@ -112,7 +99,7 @@ function render() {
 function renderNow() {
   const box = $('#nowTitle');
   const actions = $('#nowActions');
-  const t = state.tasks.find((x) => x.id === picked);
+  const t = state.tasks.find((x) => x.id === state.active);
 
   if (!t) {
     $('#nowLabel').textContent = '系统';
@@ -218,8 +205,6 @@ async function finish(t, secs) {
     state = r.state;
     combo = Date.now() - lastDone < 6 * 3600 * 1000 ? combo + 1 : 1;
     lastDone = Date.now();
-    skipped = null;
-    pickNext();
     render();
     finishScene(t.title, r.gained, r.cat, before);
   } catch (e) { renderNow(); toast(e.message); }
@@ -262,8 +247,6 @@ async function skip() {
   try {
     const r = await post('/api/skip', { day: dayStr() });
     state = r.state;
-    skipped = picked;
-    pickNext();
     render();
     toast('换了一条，扣 10 功时');
   } catch (e) { toast(e.message); }
@@ -319,7 +302,7 @@ $('#taskDlg').addEventListener('close', async () => {
       points: Number(f.elements.points.value),
       minutes: Number(f.elements.minutes.value),
     });
-    state = r.state; pickNext(); render(); ding('open'); toast('新任务已入池'); f.reset();
+    state = r.state; render(); ding('open'); toast('新任务已入池'); f.reset();
   } catch (e) { toast(e.message); }
 });
 
