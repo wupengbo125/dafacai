@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>大发财系统</title>
 <meta name="theme-color" content="#102630">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="icon" href="/icon-512.png">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=3">
+<script>try{if(!localStorage['dfc_v']){localStorage['dfc_v']='3';}else if(localStorage['dfc_v']!=='3'){localStorage['dfc_v']='3';location.reload(true);}}catch(e){}</script>
 </head>
 <body>
 <div class="sky"></div>
@@ -135,6 +139,6 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="/app.js"></script>
+<script src="/app.js?v=3"></script>
 </body>
 </html>
