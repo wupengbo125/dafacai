@@ -125,7 +125,7 @@ function renderNow() {
   if (running) {
     const ready = elapsed >= need;
     $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 执行中 ${clock(elapsed)}`;
-    actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${ready ? '' : 'disabled'}>${ready ? '汇报完成' : `汇报完成 · 还差 ${clock(need - elapsed)}`}</button>
+    actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${ready ? '' : 'disabled'}>${ready ? '交付' : `交付 · 还差 ${clock(need - elapsed)}`}</button>
       <button class="ghost" id="skipBtn">换一条 −10</button>`;
     actions.querySelector('#runBtn').onclick = () => finish(t, execElapsed(t) || 0);
   } else if (t.minutes > 0) {
@@ -135,7 +135,7 @@ function renderNow() {
     actions.querySelector('#startBtn').onclick = () => startExec(t);
   } else {
     $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 即刻`;
-    actions.innerHTML = `<button class="sysbtn" id="doneBtn">汇报完成</button>
+    actions.innerHTML = `<button class="sysbtn" id="doneBtn">交付</button>
       <button class="ghost" id="skipBtn">换一条 −10</button>`;
     actions.querySelector('#doneBtn').onclick = () => finish(t, 0);
   }
@@ -214,7 +214,7 @@ setInterval(() => {
   const btn = $('#runBtn');
   if (btn) {
     btn.disabled = !ready;
-    btn.textContent = ready ? '汇报完成' : `汇报完成 · 还差 ${clock(need - elapsed)}`;
+    btn.textContent = ready ? '交付' : `交付 · 还差 ${clock(need - elapsed)}`;
   }
   const bar = $('#nowBar');
   if (bar) bar.style.width = `${Math.min(100, (elapsed / need) * 100)}%`;
