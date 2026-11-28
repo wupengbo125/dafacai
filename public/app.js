@@ -116,7 +116,7 @@ function renderNow() {
 
   const left = state.tasks.filter((x) => !x.done).length;
   $('#nowLabel').textContent = '系统发布';
-  $('#nowPool').textContent = left > 1 ? `池中还有 ${left} 条` : '最后一件事';
+  $('#nowPool').textContent = '仅此一件';
   box.textContent = t.title;
   $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
   $('#nowGain').textContent = `+${t.points} 功时`;
@@ -306,7 +306,7 @@ $('#taskDlg').addEventListener('close', async () => {
       points: Number(f.elements.points.value),
       minutes: Number(f.elements.minutes.value),
     });
-    state = r.state; render(); ding('open'); toast('新任务已入池'); f.reset();
+    state = r.state; render(); ding('open'); toast('新任务已派发'); f.reset();
   } catch (e) { toast(e.message); }
 });
 
