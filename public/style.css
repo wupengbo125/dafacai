@@ -154,6 +154,7 @@ button{font:inherit;border:0;border-radius:6px;padding:10px 16px;
   border:1px solid rgba(140,255,244,.7);color:#a9f7ee;
   box-shadow:0 0 22px rgba(53,230,213,.35),inset 0 1px 0 rgba(200,255,250,.4),inset 0 0 18px rgba(53,230,213,.18)}
 .sysbtn:active{transform:translateY(1px)}
+.sysbtn:disabled{box-shadow:none;opacity:.5;cursor:default}
 .ghost{background:transparent;color:rgba(111,139,156,.9);border:1px solid rgba(111,139,156,.3);letter-spacing:1px}
 .tiny{padding:6px 11px;font-size:12px}
 .live{color:var(--cyan);border-color:rgba(53,230,213,.6);font-variant-numeric:tabular-nums;

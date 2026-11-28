@@ -21,7 +21,6 @@ const STAR = (p) => '★'.repeat(Math.min(5, Math.max(1, Math.round(p / 10))));
 let state = null;
 let combo = 0;
 let lastDone = 0;
-let timer = null;
 
 /* ---------- 音效 ---------- */
 let ac = null;
@@ -115,23 +114,28 @@ function renderNow() {
 
   $('#nowLabel').textContent = '系统发布';
   box.textContent = t.title;
-  $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
   $('#nowGain').textContent = `+${t.points} 功时`;
   const bar = $('#nowBar');
-  const running = t.minutes > 0 && !!timer;
+  const need = t.minutes * 60;
+  const elapsed = t.minutes > 0 ? execElapsed(t) : null;
+  const running = elapsed !== null;
   bar.parentElement.hidden = !running;
-  if (running) bar.style.width = `${Math.min(100, Math.round((timer.secs / (t.minutes * 60)) * 100))}%`;
+  if (running) bar.style.width = `${Math.min(100, (elapsed / need) * 100)}%`;
 
-  if (t.minutes > 0 && timer) {
-    actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${timer.secs < t.minutes * 60 ? 'disabled' : ''}>${clock(timer.secs)}</button>
+  if (running) {
+    const ready = elapsed >= need;
+    $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 执行中 ${clock(elapsed)}`;
+    actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${ready ? '' : 'disabled'}>${ready ? '汇报完成' : `汇报完成 · 还差 ${clock(need - elapsed)}`}</button>
       <button class="ghost" id="skipBtn">换一条 −10</button>`;
-    actions.querySelector('#runBtn').onclick = () => finish(t, timer.secs);
+    actions.querySelector('#runBtn').onclick = () => finish(t, execElapsed(t) || 0);
   } else if (t.minutes > 0) {
-    actions.innerHTML = `<button class="sysbtn" id="startBtn">开始 ${t.minutes} 分</button>
+    $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 限时 ${t.minutes} 分`;
+    actions.innerHTML = `<button class="sysbtn" id="startBtn">开始执行</button>
       <button class="ghost" id="skipBtn">换一条 −10</button>`;
-    actions.querySelector('#startBtn').onclick = () => startTimer(t);
+    actions.querySelector('#startBtn').onclick = () => startExec(t);
   } else {
-    actions.innerHTML = `<button class="sysbtn" id="doneBtn">收下</button>
+    $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 即刻`;
+    actions.innerHTML = `<button class="sysbtn" id="doneBtn">汇报完成</button>
       <button class="ghost" id="skipBtn">换一条 −10</button>`;
     actions.querySelector('#doneBtn').onclick = () => finish(t, 0);
   }
@@ -182,25 +186,43 @@ function renderVault() {
   });
 }
 
-/* ---------- 计时 ---------- */
+/* ---------- 执行：宿主在现实里干活，这里只记开始时刻 ---------- */
 const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-function startTimer(t) {
+const START_KEY = 'dfc_started';
+function startExec(t) {
   ding('open');
-  timer = { id: t.id, secs: 0, need: t.minutes * 60, handle: null };
-  timer.handle = setInterval(() => {
-    timer.secs++;
-    const btn = $('#runBtn');
-    if (btn) {
-      btn.textContent = clock(timer.secs);
-      if (timer.secs >= timer.need) btn.disabled = false;
-    }
-  }, 1000);
+  try { localStorage.setItem(START_KEY, JSON.stringify({ id: t.id, day: dayStr(), at: Date.now() })); } catch {}
   renderNow();
 }
+function execElapsed(t) {
+  try {
+    const s = JSON.parse(localStorage.getItem(START_KEY) || 'null');
+    if (!s || s.day !== dayStr() || s.id !== t.id) return null;
+    return Math.max(0, Math.floor((Date.now() - s.at) / 1000));
+  } catch { return null; }
+}
+function clearStart() { try { localStorage.removeItem(START_KEY); } catch {} }
+setInterval(() => {
+  if (!state) return;
+  const t = state.tasks.find((x) => x.id === state.active);
+  if (!t || t.minutes <= 0) return;
+  const elapsed = execElapsed(t);
+  if (elapsed === null) return;
+  const need = t.minutes * 60;
+  const ready = elapsed >= need;
+  $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · 执行中 ${clock(elapsed)}`;
+  const btn = $('#runBtn');
+  if (btn) {
+    btn.disabled = !ready;
+    btn.textContent = ready ? '汇报完成' : `汇报完成 · 还差 ${clock(need - elapsed)}`;
+  }
+  const bar = $('#nowBar');
+  if (bar) bar.style.width = `${Math.min(100, (elapsed / need) * 100)}%`;
+}, 1000);
 
 /* ---------- 完成 ---------- */
 async function finish(t, secs) {
-  if (timer) { clearInterval(timer.handle); timer = null; }
+  clearStart();
   try {
     const r = await post('/api/logs', { task_id: t.id, secs, day: dayStr() });
     const before = state.level.level;
@@ -246,6 +268,7 @@ function finishScene(name, gain, cat, beforeLevel) {
 
 /* ---------- 换一条 ---------- */
 async function skip() {
+  clearStart();
   try {
     const r = await post('/api/skip', { day: dayStr() });
     state = r.state;
