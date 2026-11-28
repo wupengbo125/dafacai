@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS chests (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  gain       INTEGER NOT NULL,
+  opened_at  INTEGER NOT NULL
+);

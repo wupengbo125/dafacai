@@ -67,7 +67,7 @@ function levelOf(total) {
 async function buildState(env, day) {
   const d = today(day) || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
-  const [tasksRes, todayRes, sumsRes, spentRes, rewardsRes, daysRes, recentRes] = await Promise.all([
+  const [tasksRes, todayRes, sumsRes, spentRes, rewardsRes, daysRes, recentRes, chestsRes, doneAllRes] = await Promise.all([
     env.DB.prepare('SELECT id,title,cat,points,minutes,note,active,sort FROM tasks WHERE active=1 ORDER BY sort,id').all(),
     env.DB.prepare('SELECT id, task_id, title, cat, gained, secs, photo, created_at FROM logs WHERE day=? ORDER BY id DESC').bind(d).all(),
     env.DB.prepare('SELECT cat, SUM(gained) AS total, COUNT(*) AS times FROM logs GROUP BY cat').all(),
@@ -75,6 +75,8 @@ async function buildState(env, day) {
     env.DB.prepare('SELECT id,title,cost,redeemed_at FROM rewards ORDER BY redeemed_at IS NOT NULL, cost, id').all(),
     env.DB.prepare('SELECT DISTINCT day FROM logs ORDER BY day DESC LIMIT 400').all(),
     env.DB.prepare('SELECT day, SUM(gained) AS total, COUNT(*) AS times FROM logs GROUP BY day ORDER BY day DESC LIMIT 14').all(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM chests').all(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM logs WHERE task_id>0').all(),
   ]);
 
   const cats = {};
@@ -118,6 +120,11 @@ async function buildState(env, day) {
     recent: recentRes.results,
     doneToday: done.size,
     taskCount: tasksRes.results.length,
+    chest: {
+      opened: chestsRes.results[0]?.n || 0,
+      doneAll: doneAllRes.results[0]?.n || 0,
+      ready: Math.max(0, Math.floor((doneAllRes.results[0]?.n || 0) / 10) - (chestsRes.results[0]?.n || 0)),
+    },
   };
 }
 
@@ -210,6 +217,28 @@ export default {
       return new Response(obj.body, {
         headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=86400' },
       });
+    }
+
+    if (path === '/api/skip' && req.method === 'POST') {
+      const st = await buildState(env);
+      if (st.available < 10) return bad('功时不够，换不了');
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare('INSERT INTO rewards (title,cost,redeemed_at,created_at) VALUES (?,?,?,?)')
+        .bind('换一条任务', 10, now, now).run();
+      return json({ ok: true, state: await buildState(env) });
+    }
+
+    if (path === '/api/chest' && req.method === 'POST') {
+      const opened = (await env.DB.prepare('SELECT COUNT(*) AS n FROM chests').first()).n;
+      const doneAll = (await env.DB.prepare('SELECT COUNT(*) AS n FROM logs WHERE task_id>0').first()).n;
+      const ready = Math.floor(doneAll / 10) - opened;
+      if (ready <= 0) return bad('宝箱还没攒够，干满十件再来');
+      const gain = [20, 30, 50, 80][Math.floor(Math.random() * 4)];
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare('INSERT INTO chests (gain,opened_at) VALUES (?,?)').bind(gain, now).run();
+      await env.DB.prepare('INSERT INTO logs (task_id,day,title,cat,gained,secs,photo,created_at) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(0, (new Date(Date.now() + 8 * 3600 * 1000)).toISOString().slice(0, 10), '系统赏赐', '财库', gain, 0, null, now).run();
+      return json({ ok: true, gain, state: await buildState(env) });
     }
 
     if (path === '/api/tasks' && req.method === 'POST') {

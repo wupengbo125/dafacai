@@ -19,9 +19,11 @@ const LINES = [
 const STAR = (p) => '★'.repeat(Math.min(5, Math.max(1, Math.round(p / 10))));
 
 let state = null;
+let picked = null;     // 当前盯着的这一件事
+let skipped = null;    // 刚换掉的那一条，别立刻再派
 let combo = 0;
 let lastDone = 0;
-const timers = {};
+let timer = null;
 
 /* ---------- 音效 ---------- */
 let ac = null;
@@ -53,6 +55,7 @@ async function api(path, opts = {}) {
   if (!res.ok) throw new Error(data.error || '出错了');
   return data;
 }
+const post = (p, body) => api(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
 
 function toast(msg) {
   const el = $('#toast');
@@ -61,21 +64,30 @@ function toast(msg) {
   clearTimeout(el._t);
   el._t = setTimeout(() => (el.hidden = true), 2400);
 }
-
 function showLogin() { $('#login').hidden = false; $('#app').hidden = true; }
 
 async function load() {
   state = await api(`/api/state?day=${dayStr()}`);
   $('#login').hidden = true;
   $('#app').hidden = false;
+  pickNext();
   render();
+}
+
+/* ---------- 系统派活：一次只给一件事 ---------- */
+function pickNext() {
+  const open = state.tasks.filter((t) => !t.done);
+  if (!open.length) { picked = null; return; }
+  const ranked = open.slice().sort((a, b) => b.points - a.points || a.id - b.id);
+  const fresh = ranked.filter((t) => t.id !== skipped);
+  const t = fresh[0] || ranked[0];
+  picked = t.id;
 }
 
 /* ---------- 渲染 ---------- */
 function render() {
   if (!state) return;
   const lv = state.level.level;
-
   $('#rank').textContent = `LV.${lv} · ${titleOf(lv)}`;
   $('#hTotal').textContent = state.total;
   $('#xpFill').style.width = `${state.level.pct}%`;
@@ -85,134 +97,138 @@ function render() {
   $('#mStreak').textContent = state.streak;
 
   const max = Math.max(1, ...Object.values(state.cats));
-  $('#attrs').innerHTML = Object.entries(state.cats).map(([k, v]) => `
-    <div class="attr glass">
-      <div class="k">${k}</div>
-      <div class="v">${v}</div>
-      <div class="bar"><i style="width:${Math.round((v / max) * 100)}%"></i></div>
+  $('#chips').innerHTML = Object.entries(state.cats).map(([k, v]) => `
+    <div class="chip glass">
+      <span class="k">${k}</span><b>${v}</b>
+      <i class="cb"><em style="width:${Math.round((v / max) * 100)}%"></em></i>
     </div>`).join('');
 
-  $('#tasks').innerHTML = state.tasks.map((t, i) => questCard(t, i)).join('');
-  bindQuests();
+  renderNow();
+  renderChest();
+  renderFeed();
+  renderVault();
+}
 
+function renderNow() {
+  const box = $('#nowTitle');
+  const actions = $('#nowActions');
+  const t = state.tasks.find((x) => x.id === picked);
+
+  if (!t) {
+    $('#nowLabel').textContent = '系统';
+    box.textContent = '今日已清空';
+    $('#nowMeta').textContent = '该做的都做了。开了宝箱，明天再来。';
+    $('#nowGain').textContent = '';
+    $('#nowPool').textContent = '';
+    actions.innerHTML = `<button class="sysbtn" data-chest>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
+    actions.querySelector('[data-chest]').onclick = openChest;
+    actions.querySelector('[data-dlg-task]').onclick = () => $('#taskDlg').showModal();
+    return;
+  }
+
+  const left = state.tasks.filter((x) => !x.done).length;
+  $('#nowLabel').textContent = '系统发布';
+  $('#nowPool').textContent = left > 1 ? `池中还有 ${left} 条` : '最后一件事';
+  box.textContent = t.title;
+  $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
+  $('#nowGain').textContent = `+${t.points} 功时`;
+
+  if (t.minutes > 0 && timer) {
+    actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${timer.secs < t.minutes * 60 ? 'disabled' : ''}>${clock(timer.secs)}</button>
+      <button class="ghost" id="skipBtn">换一条 −10</button>`;
+    actions.querySelector('#runBtn').onclick = () => finish(t, timer.secs);
+  } else if (t.minutes > 0) {
+    actions.innerHTML = `<button class="sysbtn" id="startBtn">开始 ${t.minutes} 分</button>
+      <button class="ghost" id="skipBtn">换一条 −10</button>`;
+    actions.querySelector('#startBtn').onclick = () => startTimer(t);
+  } else {
+    actions.innerHTML = `<button class="sysbtn" id="doneBtn">收下</button>
+      <button class="ghost" id="skipBtn">换一条 −10</button>`;
+    actions.querySelector('#doneBtn').onclick = () => finish(t, 0);
+  }
+  actions.querySelector('#skipBtn').onclick = skip;
+}
+
+function renderChest() {
+  const c = state.chest || { ready: 0, doneAll: 0 };
+  const btn = $('#chestBtn');
+  $('#chestCount').textContent = c.ready > 0 ? ` ×${c.ready}` : '';
+  btn.disabled = c.ready <= 0;
+  $('#chestHint').textContent = c.ready > 0
+    ? '有宝箱可开，点了才知道给多少'
+    : `再干 ${10 - (c.doneAll % 10)} 件事，攒出一个宝箱`;
+  btn.onclick = openChest;
+}
+
+function renderFeed() {
+  const rows = state.logs.slice(0, 8).map((l) => `
+    <div class="feed-row">
+      <span class="t">${clockOf(l.created_at)}</span>
+      <span class="m">+${l.gained} 功时 · ${esc(l.title)} · ${l.cat}</span>
+    </div>`).join('');
+  $('#feed').innerHTML = rows || '<p class="hint">还没有记录，从上面那件事开始。</p>';
+}
+const clockOf = (ts) => {
+  const d = new Date((ts + 8 * 3600) * 1000);
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+};
+
+function renderVault() {
   $('#poolHint').textContent = `可用 ${state.available} 功时${state.spent ? `　已兑现 ${state.spent}` : ''}`;
   $('#rewards').innerHTML = state.rewards.map((r) => `
     <div class="reward glass ${r.redeemed_at ? 'redeemed' : ''}">
       <div class="rt">${esc(r.title)}</div>
       <div class="rc">${r.cost} 功时</div>
-      ${r.redeemed_at
-        ? '<button class="ghost tiny" disabled>已兑现</button>'
+      ${r.redeemed_at ? '<button class="ghost tiny" disabled>已兑现</button>'
         : `<button class="sysbtn tiny" data-redeem="${r.id}" ${state.available < r.cost ? 'disabled' : ''}>兑现</button>`}
     </div>`).join('');
   $('#rewards').querySelectorAll('[data-redeem]').forEach((b) => {
     b.onclick = async () => {
       try {
         ding('big');
-        const r = await api(`/api/rewards/${b.dataset.redeem}/redeem`, { method: 'POST' });
+        const r = await post(`/api/rewards/${b.dataset.redeem}/redeem`);
         state = r.state; render(); toast('兑换成功，去享用');
       } catch (e) { toast(e.message); }
     };
   });
-
-  const last7 = [...state.recent].slice(0, 7).reverse();
-  const top = Math.max(1, ...last7.map((d) => d.total));
-  $('#recent').innerHTML = last7.length
-    ? last7.map((d) => `<div title="${d.total}"><i style="height:${Math.round((d.total / top) * 100)}%"></i><span>${d.day.slice(5)}</span></div>`).join('')
-    : '<p class="hint">暂无记录</p>';
-
-  $('#todayLogs').hidden = !state.logs.length;
-  $('#logs').innerHTML = state.logs.map((l) => `
-    <div class="quest done">
-      <div class="q-no">✓</div>
-      <div class="q-main">
-        <div class="q-title">${esc(l.title)}</div>
-        <div class="q-meta">${l.cat}${l.secs ? ` · ${Math.round(l.secs / 60)} 分钟` : ''}</div>
-      </div>
-      <span class="q-gain">+${l.gained}</span>
-      <button class="ghost tiny" data-undo="${l.id}">撤销</button>
-    </div>`).join('');
-  $('#logs').querySelectorAll('[data-undo]').forEach((b) => {
-    b.onclick = async () => {
-      try {
-        const r = await api(`/api/logs/${b.dataset.undo}?day=${dayStr()}`, { method: 'DELETE' });
-        state = r.state; render(); toast('已撤销');
-      } catch (e) { toast(e.message); }
-    };
-  });
 }
 
-function questCard(t, i) {
-  const running = timers[t.id];
-  let action;
-  if (t.done) action = `<span class="q-gain">已收 +${t.done.gained}</span>`;
-  else if (t.minutes > 0) {
-    action = running
-      ? `<button class="live" data-finish="${t.id}" ${running.secs < t.minutes * 60 ? 'disabled' : ''}>${clock(running.secs)}</button>`
-      : `<button class="sysbtn tiny" data-start="${t.id}">开始 ${t.minutes} 分</button>`;
-  } else {
-    action = `<button class="sysbtn tiny" data-finish="${t.id}">收下</button>`;
-  }
-  return `
-    <div class="quest glass ${t.done ? 'done' : ''}">
-      <div class="q-no">${String(i + 1).padStart(2, '0')}</div>
-      <div class="q-main">
-        <div class="q-title">${esc(t.title)}</div>
-        <div class="q-meta">${t.cat} · ${STAR(t.points)}${t.minutes ? ` · 限时 ${t.minutes} 分` : ' · 即刻'}</div>
-      </div>
-      <span class="q-gain">+${t.points}<small>功时</small></span>
-      ${action}
-    </div>`;
-}
-
+/* ---------- 计时 ---------- */
 const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-
-function bindQuests() {
-  $('#tasks').querySelectorAll('[data-start]').forEach((b) => {
-    b.onclick = () => {
-      const id = Number(b.dataset.start);
-      const task = state.tasks.find((t) => t.id === id);
-      ding('open');
-      timers[id] = { secs: 0, need: task.minutes * 60 };
-      timers[id].timer = setInterval(() => {
-        timers[id].secs++;
-        const el = document.querySelector(`[data-finish="${id}"]`);
-        if (el) {
-          el.textContent = clock(timers[id].secs);
-          if (timers[id].secs >= timers[id].need) el.disabled = false;
-        }
-      }, 1000);
-      render();
-    };
-  });
-
-  $('#tasks').querySelectorAll('[data-finish]').forEach((b) => {
-    b.onclick = async () => {
-      const id = Number(b.dataset.finish);
-      const secs = timers[id]?.secs || 0;
-      if (timers[id]) { clearInterval(timers[id].timer); delete timers[id]; }
-      try {
-        const r = await api('/api/logs', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ task_id: id, secs, day: dayStr() }),
-        });
-        const before = state.level.level;
-        state = r.state;
-        combo = Date.now() - lastDone < 6 * 3600 * 1000 ? combo + 1 : 1;
-        lastDone = Date.now();
-        render();
-        finishScene(r, before);
-      } catch (e) { render(); toast(e.message); }
-    };
-  });
+function startTimer(t) {
+  ding('open');
+  timer = { id: t.id, secs: 0, need: t.minutes * 60, handle: null };
+  timer.handle = setInterval(() => {
+    timer.secs++;
+    const btn = $('#runBtn');
+    if (btn) {
+      btn.textContent = clock(timer.secs);
+      if (timer.secs >= timer.need) btn.disabled = false;
+    }
+  }, 1000);
+  renderNow();
 }
 
-/* ---------- 结算 ---------- */
-function finishScene(r, beforeLevel) {
-  const log = state.logs.find((l) => l.id === r.id);
+/* ---------- 完成 ---------- */
+async function finish(t, secs) {
+  if (timer) { clearInterval(timer.handle); timer = null; }
+  try {
+    const r = await post('/api/logs', { task_id: t.id, secs, day: dayStr() });
+    const before = state.level.level;
+    state = r.state;
+    combo = Date.now() - lastDone < 6 * 3600 * 1000 ? combo + 1 : 1;
+    lastDone = Date.now();
+    skipped = null;
+    pickNext();
+    render();
+    finishScene(t.title, r.gained, r.cat, before);
+  } catch (e) { renderNow(); toast(e.message); }
+}
+
+function finishScene(name, gain, cat, beforeLevel) {
   $('#clearLine').textContent = LINES[Math.floor(Math.random() * LINES.length)];
-  $('#clearName').textContent = log ? log.title : '';
-  $('#clearCat').textContent = `${r.cat} +${r.gained}`;
+  $('#clearName').textContent = name;
+  $('#clearCat').textContent = `${cat} +${gain}`;
   const comb = $('#clearCombo');
   comb.hidden = combo < 2;
   comb.textContent = `连击 ×${combo}`;
@@ -222,13 +238,12 @@ function finishScene(r, beforeLevel) {
   ding('big');
 
   const el = $('#clearGain');
-  const target = r.gained;
   let n = 0;
   clearInterval(el._t);
   el.textContent = '+0';
   el._t = setInterval(() => {
-    n += Math.max(1, Math.ceil(target / 12));
-    if (n >= target) { n = target; clearInterval(el._t); }
+    n += Math.max(1, Math.ceil(gain / 12));
+    if (n >= gain) { n = gain; clearInterval(el._t); }
     el.textContent = `+${n}`;
   }, 45);
 
@@ -238,11 +253,34 @@ function finishScene(r, beforeLevel) {
   });
 
   if (state.level.level > beforeLevel) {
-    setTimeout(() => { toast(`晋升 LV.${state.level.level} · ${titleOf(state.level.level)}`); ding('big'); }, 700);
+    setTimeout(() => { toast(`升到 LV.${state.level.level} · ${titleOf(state.level.level)}`); ding('big'); }, 800);
   }
 }
 
-$('#clearOk').onclick = () => { $('#clear').hidden = true; };
+/* ---------- 换一条 ---------- */
+async function skip() {
+  try {
+    const r = await post('/api/skip', { day: dayStr() });
+    state = r.state;
+    skipped = picked;
+    pickNext();
+    render();
+    toast('换了一条，扣 10 功时');
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- 宝箱 ---------- */
+async function openChest() {
+  try {
+    ding('open');
+    const r = await post('/api/chest');
+    state = r.state;
+    render();
+    ding('big');
+    toast(`开出 ${r.gain} 功时`);
+    finishScene('系统赏赐', r.gain, '财库', state.level.level);
+  } catch (e) { toast(e.message); }
+}
 
 /* ---------- 登录 ---------- */
 $('#loginForm').onsubmit = async (e) => {
@@ -262,56 +300,48 @@ $('#loginForm').onsubmit = async (e) => {
     ding('open');
   } catch (err) { $('#loginErr').textContent = err.message; }
 };
-
 $('#logout').onclick = async () => {
   await fetch('/api/logout', { method: 'POST' });
   state = null; combo = 0; showLogin();
 };
 
-/* ---------- 弹窗 ---------- */
-document.querySelectorAll('[data-dlg]').forEach((b) => {
-  b.onclick = () => $('#' + b.dataset.dlg)?.showModal?.();
-});
+/* ---------- 宝库 / 立任务 ---------- */
+$('#vaultBtn').onclick = () => { renderVault(); $('#vaultDlg').showModal(); };
+document.querySelectorAll('[data-dlg]').forEach((b) => { b.onclick = () => $('#' + b.dataset.dlg)?.showModal?.(); });
 
 $('#taskDlg').addEventListener('close', async () => {
   if ($('#taskDlg').returnValue !== 'ok') return;
   const f = $('#taskForm');
   try {
-    const r = await api('/api/tasks', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        title: (f.elements.title.value || '').trim(),
-        cat: f.elements.cat.value,
-        points: Number(f.elements.points.value),
-        minutes: Number(f.elements.minutes.value),
-      }),
+    const r = await post('/api/tasks', {
+      title: (f.elements.title.value || '').trim(),
+      cat: f.elements.cat.value,
+      points: Number(f.elements.points.value),
+      minutes: Number(f.elements.minutes.value),
     });
-    state = r.state; render(); ding('open'); toast('新任务已派发');
-    f.reset();
+    state = r.state; pickNext(); render(); ding('open'); toast('新任务已入池'); f.reset();
   } catch (e) { toast(e.message); }
 });
 
-$('#rewardDlg').addEventListener('close', async () => {
-  if ($('#rewardDlg').returnValue !== 'ok') return;
+$('#addReward').onclick = async () => {
   const f = $('#rewardForm');
   try {
-    const r = await api('/api/rewards', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ title: (f.elements.title.value || '').trim(), cost: Number(f.elements.cost.value) }),
+    const r = await post('/api/rewards', {
+      title: (f.elements.title.value || '').trim(),
+      cost: Number(f.elements.cost.value),
     });
-    state = r.state; render(); toast('奖励已入库');
-    f.reset();
+    state = r.state; render(); toast('奖励已入库'); f.reset();
   } catch (e) { toast(e.message); }
-});
+};
+
+$('#clearOk').onclick = () => { $('#clear').hidden = true; };
 
 /* ---------- 开机 ---------- */
 const BOOT = [
   '> 正在连接大发财系统 ...',
-  '> 绑定宿主：凡人',
+  '> 绑定宿主：你',
   '> 载入属性：体魄 · 心性 · 学识 · 财库',
-  '> 规则：凡做的，皆算数',
+  '> 规则：一次只派一件事，做完才算',
   '> 就绪。叮！',
 ];
 let bi = 0;

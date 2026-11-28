@@ -12,7 +12,6 @@
 </head>
 <body>
 
-<!-- 开机：系统绑定 -->
 <div id="boot" class="boot">
   <div class="boot-grid"></div>
   <div class="boot-core">
@@ -23,7 +22,6 @@
   <button id="bootBtn" class="sysbtn" hidden>绑定系统</button>
 </div>
 
-<!-- 登录 -->
 <section id="login" hidden>
   <div class="glass login-box">
     <p class="sys-line">【系统】检测到未登记的宿主，请核验身份</p>
@@ -41,55 +39,49 @@
 
   <header class="hud">
     <div class="hud-l">
-      <span id="rank" class="rank">LV.1 · 凡夫</span>
+      <span id="rank" class="rank">LV.1 · 白手</span>
       <span class="sysid">SYSTEM v1.0</span>
     </div>
-    <div class="hud-r">
-      <b id="hTotal">0</b><span>功时</span>
-    </div>
+    <div class="hud-r"><b id="hTotal">0</b><span>功时</span></div>
   </header>
   <div class="xp"><i id="xpFill"></i></div>
   <p class="xp-hint" id="xpHint"></p>
 
-  <section class="attrs" id="attrs"></section>
+  <section class="chips" id="chips"></section>
   <p class="path">体魄 → 注意力　·　心性 → 定力　·　学识 → 本事　·　财库 → 进账</p>
 
-  <div class="meta-line">
-    <span>今日 <b id="mToday">0/0</b></span>
-    <span>连击 <b id="mCombo">0</b></span>
-    <span>连续 <b id="mStreak">0</b> 天</span>
-  </div>
+  <!-- 系统只派一件事 -->
+  <section class="now">
+    <div class="now-glass glass">
+      <div class="now-head"><span id="nowLabel">系统发布</span><span id="nowPool"></span></div>
+      <h2 class="now-title" id="nowTitle">—</h2>
+      <div class="now-meta" id="nowMeta"></div>
+      <div class="now-gain" id="nowGain"></div>
+      <div class="now-actions" id="nowActions"></div>
+    </div>
+    <p class="quickline">今日 <b id="mToday">0/0</b>　连击 <b id="mCombo">0</b>　连续 <b id="mStreak">0</b> 天</p>
+  </section>
 
-  <section>
-    <div class="sec-head"><h2>任务派发</h2><button class="ghost tiny" data-dlg="taskDlg">＋ 新任务</button></div>
-    <div id="tasks" class="quests"></div>
+  <section class="chest-wrap">
+    <button id="chestBtn" class="chest">开宝箱<span id="chestCount"></span></button>
+    <p class="hint" id="chestHint">干满十件事得一个宝箱</p>
   </section>
 
   <section>
-    <div class="sec-head"><h2>系统宝库</h2><button class="ghost tiny" data-dlg="rewardDlg">＋ 新奖励</button></div>
-    <p class="hint" id="poolHint"></p>
-    <div id="rewards" class="vault"></div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>进账曲线</h2></div>
-    <div id="recent" class="chart"></div>
-  </section>
-
-  <section id="todayLogs" hidden>
-    <div class="sec-head"><h2>今日记录</h2></div>
-    <div id="logs" class="quests"></div>
+    <div class="sec-head"><h2>系统消息</h2></div>
+    <div id="feed" class="feed"></div>
   </section>
 
   <footer class="foot">
-    <button id="logout" class="ghost tiny">解除绑定</button>
+    <button class="ghost tiny" id="vaultBtn">宝库</button>
+    <button class="ghost tiny" data-dlg="taskDlg">立新任务</button>
+    <button class="ghost tiny" id="logout">解除绑定</button>
   </footer>
 </main>
 
-<!-- 结算 -->
 <div id="clear" class="clear" hidden>
   <div class="clear-panel glass">
-    <p class="sys-line" id="clearLine">【系统】任务达成，开始结算</p>
+    <p class="sys-line" id="clearLine">【系统】这一笔，入账了</p>
     <h2 class="clear-title">任务完成</h2>
     <p class="clear-name" id="clearName"></p>
     <div class="clear-gain"><b id="clearGain">+0</b><span>功时</span></div>
@@ -102,7 +94,7 @@
 
 <dialog id="taskDlg">
   <form method="dialog" id="taskForm">
-    <h3>新任务</h3>
+    <h3>立新任务</h3>
     <input name="title" placeholder="做什么，比如 站桩 30 分钟" required maxlength="40">
     <div class="row3">
       <select name="cat">
@@ -111,7 +103,7 @@
       <input name="points" type="number" min="1" max="500" value="20" placeholder="功时">
       <input name="minutes" type="number" min="0" max="600" value="0" placeholder="分钟">
     </div>
-    <p class="hint">分钟填 0 就是打卡任务；填了必须计时跑满才结算。</p>
+    <p class="hint">分钟填 0 是打卡，填了必须计时跑满。</p>
     <menu>
       <button value="cancel" class="ghost">取消</button>
       <button value="ok" class="sysbtn">派发</button>
@@ -119,16 +111,18 @@
   </form>
 </dialog>
 
-<dialog id="rewardDlg">
+<dialog id="vaultDlg">
+  <h3>宝库</h3>
+  <p class="hint" id="poolHint"></p>
+  <div id="rewards" class="vault"></div>
   <form method="dialog" id="rewardForm">
-    <h3>新奖励</h3>
-    <input name="title" placeholder="奖励什么，比如 一顿好的" required maxlength="40">
-    <input name="cost" type="number" min="1" value="100" placeholder="需要多少功时">
-    <menu>
-      <button value="cancel" class="ghost">取消</button>
-      <button value="ok" class="sysbtn">入库</button>
-    </menu>
+    <div class="row3">
+      <input name="title" placeholder="奖励，一笔 / 一顿好的" required maxlength="40">
+      <input name="cost" type="number" min="1" value="100" placeholder="需功时">
+      <button class="sysbtn" id="addReward" type="button">入库</button>
+    </div>
   </form>
+  <menu><button value="close" class="ghost">关闭</button></menu>
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
