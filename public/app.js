@@ -377,7 +377,7 @@ setTimeout(typeLine, 300);
       if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = d.gold ? `rgba(240,196,99,${d.a})` : `rgba(53,230,213,${d.a})`;
+      ctx.fillStyle = d.gold ? `rgba(255,217,126,${d.a})` : `rgba(245,201,92,${d.a * 0.7})`;
       ctx.fill();
     }
     requestAnimationFrame(tick);
