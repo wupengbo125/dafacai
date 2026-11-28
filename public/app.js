@@ -107,6 +107,7 @@ function renderNow() {
     $('#nowMeta').textContent = '该做的都做了。开了宝箱，明天再来。';
     $('#nowGain').textContent = '';
     $('#nowPool').textContent = '';
+    $('#nowBar').style.width = '0%';
     actions.innerHTML = `<button class="sysbtn" data-chest>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
     actions.querySelector('[data-chest]').onclick = openChest;
     actions.querySelector('[data-dlg-task]').onclick = () => $('#taskDlg').showModal();
@@ -119,6 +120,9 @@ function renderNow() {
   box.textContent = t.title;
   $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
   $('#nowGain').textContent = `+${t.points} 功时`;
+  const bar = $('#nowBar');
+  if (t.minutes > 0 && timer) bar.style.width = `${Math.min(100, Math.round((timer.secs / (t.minutes * 60)) * 100))}%`;
+  else bar.style.width = '0%';
 
   if (t.minutes > 0 && timer) {
     actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${timer.secs < t.minutes * 60 ? 'disabled' : ''}>${clock(timer.secs)}</button>
