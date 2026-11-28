@@ -43,7 +43,7 @@ body{position:fixed;inset:0;margin:0 auto;width:100%;max-width:680px;
 main,header,section,.hud{position:relative;z-index:2}
 /* 第二页整屏定高：页面本身不滚动，只有消息流内部可滚 */
 #app{display:flex;flex-direction:column;height:100%;min-height:0}
-.hud,.xp,.xp-hint,.chips,.path,.now,.chest-wrap,.foot{flex:0 0 auto}
+.hud,.xp,.xp-hint,.chips,.now,.chest-wrap,.foot{flex:0 0 auto}
 .feed-sec{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .feed{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -70,7 +70,6 @@ main,header,section,.hud{position:relative;z-index:2}
 .chip b{font-size:17px;display:block;line-height:1.3;font-variant-numeric:tabular-nums}
 .chip .cb{display:block;height:1px;background:rgba(53,230,213,.14);margin-top:6px;overflow:hidden}
 .chip .cb em{display:block;height:100%;background:var(--cyan2);box-shadow:0 0 8px rgba(53,230,213,.5)}
-.path{font-size:9px;color:rgba(140,180,196,.8);letter-spacing:1px;margin:0 0 10px}
 
 /* ---------- 主面板：磨砂玻璃 + 多层描边立体框 ---------- */
 .now{position:relative;margin:0 0 6px;padding:0 2px}
@@ -276,7 +275,6 @@ menu{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:0}
   .now-title{font-size:23px}
   .now-gain{font-size:19px;margin-top:8px}
   .now-meta{font-size:10px}
-  .path{display:none}
-  .chest-wrap{margin:8px 0 2px}
+    .chest-wrap{margin:8px 0 2px}
   .chest{padding:9px 22px}
 }

@@ -79,7 +79,7 @@ function render() {
   $('#hTotal').textContent = state.total;
   $('#xpFill').style.width = `${state.level.pct}%`;
   $('#xpHint').textContent = `晋升 LV.${lv + 1} 还需 ${state.level.toNext} 功时`;
-  $('#mToday').textContent = `${state.doneToday}/${state.taskCount}`;
+  $('#mToday').textContent = `${state.doneToday}`;
   $('#mCombo').textContent = combo;
   $('#mStreak').textContent = state.streak;
 
@@ -106,7 +106,7 @@ function renderNow() {
     box.textContent = '今日已清空';
     $('#nowMeta').textContent = '该做的都做了。开了宝箱，明天再来。';
     $('#nowGain').textContent = '';
-    $('#nowBar').style.width = '0%';
+    $('#nowBar').parentElement.hidden = true;
     actions.innerHTML = `<button class="sysbtn" data-chest>开宝箱</button><button class="ghost" data-dlg-task>再立一件</button>`;
     actions.querySelector('[data-chest]').onclick = openChest;
     actions.querySelector('[data-dlg-task]').onclick = () => $('#taskDlg').showModal();
@@ -118,8 +118,9 @@ function renderNow() {
   $('#nowMeta').textContent = `${t.cat} · ${STAR(t.points)} · ${t.minutes ? `限时 ${t.minutes} 分` : '即刻'}`;
   $('#nowGain').textContent = `+${t.points} 功时`;
   const bar = $('#nowBar');
-  if (t.minutes > 0 && timer) bar.style.width = `${Math.min(100, Math.round((timer.secs / (t.minutes * 60)) * 100))}%`;
-  else bar.style.width = '0%';
+  const running = t.minutes > 0 && !!timer;
+  bar.parentElement.hidden = !running;
+  if (running) bar.style.width = `${Math.min(100, Math.round((timer.secs / (t.minutes * 60)) * 100))}%`;
 
   if (t.minutes > 0 && timer) {
     actions.innerHTML = `<button class="sysbtn live" id="runBtn" ${timer.secs < t.minutes * 60 ? 'disabled' : ''}>${clock(timer.secs)}</button>

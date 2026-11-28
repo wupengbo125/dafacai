@@ -158,7 +158,6 @@ async function buildState(env, day) {
     rewards: rewardsRes.results,
     recent: recentRes.results,
     doneToday: done.size,
-    taskCount: tasksRes.results.length,
     chest: {
       opened: chestsRes.results[0]?.n || 0,
       doneAll: doneAllRes.results[0]?.n || 0,
