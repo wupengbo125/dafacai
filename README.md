@@ -34,3 +34,19 @@ npm run deploy             # 发布
 - `src/index.js`：Worker，全部 API
 - `public/`：静态页面、样式、图标
 - `migrations/0001_init.sql`：建表 + 默认任务与奖励
+
+
+## AI 接口（Bearer Token）
+
+```
+GET  /api/v1/state          全量状态：等级、功时、四属性、连击、宝箱、今日流水、active
+GET  /api/v1/tasks          任务池 + 今天是否已做
+POST /api/v1/active         {"task_id": 13} 设为当前在做的那一件，界面跟着变
+POST /api/v1/logs           {"task_id": 13, "secs": 1800} 记一次完成
+POST /api/v1/tasks          {"title","cat","points","minutes"} 新增任务
+GET  /api/v1/logs           今日流水
+```
+
+头：`Authorization: Bearer $API_TOKEN`（Worker secret）。口令登录只给宿主自己用。
+
+派活规则在 `pickTask()`：今天没做过、两天内不重复、往最近少练的属性倾斜。
