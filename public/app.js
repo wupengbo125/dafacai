@@ -346,3 +346,63 @@ $('#bootBtn').onclick = async () => {
   try { await load(); } catch { showLogin(); }
 };
 setTimeout(typeLine, 300);
+
+/* ---------- 空间层：粒子与漂浮数值 ---------- */
+(function dust() {
+  const cv = document.querySelector('#dust');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  let w = 0, h = 0, dots = [];
+  const resize = () => {
+    w = cv.width = innerWidth * devicePixelRatio;
+    h = cv.height = innerHeight * devicePixelRatio;
+    cv.style.width = innerWidth + 'px';
+    cv.style.height = innerHeight + 'px';
+    dots = Array.from({ length: 46 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: (Math.random() * 1.6 + 0.4) * devicePixelRatio,
+      vy: -(Math.random() * 0.28 + 0.06) * devicePixelRatio,
+      vx: (Math.random() - 0.5) * 0.12 * devicePixelRatio,
+      a: Math.random() * 0.5 + 0.15,
+      gold: Math.random() > 0.78,
+    }));
+  };
+  resize();
+  addEventListener('resize', resize);
+  const tick = () => {
+    ctx.clearRect(0, 0, w, h);
+    for (const d of dots) {
+      d.x += d.vx; d.y += d.vy;
+      if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = d.gold ? `rgba(240,196,99,${d.a})` : `rgba(53,230,213,${d.a})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+})();
+
+(function floats() {
+  const nums = () => {
+    if (state && state.tasks.length) {
+      const t = state.tasks[Math.floor(Math.random() * state.tasks.length)];
+      return (Math.random() > 0.6 ? '+' : '') + t.points;
+    }
+    return String(Math.floor(Math.random() * 40) + 5);
+  };
+  const spawn = () => {
+    const el = document.createElement('div');
+    el.className = 'float' + (Math.random() > 0.65 ? ' g' : '');
+    el.textContent = nums();
+    el.style.left = Math.random() * 88 + 4 + 'vw';
+    el.style.top = Math.random() * 46 + 40 + 'vh';
+    el.style.animationDuration = (10 + Math.random() * 6) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 17000);
+  };
+  for (let i = 0; i < 4; i++) setTimeout(spawn, i * 700);
+  setInterval(spawn, 3200);
+})();

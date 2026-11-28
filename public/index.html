@@ -6,11 +6,15 @@
 <title>大发财系统</title>
 <meta name="theme-color" content="#04070c">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icon.svg">
-<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="icon" href="/icon-512.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="sky"></div>
+<canvas id="dust"></canvas>
+<div class="halo"></div>
+<div class="halo gold"></div>
 
 <div id="boot" class="boot">
   <div class="boot-grid"></div>
@@ -52,7 +56,8 @@
 
   <!-- 系统只派一件事 -->
   <section class="now">
-    <div class="now-glass glass">
+    <div class="now-glass">
+      <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
       <div class="now-head"><span id="nowLabel">系统发布</span><span id="nowPool"></span></div>
       <h2 class="now-title" id="nowTitle">—</h2>
       <div class="now-meta" id="nowMeta"></div>
@@ -73,14 +78,14 @@
   </section>
 
   <footer class="foot">
-    <button class="ghost tiny" id="vaultBtn">宝库</button>
+    <button class="ghost tiny vault-btn" id="vaultBtn"><img src="/vault.png" alt="">宝库</button>
     <button class="ghost tiny" data-dlg="taskDlg">立新任务</button>
     <button class="ghost tiny" id="logout">解除绑定</button>
   </footer>
 </main>
 
 <div id="clear" class="clear" hidden>
-  <div class="clear-panel glass">
+  <div class="clear-panel">
     <p class="sys-line" id="clearLine">【系统】这一笔，入账了</p>
     <h2 class="clear-title">任务完成</h2>
     <p class="clear-name" id="clearName"></p>
