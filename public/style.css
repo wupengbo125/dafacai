@@ -133,9 +133,9 @@ main,header,section{position:relative;z-index:2}
 
 .now-head{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
   font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--primary);
-  margin:0 -18px 12px;padding:9px 16px;border-bottom:1px solid rgba(var(--primary-rgb),.55);
+  margin:0 -18px 12px;padding:9px 14px;border-bottom:1px solid rgba(var(--primary-rgb),.55);
   background:linear-gradient(90deg,rgba(var(--primary-rgb),.18),rgba(var(--primary-rgb),.04) 45%,rgba(var(--primary-rgb),.18))}
-.now-tag{opacity:.75}
+.now-tag{opacity:.75;letter-spacing:2px}
 .now-body{position:relative;z-index:1}
 .now-title{font-size:25px;line-height:1.25;letter-spacing:2px;margin:0;text-align:center;color:#fff;
   text-shadow:0 0 18px rgba(var(--primary-rgb),.7),0 0 46px rgba(var(--primary-rgb),.35)}
