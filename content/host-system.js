@@ -717,12 +717,36 @@ const UI = {
   },
 
   openBootModal() {
-    const nameInput = document.getElementById('input-boot-name');
-    if (nameInput && Store.state.name) nameInput.value = Store.state.name;
+    this.refreshBootView();
     const modal = document.getElementById('modal-boot');
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
     SoundFX.ding();
+  },
+
+  // 根据是否已注册切换“注册视图 / 免密登录视图”
+  refreshBootView() {
+    const st = Store.state;
+    const regView = document.getElementById('boot-register-view');
+    const loginView = document.getElementById('boot-login-view');
+    const actionBtn = document.getElementById('boot-action-btn');
+    const switchBtn = document.getElementById('boot-switch-btn');
+    const nameOut = document.getElementById('ui-boot-name');
+    const nameInput = document.getElementById('input-boot-name');
+
+    if (st.registered) {
+      if (regView) regView.classList.add('hidden');
+      if (loginView) loginView.classList.remove('hidden');
+      if (nameOut) nameOut.textContent = st.name || '宿主';
+      if (actionBtn) actionBtn.textContent = '免密登录 · 进入宿主终端';
+      if (switchBtn) switchBtn.classList.remove('hidden');
+    } else {
+      if (regView) regView.classList.remove('hidden');
+      if (loginView) loginView.classList.add('hidden');
+      if (nameInput) nameInput.value = '';
+      if (actionBtn) actionBtn.textContent = '注册并接入宿主终端';
+      if (switchBtn) switchBtn.classList.add('hidden');
+    }
   },
 
   logoutHost() {
@@ -737,6 +761,7 @@ const UI = {
     const boot = document.getElementById('modal-boot');
     const input = document.getElementById('input-boot-name');
     if (input) input.value = '';
+    this.refreshBootView();
     if (boot) {
       boot.classList.remove('hidden');
       boot.style.display = 'flex';
@@ -746,26 +771,37 @@ const UI = {
   },
 
   enterSystemFromBoot() {
-    const modal = document.getElementById('modal-boot');
-    const input = document.getElementById('input-boot-name');
     const st = Store.state;
-    const name = ((input && input.value) || '').trim();
+    const modal = document.getElementById('modal-boot');
 
-    if (name) st.name = name;
-    st.registered = true;
-    if (!st.userId) {
+    if (!st.registered) {
+      const input = document.getElementById('input-boot-name');
+      const name = ((input && input.value) || '').trim();
+      if (!name) {
+        this.toast('请先输入宿主代号完成注册', 'warn');
+        if (input) input.focus();
+        return;
+      }
+      st.name = name;
+      st.registered = true;
       st.userId = 'HOST-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
       st.regAt = Date.now();
+      Store.save();
+      SoundFX.ding();
+      this.renderHeader();
+      this.toast(`注册成功，宿主「${st.name}」已绑定本机`, 'ok');
+    } else {
+      SoundFX.ding();
+      this.toast(`免密登录成功，欢迎回来，${st.name}`, 'ok');
     }
+
     st.booted = true;
     Store.save();
 
     modal.classList.add('hidden');
     modal.style.display = 'none';
     this.renderHeader();
-    SoundFX.ding();
-    this.toast(st.registered && name ? `注册成功，宿主「${st.name}」已绑定本机` : '宿主系统已接入，指令已就位', 'ok');
-    if (window.Particles) window.Particles.setColor();
+    this.switchTab('host');
   },
 
   showCompleteModal(task, deltaText, leveledUp) {
@@ -906,7 +942,7 @@ document.addEventListener('DOMContentLoaded', () => {
   UI.switchTab('host');
   Particles.init();
 
-  // 老用户迁移：此前已接入过（booted）即视为已注册
+  // 老用户迁移：此前已接入过（booted）即视为已注册，但本次仍需免密登录一次
   if (!Store.state.registered && Store.state.booted) {
     Store.state.registered = true;
     if (!Store.state.userId) {
@@ -918,21 +954,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const boot = document.getElementById('modal-boot');
   const bootName = document.getElementById('input-boot-name');
+  UI.refreshBootView();
   if (bootName) {
-    bootName.value = Store.state.name || '';
     bootName.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); UI.enterSystemFromBoot(); }
     });
   }
   if (boot) {
-    if (Store.state.registered) {
-      boot.classList.add('hidden');
-      boot.style.display = 'none';
-    } else {
-      boot.classList.remove('hidden');
-      boot.style.display = 'flex';
-      setTimeout(() => { if (bootName) bootName.focus(); }, 200);
-    }
+    boot.classList.remove('hidden');
+    boot.style.display = 'flex';
+    if (!Store.state.registered) setTimeout(() => { if (bootName) bootName.focus(); }, 250);
   }
 
   document.addEventListener('click', () => SoundFX.init(), { once: true });
