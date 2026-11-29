@@ -1,0 +1,26 @@
+import './globals.css';
+import type { Metadata, Viewport } from 'next';
+
+export const metadata: Metadata = {
+  title: '宿主系统',
+  description: '现实逆袭宿主系统 · 单次唯一指令 · 财务自由与健康恢复双倒计时',
+  manifest: '/manifest.json',
+  icons: { icon: '/icon-192.png', apple: '/icon-192.png' }
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: '#050608'
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-CN">
+      <body data-style="gold" suppressHydrationWarning>
+        {children}
+      </body>
+    </html>
+  );
+}
