@@ -25,6 +25,7 @@ let lastDone = 0;
 /* ---------- 音效 ---------- */
 let ac = null;
 function ding(kind = 'ok') {
+  if (window.__mute) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     const t = ac.currentTime;
@@ -76,7 +77,10 @@ async function load() {
 function render() {
   if (!state) return;
   const lv = state.level.level;
-  $('#rank').textContent = `LV.${lv} · ${titleOf(lv)}`;
+  $('#rank').textContent = titleOf(lv);
+  if ($('#lvNum')) $('#lvNum').textContent = lv;
+  if ($('#xpNum')) $('#xpNum').textContent = state.level.pct;
+  if ($('#avail')) $('#avail').textContent = state.available;
   $('#hTotal').textContent = state.total;
   $('#xpFill').style.width = `${state.level.pct}%`;
   $('#xpHint').textContent = `晋升 LV.${lv + 1} 还需 ${state.level.toNext} 功时`;

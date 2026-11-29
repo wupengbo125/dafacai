@@ -15,6 +15,18 @@
 
   dots.forEach((d) => { d.onclick = () => apply(d.dataset.themeBtn); });
 
+  // 音效开关
+  const mb = document.getElementById('muteBtn');
+  let muted = false;
+  try { muted = localStorage.getItem('dfc_mute') === '1'; } catch {}
+  const syncMute = () => { window.__mute = muted; if (mb) mb.textContent = muted ? '🔇' : '🔊'; };
+  syncMute();
+  if (mb) mb.onclick = () => {
+    muted = !muted;
+    try { localStorage.setItem('dfc_mute', muted ? '1' : '0'); } catch {}
+    syncMute();
+  };
+
   let saved = 'cyber';
   try { saved = localStorage.getItem(KEY) || 'cyber'; } catch {}
   apply(saved);

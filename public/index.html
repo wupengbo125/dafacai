@@ -11,15 +11,15 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="icon" href="/icon-512.png">
-<link rel="stylesheet" href="/style.css?v=12">
-<script>try{var V='12';if(localStorage['dfc_v']&&localStorage['dfc_v']!==V){localStorage['dfc_v']=V;location.reload();}else{localStorage['dfc_v']=V;}}catch(e){}</script>
+<link rel="stylesheet" href="/style.css?v=13">
+<script>try{var V='13';if(localStorage['dfc_v']&&localStorage['dfc_v']!==V){localStorage['dfc_v']=V;location.reload();}else{localStorage['dfc_v']=V;}}catch(e){}</script>
 </head>
 <body data-theme="cyber">
 <div class="sky"></div>
 <div class="scanlines"></div>
 <canvas id="dust"></canvas>
 
-<!-- ============ 第一页：系统激活（绑定宿主） ============ -->
+<!-- ===== 第一页：宿主绑定（全息系统激活弹窗） ===== -->
 <div id="boot" class="boot">
   <div class="boot-grid"></div>
   <div class="hud-panel boot-card">
@@ -28,20 +28,22 @@
 
     <div class="boot-core">
       <div class="boot-ring"></div>
-      <div class="boot-seal">發</div>
+      <div class="boot-seal">SYS</div>
     </div>
 
-    <div class="badge">SYSTEM AWAKENING // DFC OS</div>
+    <div class="badge">SYSTEM AWAKENING // V9.9</div>
     <h1 class="boot-title">【叮！大发财系统已激活】</h1>
-    <p class="boot-sub">规则只有一条：<b>一次只派一件事</b>，做完才算。<br>正在建立神经链接，载入宿主体魄 · 心性 · 学识 · 财库。</p>
+    <p class="boot-sub">检测到天选宿主生命体征波动异常，灵魂契合度 <span class="hl">100%</span>。<br>
+      正在建立神经全息链接，载入 体魄 · 心性 · 学识 · 财库。</p>
 
     <div class="boot-progress"><i></i></div>
     <pre id="bootLog" class="boot-log"></pre>
-    <button id="bootBtn" class="sysbtn" hidden>⚡ 绑定系统 ⚡</button>
+    <button id="bootBtn" class="sysbtn" hidden>⚡ 立即绑定宿主 ⚡</button>
+    <p class="boot-foot">点击绑定将同步开启全息系统提示音效</p>
   </div>
 </div>
 
-<!-- ============ 登录 ============ -->
+<!-- ===== 登录 ===== -->
 <section id="login" hidden>
   <div class="hud-panel login-box">
     <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
@@ -55,27 +57,67 @@
   </div>
 </section>
 
-<!-- ============ 第二页：宿主 HUD 主界面 ============ -->
+<!-- ===== 第二页：宿主 HUD 主界面 ===== -->
 <main id="app" hidden>
 
-  <!-- 宿主档案 -->
-  <header class="hud-panel host-card">
-    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
-    <div class="host-l">
-      <span id="rank" class="rank">LV.1 · 白手</span>
-      <span class="sysid">DFC OS · 一次只派一件事</span>
+  <!-- 顶栏 -->
+  <header class="hud-panel top-bar">
+    <span class="hc tl"></span><span class="hc tr"></span>
+    <div class="tb-l">
+      <i class="pulse"></i>
+      <div>
+        <div class="tb-title">大发财系统 <span class="tb-tag">HOLO-HUD OS</span></div>
+        <div class="tb-sub">一次只派一件事 · 做完才算</div>
+      </div>
     </div>
-    <div class="hud-r"><b id="hTotal">0</b><span>功时</span></div>
+    <div class="tb-r">
+      <button id="muteBtn" class="ghost tiny icon-btn" title="音效">🔊</button>
+      <div class="themes" id="themes">
+        <button class="dot" data-theme-btn="cyber" aria-label="赛博蓝"></button>
+        <button class="dot" data-theme-btn="gold" aria-label="黑金"></button>
+        <button class="dot" data-theme-btn="xuanhuan" aria-label="玄幻紫"></button>
+      </div>
+    </div>
   </header>
-  <div class="xp"><i id="xpFill"></i></div>
-  <p class="xp-hint" id="xpHint"></p>
+
+  <!-- 宿主档案 -->
+  <section class="hud-panel host-card">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="host-top">
+      <div class="lv-ring">
+        <span class="lv-k">LV</span>
+        <b id="lvNum">1</b>
+      </div>
+      <div class="host-mid">
+        <div id="rank" class="rank">LV.1 · 白手</div>
+        <div class="host-sub">系统绑定宿主 · 今日契约</div>
+      </div>
+      <div class="hud-r"><b id="hTotal">0</b><span>功时</span></div>
+    </div>
+
+    <div class="exp-block">
+      <div class="exp-line"><span>宿主逆袭经验 (EXP)</span><span class="exp-num"><i id="xpNum">0</i>%</span></div>
+      <div class="xp"><i id="xpFill"></i></div>
+      <p class="xp-hint" id="xpHint"></p>
+    </div>
+
+    <div class="balance-card">
+      <div class="balance-k">💰 可用功时 <span>BLACK CARD</span></div>
+      <div class="balance-v">功 · <i id="avail">0</i></div>
+    </div>
+
+    <div class="mini-grid">
+      <div class="mini"><span>今日完成</span><b id="mToday">0</b></div>
+      <div class="mini"><span>连击</span><b id="mCombo">0</b></div>
+      <div class="mini"><span>连续天数</span><b id="mStreak">0</b></div>
+    </div>
+  </section>
 
   <!-- 四维属性 -->
   <section class="hud-panel stats-card">
     <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
-    <div class="panel-head"><span>宿主四维</span><span class="panel-tag">ATTRIBUTES</span></div>
+    <div class="panel-head"><span>宿 主 四 维</span><span class="panel-tag">ATTRIBUTES</span></div>
     <div class="chips" id="chips"></div>
-    <p class="quickline">今日 <b id="mToday">0</b>　连击 <b id="mCombo">0</b>　连续 <b id="mStreak">0</b> 天</p>
   </section>
 
   <!-- 系统只派一件事 -->
@@ -102,22 +144,16 @@
   <!-- 系统播报 -->
   <section class="hud-panel feed-sec">
     <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
-    <div class="sec-head"><h2>系统播报</h2><span class="panel-tag">SYSTEM LOG</span></div>
+    <div class="sec-head"><h2>系统播报日志</h2><span class="panel-tag">SYSTEM LOG</span></div>
     <div id="feed" class="feed"></div>
   </section>
 
-  <!-- 极简工具条：宝库 + 解除绑定（不再堆菜单） -->
   <footer class="foot">
     <button class="ghost tiny vault-btn" id="vaultBtn"><img src="/vault.png" alt="">宝库</button>
-    <div class="themes" id="themes">
-      <button class="dot" data-theme-btn="cyber" aria-label="赛博蓝"></button>
-      <button class="dot" data-theme-btn="gold" aria-label="黑金"></button>
-      <button class="dot" data-theme-btn="xuanhuan" aria-label="玄幻紫"></button>
-    </div>
   </footer>
 </main>
 
-<!-- ============ 结算全息弹窗 ============ -->
+<!-- ===== 结算 ===== -->
 <div id="clear" class="clear" hidden>
   <div class="clear-panel">
     <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
@@ -133,7 +169,7 @@
   </div>
 </div>
 
-<!-- ============ 立新任务 ============ -->
+<!-- ===== 立新任务 ===== -->
 <dialog id="taskDlg">
   <form method="dialog" id="taskForm">
     <h3>立新任务</h3>
@@ -153,7 +189,7 @@
   </form>
 </dialog>
 
-<!-- ============ 宝库 ============ -->
+<!-- ===== 宝库 ===== -->
 <dialog id="vaultDlg">
   <h3>宝库</h3>
   <p class="hint" id="poolHint"></p>
@@ -172,7 +208,7 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="/app.js?v=12"></script>
-<script src="/theme.js?v=12"></script>
+<script src="/app.js?v=13"></script>
+<script src="/theme.js?v=13"></script>
 </body>
 </html>
