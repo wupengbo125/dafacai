@@ -961,9 +961,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   if (boot) {
-    boot.classList.remove('hidden');
-    boot.style.display = 'flex';
-    if (!Store.state.registered) setTimeout(() => { if (bootName) bootName.focus(); }, 250);
+    if (Store.state.registered) {
+      // 免密自动登录：直接进入宿主面板，不弹窗、不点按钮
+      boot.classList.add('hidden');
+      boot.style.display = 'none';
+      UI.switchTab('host');
+    } else {
+      boot.classList.remove('hidden');
+      boot.style.display = 'flex';
+      setTimeout(() => { if (bootName) bootName.focus(); }, 250);
+    }
   }
 
   document.addEventListener('click', () => SoundFX.init(), { once: true });
