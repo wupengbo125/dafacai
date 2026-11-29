@@ -4,36 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>大发财系统</title>
-<meta name="theme-color" content="#0f2734">
+<meta name="theme-color" content="#030712">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="icon" href="/icon-512.png">
-<link rel="stylesheet" href="/style.css?v=11">
-<script>try{var V='11';if(localStorage['dfc_v']&&localStorage['dfc_v']!==V){localStorage['dfc_v']=V;location.reload();}else{localStorage['dfc_v']=V;}}catch(e){}</script>
+<link rel="stylesheet" href="/style.css?v=12">
+<script>try{var V='12';if(localStorage['dfc_v']&&localStorage['dfc_v']!==V){localStorage['dfc_v']=V;location.reload();}else{localStorage['dfc_v']=V;}}catch(e){}</script>
 </head>
-<body>
+<body data-theme="cyber">
 <div class="sky"></div>
+<div class="scanlines"></div>
 <canvas id="dust"></canvas>
-<div class="halo"></div>
-<div class="halo gold"></div>
 
+<!-- ============ 第一页：系统激活（绑定宿主） ============ -->
 <div id="boot" class="boot">
   <div class="boot-grid"></div>
-  <div class="boot-core">
-    <div class="boot-ring"></div>
-    <div class="boot-seal">發</div>
+  <div class="hud-panel boot-card">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="scan-line"></div>
+
+    <div class="boot-core">
+      <div class="boot-ring"></div>
+      <div class="boot-seal">發</div>
+    </div>
+
+    <div class="badge">SYSTEM AWAKENING // DFC OS</div>
+    <h1 class="boot-title">【叮！大发财系统已激活】</h1>
+    <p class="boot-sub">规则只有一条：<b>一次只派一件事</b>，做完才算。<br>正在建立神经链接，载入宿主体魄 · 心性 · 学识 · 财库。</p>
+
+    <div class="boot-progress"><i></i></div>
+    <pre id="bootLog" class="boot-log"></pre>
+    <button id="bootBtn" class="sysbtn" hidden>⚡ 绑定系统 ⚡</button>
   </div>
-  <pre id="bootLog" class="boot-log"></pre>
-  <button id="bootBtn" class="sysbtn" hidden>绑定系统</button>
 </div>
 
+<!-- ============ 登录 ============ -->
 <section id="login" hidden>
-  <div class="glass login-box">
+  <div class="hud-panel login-box">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
     <p class="sys-line">【系统】检测到未登记的宿主，请核验身份</p>
-    <h1>大发财系统</h1>
+    <h2 class="login-title">大发财系统</h2>
     <form id="loginForm">
       <input id="pw" type="password" placeholder="口令" required>
       <button class="sysbtn" type="submit">验证</button>
@@ -42,26 +55,35 @@
   </div>
 </section>
 
+<!-- ============ 第二页：宿主 HUD 主界面 ============ -->
 <main id="app" hidden>
 
-  <header class="hud">
-    <div class="hud-l">
+  <!-- 宿主档案 -->
+  <header class="hud-panel host-card">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="host-l">
       <span id="rank" class="rank">LV.1 · 白手</span>
-      <span class="sysid">SYSTEM v1.0</span>
+      <span class="sysid">DFC OS · 一次只派一件事</span>
     </div>
     <div class="hud-r"><b id="hTotal">0</b><span>功时</span></div>
   </header>
   <div class="xp"><i id="xpFill"></i></div>
   <p class="xp-hint" id="xpHint"></p>
 
-  <section class="chips" id="chips"></section>
+  <!-- 四维属性 -->
+  <section class="hud-panel stats-card">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="panel-head"><span>宿主四维</span><span class="panel-tag">ATTRIBUTES</span></div>
+    <div class="chips" id="chips"></div>
+    <p class="quickline">今日 <b id="mToday">0</b>　连击 <b id="mCombo">0</b>　连续 <b id="mStreak">0</b> 天</p>
+  </section>
 
   <!-- 系统只派一件事 -->
   <section class="now">
     <div class="now-glass">
       <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
       <span class="side l"></span><span class="side r"></span>
-      <div class="now-head"><span id="nowLabel">系统发布</span></div>
+      <div class="now-head"><span id="nowLabel">系统发布</span><span class="now-tag">TODAY · 1</span></div>
       <div class="now-body">
         <h2 class="now-title" id="nowTitle">—</h2>
         <div class="now-meta" id="nowMeta"></div>
@@ -70,7 +92,6 @@
         <div class="now-actions" id="nowActions"></div>
       </div>
     </div>
-    <p class="quickline">今日 <b id="mToday">0</b>　连击 <b id="mCombo">0</b>　连续 <b id="mStreak">0</b> 天</p>
   </section>
 
   <section class="chest-wrap">
@@ -78,22 +99,31 @@
     <p class="hint" id="chestHint">干满十件事得一个宝箱</p>
   </section>
 
-  <section class="feed-sec">
-    <div class="sec-head"><h2>系统消息</h2></div>
+  <!-- 系统播报 -->
+  <section class="hud-panel feed-sec">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="sec-head"><h2>系统播报</h2><span class="panel-tag">SYSTEM LOG</span></div>
     <div id="feed" class="feed"></div>
   </section>
 
+  <!-- 极简工具条：宝库 + 解除绑定（不再堆菜单） -->
   <footer class="foot">
     <button class="ghost tiny vault-btn" id="vaultBtn"><img src="/vault.png" alt="">宝库</button>
-    <button class="ghost tiny" data-dlg="taskDlg">立新任务</button>
-    <button class="ghost tiny" id="logout">解除绑定</button>
+    <div class="themes" id="themes">
+      <button class="dot" data-theme-btn="cyber" aria-label="赛博蓝"></button>
+      <button class="dot" data-theme-btn="gold" aria-label="黑金"></button>
+      <button class="dot" data-theme-btn="xuanhuan" aria-label="玄幻紫"></button>
+    </div>
   </footer>
 </main>
 
+<!-- ============ 结算全息弹窗 ============ -->
 <div id="clear" class="clear" hidden>
   <div class="clear-panel">
+    <span class="hc tl"></span><span class="hc tr"></span><span class="hc bl"></span><span class="hc br"></span>
+    <div class="scan-line"></div>
     <p class="sys-line" id="clearLine">【系统】这一笔，入账了</p>
-    <h2 class="clear-title">任务完成</h2>
+    <h3 class="clear-title">任务完成</h3>
     <p class="clear-name" id="clearName"></p>
     <div class="clear-gain"><b id="clearGain">+0</b><span>功时</span></div>
     <div class="clear-cat" id="clearCat"></div>
@@ -103,6 +133,7 @@
   </div>
 </div>
 
+<!-- ============ 立新任务 ============ -->
 <dialog id="taskDlg">
   <form method="dialog" id="taskForm">
     <h3>立新任务</h3>
@@ -122,6 +153,7 @@
   </form>
 </dialog>
 
+<!-- ============ 宝库 ============ -->
 <dialog id="vaultDlg">
   <h3>宝库</h3>
   <p class="hint" id="poolHint"></p>
@@ -133,10 +165,14 @@
       <button class="sysbtn" id="addReward" type="button">入库</button>
     </div>
   </form>
-  <menu><button class="ghost" type="button" id="vaultClose">关闭</button></menu>
+  <menu>
+    <button class="ghost tiny" type="button" id="logout">解除绑定</button>
+    <button class="ghost" type="button" id="vaultClose">关闭</button>
+  </menu>
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="/app.js?v=11"></script>
+<script src="/app.js?v=12"></script>
+<script src="/theme.js?v=12"></script>
 </body>
 </html>
