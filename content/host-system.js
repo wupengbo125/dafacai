@@ -707,6 +707,59 @@ const UI = {
     this.toast('宿主系统已接入，指令已就位', 'ok');
   },
 
+  exportData() {
+    const payload = { app: 'host_system', version: 1, exportedAt: new Date().toISOString(), state: Store.state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const name = `宿主系统备份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    SoundFX.ding();
+    this.toast('备份已导出：' + name, 'ok');
+  },
+
+  triggerImport() {
+    const input = document.getElementById('import-file');
+    if (!input) return;
+    input.value = '';
+    input.click();
+  },
+
+  importData(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = null;
+      try { data = JSON.parse(String(reader.result || '{}')); } catch (e) { data = null; }
+      if (!data) { this.toast('文件不是合法 JSON，导入失败', 'warn'); return; }
+      const state = data.state || data;
+      if (!state || !Array.isArray(state.tasks)) {
+        this.toast('备份文件缺少任务数据，导入失败', 'warn');
+        return;
+      }
+      if (!confirm('导入将整体覆盖当前进度与任务库，确认继续？')) return;
+      const base = Store.defaultState();
+      Store.state = Object.assign(base, state, {
+        stats: Object.assign(base.stats, state.stats || {}),
+        tasks: state.tasks
+      });
+      Store.save();
+      UI.applyStyle(Store.state.style || 'gold');
+      UI.renderAll();
+      UI.switchTab('host');
+      SoundFX.levelUp();
+      this.toast('导入成功，已整体覆盖本机进度', 'ok');
+    };
+    reader.readAsText(file);
+  },
+
   showCompleteModal(task, deltaText, leveledUp) {
     const st = Store.state;
     const nameEl = document.getElementById('ui-complete-task-name');

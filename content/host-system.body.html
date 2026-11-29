@@ -312,12 +312,21 @@
             <!-- JS 动态渲染 -->
           </div>
 
-          <!-- 重置默认数据按钮 -->
-          <div class="pt-2 border-t border-white/10 flex justify-end">
+          <!-- 备份与重置 -->
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="UI.exportData()" class="btn-hud-ghost px-2.5 py-1.5 text-[11px] font-bold">
+                ↓ 导出备份
+              </button>
+              <button onclick="UI.triggerImport()" class="btn-hud-ghost px-2.5 py-1.5 text-[11px] font-bold">
+                ↑ 导入恢复
+              </button>
+            </div>
             <button onclick="Actions.resetAllData()" class="text-[11px] text-[var(--text-muted)] hover:text-rose-400 transition-colors">
               重置所有进度与默认任务库
             </button>
           </div>
+          <input id="import-file" type="file" accept="application/json,.json" class="hidden" onchange="UI.importData(this)" />
         </div>
       </div>
 
