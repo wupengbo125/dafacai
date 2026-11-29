@@ -22,11 +22,11 @@ const CATEGORY_META = {
 };
 
 const STAT_META = [
-  { key: 'wealth', name: '财运', icon: '◈', color: '#fbbf24', desc: '财务自由加速能力' },
-  { key: 'body',   name: '体魄', icon: '♛', color: '#34d399', desc: '健康恢复与精力上限' },
   { key: 'mind',   name: '心性', icon: '❖', color: '#60a5fa', desc: '抗干扰与情绪稳定' },
   { key: 'know',   name: '学识', icon: '✧', color: '#c084fc', desc: '认知升级与技术复利' },
-  { key: 'order',  name: '秩序', icon: '⛬', color: '#fb7185', desc: '生活秩序与自律强度' }
+  { key: 'order',  name: '秩序', icon: '⛬', color: '#fb7185', desc: '生活秩序与自律强度' },
+  { key: 'energy', name: '精力', icon: '♛', color: '#34d399', desc: '体能与恢复力' },
+  { key: 'exec',   name: '执行', icon: '◈', color: '#fbbf24', desc: '把想法落成结果的能力' }
 ];
 
 const LEVELS = [
@@ -38,15 +38,15 @@ const LEVELS = [
   { lv: 6, title: '复利积累者', need: 920,  desc: '开始享受复利：技能、资产与体能同步抬升。' },
   { lv: 7, title: '资产构建者', need: 1250, desc: '被动收入雏形成型，时间价值被显性放大。' },
   { lv: 8, title: '系统运营者', need: 1650, desc: '以系统而非意志力运转生活，波动被抹平。' },
-  { lv: 9, title: '自由临界者', need: 2100, desc: '财务自由与体能巅峰仅剩最后一层壁垒。' },
+  { lv: 9, title: '自由临界者', need: 2100, desc: '发财与体能巅峰仅剩最后一层壁垒。' },
   { lv: 10, title: '自由掌控者', need: 2600, desc: '时间、健康与资产全部回归自身掌控。' }
 ];
 
 const DEFAULT_TASKS = [
-  { id: 1,  cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8,  exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著缩短财务自由周期！' },
+  { id: 1,  cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8,  exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著缩短发财周期！' },
   { id: 2,  cat: 'wealth', title: '完成今日量化策略回测并固化参数（跑完3组）', days: 5,  exp: 20, desc: '按既定因子集跑完 3 组参数组合，记录胜率与回撤，选出最优参数并写入配置文件。', prompt: '【叮！】策略参数漂移已被识别，今日固化可避免明日重复试错。' },
   { id: 3,  cat: 'wealth', title: '整理并推送本地积压代码（清空未提交改动）', days: 4,  exp: 15, desc: '拉取远端对齐、清理暂存区、补齐提交信息，一次性推送全部积压改动，禁止跨日遗留。', prompt: '【叮！】本地积压提交会持续消耗心智带宽，立即清空。' },
-  { id: 4,  cat: 'wealth', title: '拆解财务自由路线图并更新月度里程碑', days: 6,  exp: 15, desc: '把年度目标拆到月度可交付节点，标注每项所需资源与卡点，写进系统的路线表。', prompt: '【叮！】目标未拆解即等于幻想，路径化才能被推演。' },
+  { id: 4,  cat: 'wealth', title: '拆解发财路线图并更新月度里程碑', days: 6,  exp: 15, desc: '把年度目标拆到月度可交付节点，标注每项所需资源与卡点，写进系统的路线表。', prompt: '【叮！】目标未拆解即等于幻想，路径化才能被推演。' },
   { id: 5,  cat: 'wealth', title: '批量清空待办清单中的3件外包杂事', days: 3,  exp: 15, desc: '集中一个时间块处理 3 件低价值杂事，能拒则拒，能模板化则模板化。', prompt: '【叮！】杂事正在侵蚀你的高价值时段，批量清除。' },
   { id: 6,  cat: 'wealth', title: '完成一次深度技术复盘并输出笔记', days: 5,  exp: 20, desc: '针对近期一次踩坑做完整复盘：现象、根因、验证、可复用结论，输出一份结构化笔记。', prompt: '【叮！】未经复盘的踩坑会以同样姿态再来一次。' },
   { id: 7,  cat: 'wealth', title: '复盘交易系统日志并剔除无效信号', days: 4,  exp: 20, desc: '导出近 20 笔交易日志，统计信号命中率，删掉持续拖低期望的规则分支。', prompt: '【叮！】无效信号持续存在，等于持续为市场供养。' },
@@ -56,7 +56,7 @@ const DEFAULT_TASKS = [
   { id: 11, cat: 'health', title: '完成30分钟力量+有氧训练', days: 6,  exp: 20, desc: '力量 20 分钟（下肢+推拉各 2 组），有氧 10 分钟，全程不刷手机。', prompt: '【叮！】体能是一切长期计划的物理底座。' },
   { id: 12, cat: 'health', title: '23:30前入睡并保证7小时睡眠', days: 8,  exp: 20, desc: '22:45 起停止一切信息输入，23:15 熄灯，次日不补觉、不赖床。', prompt: '【叮！】熬夜正在抵消你全部日间努力。' },
   { id: 13, cat: 'health', title: '完整练完八部金刚功一套', days: 5,  exp: 15, desc: '从第一部到第八部完整不省略，呼吸与动作同步，收功步骤不可跳过。', prompt: '【叮！】省略收功等于把补进去的阳气又散掉。' },
-  { id: 14, cat: 'health', title: '三餐规律进食且不吃夜宵', days: 6,  exp: 15, desc: '三餐定时，主食减半、蔬菜加量，21:00 后不再进食任何固体食物。', prompt: '【叮！】夜宵是亚健康的最大加速器。' },
+  { id: 14, cat: 'health', title: '三餐规律进食且不吃夜宵', days: 6,  exp: 15, desc: '三餐定时，主食减半、蔬菜加量，21:00 后不再进食任何固体食物。', prompt: '【叮！】夜宵是体魄的最大损耗。' },
   { id: 15, cat: 'health', title: '分次完成饮水2L', days: 4,  exp: 10, desc: '早 500ml、午 800ml、下午 500ml、晚 200ml，用固定杯量打卡。', prompt: '【叮！】缺水会让疲劳感提前 3 小时到来。' },
   { id: 16, cat: 'health', title: '站桩20分钟且不省略收功', days: 5,  exp: 15, desc: '保持松肩沉肘，呼吸自然，20 分钟后完整收功、搓手浴面。', prompt: '【叮！】站桩是把上浮的火气往下引的捷径。' },
   { id: 17, cat: 'health', title: '完成一次40分钟快走或慢跑', days: 4,  exp: 15, desc: '心率维持在有氧区间，全程不中断，结束后拉伸 5 分钟。', prompt: '【叮！】有氧是清除代谢废物的最低成本手段。' },
@@ -148,9 +148,8 @@ const Store = {
       level: 1,
       exp: 20,
       statPoints: 2,
-      stats: { wealth: 1, body: 1, mind: 1, know: 1, order: 1 },
-      wealthDays: CONFIG.baseWealthDays,
-      healthDays: CONFIG.baseHealthDays,
+      stats: { mind: 1, know: 1, order: 1, energy: 1, exec: 1 },
+      goal: { title: '发财', unit: '', value: 0, target: 0, step: 1 },
       lifeScore: CONFIG.baseLifeScore,
       completed: 0,
       currentTaskId: 1,
@@ -174,6 +173,7 @@ const Store = {
     }
     this.state = Object.assign(base, raw);
     this.state.stats = Object.assign(base.stats, raw.stats || {});
+    this.state.goal = Object.assign({}, base.goal, raw.goal || {});
     if (!Array.isArray(this.state.tasks) || !this.state.tasks.length) {
       this.state.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
     }
@@ -221,15 +221,12 @@ const Actions = {
     const cat = CATEGORY_META[task.cat];
     let deltaText = '';
 
-    if (task.cat === 'wealth') {
-      st.wealthDays = Math.max(0, st.wealthDays - task.days);
-      deltaText = `财务自由 −${task.days} 天`;
-    } else if (task.cat === 'health') {
-      st.healthDays = Math.max(0, st.healthDays - task.days);
-      deltaText = `健康恢复 −${task.days} 天`;
-    } else {
+    // 目标进度由宿主自己在目标卡上手动推进，任务只给经验与秩序度
+    if (task.cat === 'life') {
       st.lifeScore = Math.min(100, st.lifeScore + task.days);
       deltaText = `生活秩序 +${task.days}%`;
+    } else {
+      deltaText = '经验与持续力';
     }
 
     const beforeLv = st.level;
@@ -338,13 +335,11 @@ const Actions = {
     st.stats[key] += 1;
     st.statPoints -= 1;
 
-    if (key === 'wealth' && st.wealthDays > 30) st.wealthDays -= 5;
-    if (key === 'body' && st.healthDays > 30) st.healthDays -= 5;
     if (key === 'order' && st.lifeScore < 100) st.lifeScore += 2;
 
     Store.save();
     UI.renderStats();
-    UI.renderReality();
+    UI.renderMainGoal();
     SoundFX.ding();
   },
 
@@ -365,7 +360,7 @@ const UI = {
 
   renderAll(soft) {
     this.renderHeader();
-    this.renderReality();
+    this.renderMainGoal();
     this.renderStats();
     this.renderDirective(!soft);
     this.renderPool();
@@ -396,20 +391,42 @@ const UI = {
     if (el('ui-exp-bar')) el('ui-exp-bar').style.width = pct + '%';
   },
 
-  renderReality() {
+  renderMainGoal() {
     const st = Store.state;
-    const el = (id) => document.getElementById(id);
+    const g = st.goal || {};
+    const box = document.getElementById('ui-main-goal');
+    const life = document.getElementById('ui-life-order');
+    const lifeBar = document.getElementById('ui-life-bar');
+    if (life) life.textContent = st.lifeScore + '%';
+    if (lifeBar) lifeBar.style.width = Math.min(100, st.lifeScore) + '%';
+    if (!box) return;
 
-    if (el('ui-wealth-days')) el('ui-wealth-days').textContent = st.wealthDays.toLocaleString() + ' 天';
-    if (el('ui-wealth-years')) el('ui-wealth-years').textContent = `约 ${(st.wealthDays / 365).toFixed(2)} 年 · 项目攻坚中`;
-    if (el('ui-wealth-bar')) el('ui-wealth-bar').style.width = Math.min(100, (st.wealthDays / CONFIG.baseWealthDays) * 100) + '%';
+    const set = !!g.title;
+    const pct = g.target > 0 ? Math.min(100, Math.round((g.value / g.target) * 100)) : 0;
 
-    if (el('ui-health-days')) el('ui-health-days').textContent = st.healthDays.toLocaleString() + ' 天';
-    if (el('ui-health-years')) el('ui-health-years').textContent = `约 ${(st.healthDays / 365).toFixed(2)} 年 · 亚健康调理`;
-    if (el('ui-health-bar')) el('ui-health-bar').style.width = Math.min(100, (st.healthDays / CONFIG.baseHealthDays) * 100) + '%';
+    box.innerHTML = `
+      <div class="hud-subcard p-3.5 relative overflow-hidden">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div class="min-w-0">
+            <div class="text-[10px] tracky tracking-widest text-[var(--text-muted)] mb-1">主线目标</div>
+            <div class="text-sm font-black text-glow truncate">${set ? g.title : '未设置主线目标'}</div>
+          </div>
+          <div class="shrink-0 flex items-center gap-1.5">
+            <button onclick="UI.goalAdd()" class="text-[10px] px-2 py-1 rounded border border-[var(--primary)]/50 bg-[var(--primary)]/15 text-glow font-bold">+${g.step || 1}${g.unit || ''}</button>
+            <button onclick="UI.openSettings()" class="btn-hud-ghost px-2 py-1 text-[10px]">编辑</button>
+          </div>
+        </div>
 
-    if (el('ui-life-order')) el('ui-life-order').textContent = st.lifeScore + '%';
-    if (el('ui-life-bar')) el('ui-life-bar').style.width = Math.min(100, st.lifeScore) + '%';
+        <div class="font-hud text-2xl font-black text-amber-300 leading-tight drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">
+          ${set ? `${(g.value || 0).toLocaleString()}${g.unit || ''}` : '—'}
+        </div>
+        <div class="text-[11px] text-[var(--text-sub)] mt-1">
+          ${set && g.target > 0 ? `/ 目标 ${g.target.toLocaleString()}${g.unit || ''} · 已完成 ${pct}%` : '尚未设定目标值，点“编辑”填写'}
+        </div>
+        <div class="mt-2.5 w-full h-1.5 rounded-full bg-black/65 border border-white/10 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-amber-600 to-amber-300 transition-all duration-700" style="width:${pct}%"></div>
+        </div>
+      </div>`;
   },
 
   renderStats() {
@@ -470,7 +487,7 @@ const UI = {
 
     const rewards = el('ui-task-rewards');
     if (rewards) {
-      const main = task.cat === 'life' ? `生活秩序 +${task.days}%` : `${meta.label.replace('（缩短财务自由）', '')} −${task.days} 天`;
+      const main = task.cat === 'life' ? `生活秩序 +${task.days}%` : `${meta.label.replace('（缩短发财周期）', '')} −${task.days} 天`;
       rewards.innerHTML = `
         <span class="px-2 py-1 rounded-md border" style="border-color:${meta.color}66;background:${meta.color}1a;color:${meta.color}">${main}</span>
         <span class="px-2 py-1 rounded-md border border-white/20 bg-white/5 text-[var(--text-sub)]">+${task.exp} EXP</span>
@@ -705,6 +722,71 @@ const UI = {
     Store.save();
     SoundFX.ding();
     this.toast('宿主系统已接入，指令已就位', 'ok');
+  },
+
+  goalAdd() {
+    const g = Store.state.goal;
+    if (!g || !g.title) {
+      this.toast('请先在设置里填写主线目标', 'warn');
+      return;
+    }
+    g.value = Math.max(0, (g.value || 0) + (g.step || 1));
+    Store.save();
+    this.renderMainGoal();
+    SoundFX.ding();
+    this.toast(`已推进 ${g.step || 1}${g.unit || ''}，当前 ${g.value}`, 'ok');
+  },
+
+  openSettings() {
+    const g = Store.state.goal || {};
+    const box = document.getElementById('ui-goal-forms');
+    if (box) {
+      box.innerHTML = `
+        <div class="p-3 rounded-xl bg-black/55 border border-[var(--primary)]/35 space-y-2">
+          <div class="text-[11px] font-bold text-glow">主线目标</div>
+          <input id="goal-title" type="text" maxlength="12" value="${(g.title || '').replace(/"/g, '&quot;')}" placeholder="例如 发财 / 体魄 / 心性"
+            class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="goal-value" type="number" min="0" value="${g.value || 0}" placeholder="当前值"
+              class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
+            <input id="goal-target" type="number" min="0" value="${g.target || 0}" placeholder="目标值"
+              class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="goal-unit" type="text" maxlength="4" value="${(g.unit || '').replace(/"/g, '&quot;')}" placeholder="单位，如 点 / 次"
+              class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
+            <input id="goal-step" type="number" min="1" value="${g.step || 1}" placeholder="每次增加"
+              class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        </div>`;
+    }
+    const modal = document.getElementById('modal-settings');
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    SoundFX.ding();
+  },
+
+  saveSettings() {
+    const st = Store.state;
+    const val = (id) => (document.getElementById(id) ? document.getElementById(id).value : '');
+    st.goal = {
+      title: (val('goal-title') || '').trim(),
+      unit: (val('goal-unit') || '').trim(),
+      value: Math.max(0, parseInt(val('goal-value'), 10) || 0),
+      target: Math.max(0, parseInt(val('goal-target'), 10) || 0),
+      step: Math.max(1, parseInt(val('goal-step'), 10) || 1)
+    };
+    Store.save();
+    this.renderMainGoal();
+    this.closeSettings();
+    this.toast('主线目标已保存', 'ok');
+  },
+
+  closeSettings() {
+    const modal = document.getElementById('modal-settings');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
   },
 
   exportData() {
