@@ -729,24 +729,10 @@ const UI = {
     const st = Store.state;
     const regView = document.getElementById('boot-register-view');
     const loginView = document.getElementById('boot-login-view');
-    const actionBtn = document.getElementById('boot-action-btn');
-    const switchBtn = document.getElementById('boot-switch-btn');
-    const nameOut = document.getElementById('ui-boot-name');
     const nameInput = document.getElementById('input-boot-name');
-
-    if (st.registered) {
-      if (regView) regView.classList.add('hidden');
-      if (loginView) loginView.classList.remove('hidden');
-      if (nameOut) nameOut.textContent = st.name || '宿主';
-      if (actionBtn) actionBtn.textContent = '免密登录 · 进入宿主终端';
-      if (switchBtn) switchBtn.classList.remove('hidden');
-    } else {
-      if (regView) regView.classList.remove('hidden');
-      if (loginView) loginView.classList.add('hidden');
-      if (nameInput) nameInput.value = '';
-      if (actionBtn) actionBtn.textContent = '注册并接入宿主终端';
-      if (switchBtn) switchBtn.classList.add('hidden');
-    }
+    if (regView) regView.classList.remove('hidden');
+    if (loginView) loginView.classList.add('hidden');
+    if (nameInput && st.name) nameInput.value = st.name;
   },
 
   logoutHost() {
