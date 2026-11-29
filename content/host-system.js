@@ -219,14 +219,10 @@ const Actions = {
     if (!task) return;
 
     const cat = CATEGORY_META[task.cat];
-    let deltaText = '';
 
     // 目标进度由宿主自己在目标卡上手动推进，任务只给经验与秩序度
     if (task.cat === 'life') {
       st.lifeScore = Math.min(100, st.lifeScore + task.days);
-      deltaText = `生活秩序 +${task.days}%`;
-    } else {
-      deltaText = '经验与持续力';
     }
 
     const beforeLv = st.level;
@@ -246,7 +242,7 @@ const Actions = {
     Store.save();
     UI.renderAll();
 
-    UI.showCompleteModal(task, deltaText, info.cur.lv > beforeLv);
+    UI.showCompleteModal(task, info.cur.lv > beforeLv);
   },
 
   confirmNextDirective() {
@@ -487,7 +483,7 @@ const UI = {
 
     const rewards = el('ui-task-rewards');
     if (rewards) {
-      const main = task.cat === 'life' ? `生活秩序 +${task.days}%` : `${meta.label.replace('（缩短发财周期）', '')} −${task.days} 天`;
+      const main = task.cat === 'life' ? `生活秩序 +${task.days}%` : `破局 +1 次`;
       rewards.innerHTML = `
         <span class="px-2 py-1 rounded-md border" style="border-color:${meta.color}66;background:${meta.color}1a;color:${meta.color}">${main}</span>
         <span class="px-2 py-1 rounded-md border border-white/20 bg-white/5 text-[var(--text-sub)]">+${task.exp} EXP</span>
@@ -528,7 +524,7 @@ const UI = {
                 ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 font-bold">当前指令</span>' : ''}
               </div>
               <div class="text-xs font-bold text-white leading-snug line-clamp-2">${task.title}</div>
-              <div class="text-[10px] text-[var(--text-muted)] mt-1 font-hud">−${task.days}${meta.unit} / +${task.exp} EXP</div>
+              <div class="text-[10px] text-[var(--text-muted)] mt-1 font-hud">${task.cat === 'life' ? `生活秩序 +${task.days}%` : '破局 +1 次'} / +${task.exp} EXP</div>
             </div>
             <div class="shrink-0 flex flex-col gap-1">
               <button onclick="UI.lockTask(${task.id})" class="btn-hud-ghost px-2 py-1 text-[10px] ${isCurrent ? 'opacity-40 cursor-default' : ''}">锁定</button>
@@ -842,18 +838,21 @@ const UI = {
     reader.readAsText(file);
   },
 
-  showCompleteModal(task, deltaText, leveledUp) {
+  showCompleteModal(task, leveledUp) {
     const st = Store.state;
     const nameEl = document.getElementById('ui-complete-task-name');
     if (nameEl) nameEl.textContent = task.title;
 
     const box = document.getElementById('ui-complete-rewards');
     if (box) {
-      box.innerHTML = `
-        <div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">现实目标缩短</span><b class="text-glow">${deltaText}</b></div>
-        <div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">阶位经验获取</span><b class="text-[var(--text-sub)]">+${task.exp} EXP</b></div>
-        <div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">累计破局次数</span><b class="text-[var(--text-sub)]">${st.completed} 次</b></div>
-        ${leveledUp ? `<div class="pt-2 border-t border-white/10 text-center text-xs font-black text-glow">阶位晋升！获得 ${CONFIG.pointsPerLevel} 点五维自由属性点</div>` : ''}`;
+      const rows = [];
+      if (task.cat === 'life') {
+        rows.push(`<div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">生活秩序提升</span><b class="text-glow">+${task.days}%</b></div>`);
+      }
+      rows.push(`<div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">阶位经验获取</span><b class="text-[var(--text-sub)]">+${task.exp} EXP</b></div>`);
+      rows.push(`<div class="flex items-center justify-between"><span class="text-[var(--text-muted)]">累计破局次数</span><b class="text-[var(--text-sub)]">${st.completed} 次</b></div>`);
+      if (leveledUp) rows.push(`<div class="pt-2 border-t border-white/10 text-center text-xs font-black text-glow">阶位晋升！获得 ${CONFIG.pointsPerLevel} 点五维自由属性点</div>`);
+      box.innerHTML = rows.join('');
     }
 
     const modal = document.getElementById('modal-complete');
