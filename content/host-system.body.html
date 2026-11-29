@@ -313,10 +313,7 @@
           </div>
 
           <!-- 重置默认数据按钮 -->
-          <div class="pt-2 border-t border-white/10 flex items-center justify-between">
-            <button onclick="UI.logoutHost()" class="text-[11px] text-[var(--text-muted)] hover:text-[var(--primary-bright)] transition-colors">
-              切换宿主（退出本机绑定）
-            </button>
+          <div class="pt-2 border-t border-white/10 flex justify-end">
             <button onclick="Actions.resetAllData()" class="text-[11px] text-[var(--text-muted)] hover:text-rose-400 transition-colors">
               重置所有进度与默认任务库
             </button>
@@ -397,27 +394,8 @@
           </div>
         </div>
 
-        <!-- 首次注册：填代号 -->
-        <div id="boot-register-view" class="text-left mb-3">
-          <label class="block text-[11px] text-[var(--text-muted)] mb-1.5">输入宿主代号完成注册（任意名字，无需邮箱与密码）</label>
-          <input id="input-boot-name" type="text" maxlength="12" placeholder="例如：老吴 / 阿飞 / 宿主001"
-            class="w-full bg-black/70 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]" />
-        </div>
-
-        <!-- 已注册：免密登录 -->
-        <div id="boot-login-view" class="hidden text-left mb-3">
-          <div class="rounded-xl bg-black/55 border border-[var(--primary)]/40 px-3.5 py-3">
-            <div class="text-[10px] tracking-widest text-[var(--text-muted)] mb-1">LOCAL ACCOUNT DETECTED</div>
-            <div class="text-sm font-black text-white">欢迎回来，<span id="ui-boot-name" class="text-glow">宿主</span></div>
-            <div class="text-[11px] text-[var(--text-muted)] mt-0.5">本机已保存登录状态，无需输入密码</div>
-          </div>
-        </div>
-
-        <button id="boot-action-btn" onclick="UI.enterSystemFromBoot()" class="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
-          注册并接入宿主终端
-        </button>
-        <button onclick="UI.logoutHost()" id="boot-switch-btn" class="hidden w-full mt-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--primary-bright)] transition-colors">
-          不是本人？切换宿主
+        <button onclick="UI.enterSystemFromBoot()" class="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
+          立即接入宿主终端
         </button>
       </div>
     </div>

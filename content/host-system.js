@@ -156,10 +156,7 @@ const Store = {
       currentTaskId: 1,
       directiveSeq: 1,
       tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
-      booted: false,
-      registered: false,
-      userId: '',
-      regAt: 0
+      booted: false
     };
   },
 
@@ -169,20 +166,6 @@ const Store = {
       raw = JSON.parse(localStorage.getItem(CONFIG.storageKey) || 'null');
     } catch (e) {
       raw = null;
-    }
-    if (!raw) {
-      try {
-        raw = JSON.parse(localStorage.getItem(CONFIG.storageKey + '_bak') || 'null');
-      } catch (e) {
-        raw = null;
-      }
-    }
-    if (!raw) {
-      const m = document.cookie.match(/dfc_uid=([^;]+)/);
-      const n = document.cookie.match(/dfc_name=([^;]+)/);
-      if (m) {
-        raw = { registered: true, userId: decodeURIComponent(m[1]), name: decodeURIComponent(n ? n[1] : '') || '宿主', booted: true };
-      }
     }
     const base = this.defaultState();
     if (!raw || typeof raw !== 'object') {
@@ -199,16 +182,7 @@ const Store = {
 
   save() {
     try {
-      const raw = JSON.stringify(this.state);
-      localStorage.setItem(CONFIG.storageKey, raw);
-      localStorage.setItem(CONFIG.storageKey + '_bak', raw);
-    } catch (e) {}
-    try {
-      const maxAge = 60 * 60 * 24 * 365 * 10;
-      if (this.state.userId) {
-        document.cookie = `dfc_uid=${encodeURIComponent(this.state.userId)}; path=/; max-age=${maxAge}; SameSite=Lax`;
-      }
-      document.cookie = `dfc_name=${encodeURIComponent(this.state.name || '')}; path=/; max-age=${maxAge}; SameSite=Lax`;
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify(this.state));
     } catch (e) {}
   },
 
@@ -717,77 +691,20 @@ const UI = {
   },
 
   openBootModal() {
-    this.refreshBootView();
     const modal = document.getElementById('modal-boot');
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
     SoundFX.ding();
   },
 
-  // 根据是否已注册切换“注册视图 / 免密登录视图”
-  refreshBootView() {
-    const st = Store.state;
-    const regView = document.getElementById('boot-register-view');
-    const loginView = document.getElementById('boot-login-view');
-    const nameInput = document.getElementById('input-boot-name');
-    if (regView) regView.classList.remove('hidden');
-    if (loginView) loginView.classList.add('hidden');
-    if (nameInput && st.name) nameInput.value = st.name;
-  },
-
-  logoutHost() {
-    if (!confirm('退出后本机绑定解除，进度与任务库仍保留，确认退出？')) return;
-    Store.state.registered = false;
-    Store.state.userId = '';
-    Store.state.booted = false;
-    Store.save();
-    try {
-      document.cookie = 'dfc_uid=; path=/; max-age=0';
-    } catch (e) {}
-    const boot = document.getElementById('modal-boot');
-    const input = document.getElementById('input-boot-name');
-    if (input) input.value = '';
-    this.refreshBootView();
-    if (boot) {
-      boot.classList.remove('hidden');
-      boot.style.display = 'flex';
-      setTimeout(() => { if (input) input.focus(); }, 200);
-    }
-    this.toast('已退出本机绑定，可重新注册宿主代号', 'info');
-  },
-
   enterSystemFromBoot() {
-    const st = Store.state;
     const modal = document.getElementById('modal-boot');
-
-    if (!st.registered) {
-      const input = document.getElementById('input-boot-name');
-      const name = ((input && input.value) || '').trim();
-      if (!name) {
-        this.toast('请先输入宿主代号完成注册', 'warn');
-        if (input) input.focus();
-        return;
-      }
-      st.name = name;
-      st.registered = true;
-      st.userId = 'HOST-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
-      st.regAt = Date.now();
-      Store.save();
-      SoundFX.ding();
-      this.renderHeader();
-      this.toast(`注册成功，宿主「${st.name}」已绑定本机`, 'ok');
-    } else {
-      SoundFX.ding();
-      this.toast(`免密登录成功，欢迎回来，${st.name}`, 'ok');
-    }
-
-    st.booted = true;
-    Store.save();
-
     modal.classList.add('hidden');
     modal.style.display = 'none';
-    this.renderHeader();
-    this.switchTab('host');
+    Store.state.booted = true;
+    Store.save();
+    SoundFX.ding();
+    this.toast('宿主系统已接入，指令已就位', 'ok');
   },
 
   showCompleteModal(task, deltaText, leveledUp) {
@@ -928,35 +845,10 @@ document.addEventListener('DOMContentLoaded', () => {
   UI.switchTab('host');
   Particles.init();
 
-  // 老用户迁移：此前已接入过（booted）即视为已注册，但本次仍需免密登录一次
-  if (!Store.state.registered && Store.state.booted) {
-    Store.state.registered = true;
-    if (!Store.state.userId) {
-      Store.state.userId = 'HOST-' + Date.now().toString(36).toUpperCase();
-      Store.state.regAt = Date.now();
-    }
-    Store.save();
-  }
-
   const boot = document.getElementById('modal-boot');
-  const bootName = document.getElementById('input-boot-name');
-  UI.refreshBootView();
-  if (bootName) {
-    bootName.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); UI.enterSystemFromBoot(); }
-    });
-  }
   if (boot) {
-    if (Store.state.registered) {
-      // 免密自动登录：直接进入宿主面板，不弹窗、不点按钮
-      boot.classList.add('hidden');
-      boot.style.display = 'none';
-      UI.switchTab('host');
-    } else {
-      boot.classList.remove('hidden');
-      boot.style.display = 'flex';
-      setTimeout(() => { if (bootName) bootName.focus(); }, 250);
-    }
+    boot.classList.remove('hidden');
+    boot.style.display = 'flex';
   }
 
   document.addEventListener('click', () => SoundFX.init(), { once: true });
