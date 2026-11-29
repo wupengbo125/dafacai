@@ -1,10 +1,10 @@
 {
-  "name": "大发财系统",
-  "short_name": "大发财",
+  "name": "宿主系统",
+  "short_name": "宿主系统",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f2734",
-  "theme_color": "#0f2734",
+  "background_color": "#050608",
+  "theme_color": "#050608",
   "icons": [
     {
       "src": "/icon-192.png",
