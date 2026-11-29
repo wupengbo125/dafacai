@@ -313,7 +313,10 @@
           </div>
 
           <!-- 重置默认数据按钮 -->
-          <div class="pt-2 border-t border-white/10 flex justify-end">
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+            <button onclick="UI.logoutHost()" class="text-[11px] text-[var(--text-muted)] hover:text-[var(--primary-bright)] transition-colors">
+              切换宿主（退出本机绑定）
+            </button>
             <button onclick="Actions.resetAllData()" class="text-[11px] text-[var(--text-muted)] hover:text-rose-400 transition-colors">
               重置所有进度与默认任务库
             </button>
@@ -392,6 +395,12 @@
             <span class="text-[var(--text-muted)]">指令发放核心铁律</span>
             <span class="font-bold text-glow">单次唯一 · 逐个击破</span>
           </div>
+        </div>
+
+        <div class="text-left mb-3">
+          <label class="block text-[11px] text-[var(--text-muted)] mb-1.5">输入宿主代号完成注册（任意名字，无需邮箱）</label>
+          <input id="input-boot-name" type="text" maxlength="12" placeholder="例如：老吴 / 阿飞 / 宿主001"
+            class="w-full bg-black/70 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[var(--primary)]" />
         </div>
 
         <button onclick="UI.enterSystemFromBoot()" class="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
