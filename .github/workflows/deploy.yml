@@ -29,4 +29,4 @@ jobs:
           B=https://dafacai.wupengbo125.workers.dev
           curl -s -o /dev/null -w "status: %{http_code}\n" $B/
           curl -s $B/ | grep -o -E "HOST SYSTEM INITIALIZING|宿主五维潜能" | sort -u
-          if curl -s $B/ | grep -q "前往第二页"; then echo "第二页提示复活了！"; exit 1; fi
+          if curl -s $B/ | grep -q "执行指令"; then echo "执行指令快捷按钮复活了！"; exit 1; fi
