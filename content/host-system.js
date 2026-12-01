@@ -43,7 +43,7 @@ const LEVELS = [
 ];
 
 const DEFAULT_TASKS = [
-  { id: 1,  cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8,  exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著缩短发财周期！' },
+  { id: 1,  cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8,  exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著推进主线目标！' },
   { id: 2,  cat: 'wealth', title: '完成今日量化策略回测并固化参数（跑完3组）', days: 5,  exp: 20, desc: '按既定因子集跑完 3 组参数组合，记录胜率与回撤，选出最优参数并写入配置文件。', prompt: '【叮！】策略参数漂移已被识别，今日固化可避免明日重复试错。' },
   { id: 3,  cat: 'wealth', title: '整理并推送本地积压代码（清空未提交改动）', days: 4,  exp: 15, desc: '拉取远端对齐、清理暂存区、补齐提交信息，一次性推送全部积压改动，禁止跨日遗留。', prompt: '【叮！】本地积压提交会持续消耗心智带宽，立即清空。' },
   { id: 4,  cat: 'wealth', title: '拆解发财路线图并更新月度里程碑', days: 6,  exp: 15, desc: '把年度目标拆到月度可交付节点，标注每项所需资源与卡点，写进系统的路线表。', prompt: '【叮！】目标未拆解即等于幻想，路径化才能被推演。' },
@@ -636,8 +636,14 @@ const UI = {
 
   onNewTaskCatChange() {
     const cat = document.getElementById('input-task-cat').value;
+    const wrap = document.getElementById('input-task-val-wrap');
+    const sel = document.getElementById('input-task-cat');
     const unit = document.getElementById('input-task-unit');
     if (unit) unit.textContent = cat === 'life' ? '%' : '天';
+    // 只有生活打理用得到数值（秩序 +%），项目/体能没有“天数”概念
+    const showVal = cat === 'life';
+    if (wrap) wrap.classList.toggle('hidden', !showVal);
+    if (sel) { sel.classList.toggle('col-span-3', !showVal); sel.classList.toggle('col-span-2', showVal); }
   },
 
   startEditName() {

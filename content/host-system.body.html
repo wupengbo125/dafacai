@@ -180,7 +180,7 @@
               <div class="rounded-xl bg-black/50 border-l-2 border-[var(--primary)] px-3.5 py-3 mb-4">
                 <div class="font-hud text-[10px] tracking-widest text-glow mb-1">SYSTEM ANALYSIS // 宿主态势研判</div>
                 <p id="ui-task-prompt" class="text-xs text-[var(--text-muted)] leading-relaxed">
-                  【叮！】检测到该项目节点已长期拖延，立即破局可显著缩短发财周期！
+                  【叮！】检测到该项目节点已长期拖延，立即破局可显著推进主线目标！
                 </p>
               </div>
 
@@ -249,12 +249,12 @@
               class="w-full bg-black/70 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[var(--primary)]" />
 
             <div class="grid grid-cols-3 gap-2">
-              <select id="input-task-cat" onchange="UI.onNewTaskCatChange()" class="col-span-2 bg-black/70 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[var(--primary)]">
-                <option value="wealth">项目破局（缩短发财周期）</option>
-                <option value="health">体能重塑（缩短健康恢复）</option>
-                <option value="life">生活打理（提升生活秩序）</option>
+              <select id="input-task-cat" onchange="UI.onNewTaskCatChange()" class="col-span-3 bg-black/70 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[var(--primary)]">
+                <option value="wealth">项目破局</option>
+                <option value="health">体能重塑</option>
+                <option value="life">生活打理</option>
               </select>
-              <div class="relative">
+              <div id="input-task-val-wrap" class="relative hidden">
                 <input id="input-task-val" type="number" min="1" max="30" value="5" required
                   class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-2 pr-9 text-xs font-hud text-white focus:outline-none focus:border-[var(--primary)]" />
                 <span id="input-task-unit" class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-[var(--text-muted)]">天</span>
