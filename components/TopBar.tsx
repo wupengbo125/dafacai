@@ -1,0 +1,78 @@
+'use client';
+
+import type { StyleTheme } from '@/lib/host-data';
+
+interface TopBarProps {
+  styleTheme: StyleTheme;
+  soundEnabled: boolean;
+  onSetStyle: (style: StyleTheme) => void;
+  onOpenBoot: () => void;
+  onToggleSound: () => void;
+}
+
+export function TopBar({
+  styleTheme,
+  soundEnabled,
+  onSetStyle,
+  onOpenBoot,
+  onToggleSound
+}: TopBarProps) {
+  return (
+    <header className="flex items-center justify-between px-1 pt-0.5">
+      <div className="flex items-center gap-2">
+        <span className="w-2 h-2 rounded-full bg-primary-bright shadow-[0_0_8px_var(--primary)] animate-pulse" />
+        <span className="font-black text-sm tracking-[0.18em] text-glow">宿主系统</span>
+        <span className="font-hud text-[11px] tracking-widest text-text-muted">
+          {styleTheme === 'gold' ? 'GOLD·HUD' : 'CYBER·HOLO'}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <div className="flex items-center bg-black/50 border border-white/15 rounded-lg p-0.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => onSetStyle('gold')}
+            className={`px-2 py-1 rounded-md transition-all ${
+              styleTheme === 'gold'
+                ? 'font-black bg-primary text-[#07090e]'
+                : 'font-medium text-text-sub hover:text-text-main'
+            }`}
+          >
+            黑金HUD
+          </button>
+          <button
+            type="button"
+            onClick={() => onSetStyle('cyber')}
+            className={`px-2 py-1 rounded-md transition-all ${
+              styleTheme === 'cyber'
+                ? 'font-black bg-primary text-[#07090e]'
+                : 'font-medium text-text-sub hover:text-text-main'
+            }`}
+          >
+            赛博霓虹
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenBoot}
+          className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-xs"
+          title="重播系统激活与绑定仪式"
+          aria-label="重播系统激活与绑定仪式"
+        >
+          ⚡
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleSound}
+          className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-xs"
+          title="开启/关闭“叮！”提示音"
+          aria-label="开启或关闭提示音"
+        >
+          {soundEnabled ? '🔊' : '🔇'}
+        </button>
+      </div>
+    </header>
+  );
+}
