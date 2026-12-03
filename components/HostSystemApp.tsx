@@ -3,24 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
+  PENALTY_POOL,
   createDefaultState,
-  getLevelInfo,
   loadHostState,
   saveHostState,
-  type HostGoal,
   type HostState,
-  type StatKey,
+  type RewardItem,
   type StyleTheme,
-  type TaskCategory,
   type TaskItem
 } from '@/lib/host-data';
 import { SoundFX } from '@/lib/sound';
 import { BackgroundLayers } from '@/components/BackgroundLayers';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
-import { HostPanel } from '@/components/HostPanel';
-import { DirectiveView } from '@/components/DirectiveView';
-import { PoolAndLevelsView, type PoolSubtab } from '@/components/PoolAndLevelsView';
+import { DirectiveTerminal } from '@/components/DirectiveTerminal';
+import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
   CompleteModal,
@@ -32,13 +29,11 @@ import {
 export function HostSystemApp() {
   const [state, setState] = useState<HostState>(() => createDefaultState());
   const [hydrated, setHydrated] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>('host');
-  const [poolSubtab, setPoolSubtab] = useState<PoolSubtab>('tasks');
+  const [activeTab, setActiveTab] = useState<TabKey>('directive');
+  const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
   const [bootOpen, setBootOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [completeModal, setCompleteModal] = useState<{ task: TaskItem; leveledUp: boolean } | null>(
-    null
-  );
+  const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
 
@@ -89,140 +84,109 @@ export function HostSystemApp() {
     if (nextEnabled) SoundFX.ding();
   };
 
-  const handleSwitchTab = (tab: TabKey, sub?: PoolSubtab) => {
-    setActiveTab(tab);
-    if (sub) setPoolSubtab(sub);
-    SoundFX.ding();
-  };
-
-  const handleSaveName = (name: string) => {
-    updateState((prev) => ({ ...prev, name }));
-    SoundFX.ding();
-    pushToast('宿主称谓已更新', 'ok');
-  };
-
-  const handleGoalAdd = () => {
-    const g = state.goal;
-    if (!g || !g.title) {
-      pushToast('请先在设置里填写主线目标', 'warn');
-      return;
-    }
-    const step = g.step || 1;
-    const nextValue = Math.max(0, (g.value || 0) + step);
-    updateState((prev) => ({
-      ...prev,
-      goal: { ...prev.goal, value: nextValue }
-    }));
-    SoundFX.ding();
-    pushToast(`已推进 ${step}${g.unit || ''}，当前 ${nextValue}`, 'ok');
-  };
-
-  const handleAllocatePoint = (key: StatKey) => {
-    if (state.statPoints <= 0) {
-      pushToast('暂无可用属性点，完成指令晋升后可获取', 'warn');
-      return;
-    }
-    if (state.stats[key] >= CONFIG.maxStatPerDim) {
-      pushToast('该维度已达上限', 'warn');
-      return;
-    }
-    updateState((prev) => ({
-      ...prev,
-      statPoints: prev.statPoints - 1,
-      stats: { ...prev.stats, [key]: prev.stats[key] + 1 },
-      lifeScore: key === 'order' && prev.lifeScore < 100 ? prev.lifeScore + 2 : prev.lifeScore
-    }));
-    SoundFX.ding();
+  const pickNextTaskId = (tasks: TaskItem[], currentId: number): number => {
+    const others = tasks.filter((t) => t.id !== currentId);
+    const pool = others.length ? others : tasks;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    return picked ? picked.id : currentId;
   };
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
-    const nextExp = state.exp + currentTask.exp;
-    const info = getLevelInfo(nextExp);
-    const leveledUp = info.cur.lv > state.level;
-
     updateState((prev) => ({
       ...prev,
-      lifeScore:
-        currentTask.cat === 'life' ? Math.min(100, prev.lifeScore + currentTask.days) : prev.lifeScore,
-      exp: nextExp,
+      coins: prev.coins + currentTask.coins,
+      syncRate: Math.min(100, prev.syncRate + 5),
       completed: prev.completed + 1,
-      directiveSeq: prev.directiveSeq + 1,
-      level: info.cur.lv,
-      statPoints: leveledUp
-        ? prev.statPoints + CONFIG.pointsPerLevel * (info.cur.lv - prev.level)
-        : prev.statPoints
+      streak: prev.streak + 1,
+      tasks: prev.tasks.map((t) =>
+        t.id === currentTask.id ? { ...t, completedCount: (t.completedCount || 0) + 1 } : t
+      )
     }));
-
-    if (leveledUp) {
-      SoundFX.levelUp();
-    } else {
-      SoundFX.ding();
-    }
-
-    setCompleteModal({ task: currentTask, leveledUp });
-  };
-
-  const handleRefreshSingleTask = (silent = false) => {
-    const others = state.tasks.filter((t) => t.id !== state.currentTaskId);
-    const pickFrom = others.length ? others : state.tasks;
-    const next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-    if (!next) return;
-
-    updateState((prev) => ({
-      ...prev,
-      currentTaskId: next.id,
-      directiveSeq: prev.directiveSeq + 1
-    }));
-    if (!silent) {
-      SoundFX.ding();
-      pushToast('系统已刷新当前唯一指令', 'info');
-    }
+    SoundFX.levelUp();
+    setCompletedTask(currentTask);
   };
 
   const handleConfirmNextDirective = () => {
-    setCompleteModal(null);
-    handleRefreshSingleTask(true);
+    setCompletedTask(null);
+    updateState((prev) => ({
+      ...prev,
+      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
+      directiveSeq: prev.directiveSeq + 1
+    }));
+    SoundFX.ding();
   };
 
-  const handleAddCustomTask = (payload: {
+  const handleSkipTask = () => {
+    const penalty = PENALTY_POOL[Math.floor(Math.random() * PENALTY_POOL.length)];
+    updateState((prev) => ({
+      ...prev,
+      syncRate: Math.max(0, prev.syncRate - CONFIG.skipPenaltySync),
+      streak: 0,
+      pendingPenalty: penalty
+    }));
+    pushToast(`已跳过指令，同步率 -${CONFIG.skipPenaltySync}%`, 'warn');
+  };
+
+  const handleClearPenalty = () => {
+    updateState((prev) => ({
+      ...prev,
+      pendingPenalty: null,
+      syncRate: Math.min(100, prev.syncRate + 2),
+      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
+      directiveSeq: prev.directiveSeq + 1
+    }));
+    SoundFX.ding();
+    pushToast('惩罚已解除，新指令已下发', 'ok');
+  };
+
+  const handleTimerDone = useCallback(() => {
+    SoundFX.levelUp();
+    pushToast('倒计时结束！请确认完成并领取系统币', 'ok');
+  }, [pushToast]);
+
+  const handleAddTask = (payload: {
     title: string;
     desc: string;
-    cat: TaskCategory;
-    val: number;
+    minutes: number;
+    coins: number;
   }) => {
-    const newId = Math.max(30, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
+    const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
     const newTask: TaskItem = {
       id: newId,
-      cat: payload.cat,
       title: payload.title,
-      days: payload.val,
-      exp: 15 + payload.val,
-      desc: payload.desc || '按系统指令完成本项行动，闭环后再领取下一条。',
-      prompt: '【叮！】宿主已自定义该项指令，系统已纳入调度序列。'
+      desc: payload.desc || '按系统指令认真执行，完成后可无限次循环抽取。',
+      minutes: payload.minutes,
+      coins: payload.coins,
+      completedCount: 0
     };
     updateState((prev) => ({
       ...prev,
-      tasks: [...prev.tasks, newTask]
+      tasks: [newTask, ...prev.tasks]
     }));
     SoundFX.ding();
-    pushToast('新任务已录入系统任务池', 'ok');
+    pushToast('新指令已写入可重复指令池', 'ok');
   };
 
   const handleLockTask = (id: number) => {
+    if (state.pendingPenalty) {
+      pushToast('请先完成当前惩罚指令解除锁定', 'warn');
+      return;
+    }
     if (state.currentTaskId === id) return;
     updateState((prev) => ({
       ...prev,
       currentTaskId: id,
       directiveSeq: prev.directiveSeq + 1
     }));
+    setActiveTab('directive');
     SoundFX.ding();
-    pushToast('已锁定该任务为当前唯一指令', 'ok');
+    pushToast('已锁定该指令为当前唯一指令', 'ok');
   };
 
   const handleDeleteTask = (id: number) => {
     if (state.tasks.length <= 1) {
-      pushToast('任务池至少保留 1 条指令', 'warn');
+      pushToast('指令池至少保留 1 条指令', 'warn');
       return;
     }
     updateState((prev) => {
@@ -233,19 +197,62 @@ export function HostSystemApp() {
         currentTaskId: prev.currentTaskId === id ? remaining[0].id : prev.currentTaskId
       };
     });
-    pushToast('任务已从系统任务池移除', 'info');
+    pushToast('指令已移除', 'info');
   };
 
-  const handleSaveGoal = (goal: HostGoal) => {
-    updateState((prev) => ({ ...prev, goal }));
+  const handleAddReward = (payload: { title: string; cost: number }) => {
+    const newId = Math.max(10, state.rewards.reduce((m, r) => Math.max(m, r.id), 0)) + 1;
+    const newReward: RewardItem = {
+      id: newId,
+      title: payload.title,
+      cost: payload.cost,
+      redeemedCount: 0
+    };
+    updateState((prev) => ({
+      ...prev,
+      rewards: [newReward, ...prev.rewards]
+    }));
+    SoundFX.ding();
+    pushToast('新现实奖励已上架', 'ok');
+  };
+
+  const handleRedeemReward = (id: number) => {
+    const item = state.rewards.find((r) => r.id === id);
+    if (!item) return;
+    if (state.coins < item.cost) {
+      pushToast(`系统币不足，还差 ${item.cost - state.coins} 币`, 'warn');
+      return;
+    }
+    updateState((prev) => ({
+      ...prev,
+      coins: prev.coins - item.cost,
+      rewards: prev.rewards.map((r) =>
+        r.id === id ? { ...r, redeemedCount: r.redeemedCount + 1 } : r
+      )
+    }));
+    SoundFX.levelUp();
+    pushToast(`【叮！】已兑换「${item.title}」，去享受吧！`, 'ok');
+  };
+
+  const handleDeleteReward = (id: number) => {
+    updateState((prev) => ({
+      ...prev,
+      rewards: prev.rewards.filter((r) => r.id !== id)
+    }));
+    pushToast('奖励已下架', 'info');
+  };
+
+  const handleSaveName = (name: string) => {
+    updateState((prev) => ({ ...prev, name }));
     setSettingsOpen(false);
-    pushToast('主线目标已保存', 'ok');
+    SoundFX.ding();
+    pushToast('宿主称谓已更新', 'ok');
   };
 
   const handleExportData = () => {
     const payload = {
-      app: 'host_system',
-      version: 1,
+      app: 'host_system_v2',
+      version: 2,
       exportedAt: new Date().toISOString(),
       state
     };
@@ -273,26 +280,25 @@ export function HostSystemApp() {
         const parsed = JSON.parse(String(reader.result || '{}'));
         const imported = parsed.state || parsed;
         if (!imported || !Array.isArray(imported.tasks)) {
-          pushToast('备份文件缺少任务数据，导入失败', 'warn');
+          pushToast('备份文件缺少指令数据，导入失败', 'warn');
           return;
         }
-        if (!window.confirm('导入将整体覆盖当前进度与任务库，确认继续？')) return;
+        if (!window.confirm('导入将整体覆盖当前进度与指令库，确认继续？')) return;
         const base = createDefaultState();
         const nextState: HostState = {
           ...base,
           ...imported,
           style: imported.style === 'cyber' ? 'cyber' : 'gold',
-          stats: { ...base.stats, ...(imported.stats || {}) },
-          goal: { ...base.goal, ...(imported.goal || {}) },
-          tasks: imported.tasks
+          tasks: imported.tasks,
+          rewards: Array.isArray(imported.rewards) ? imported.rewards : base.rewards
         };
         document.body.setAttribute('data-style', nextState.style);
         saveHostState(nextState);
         setState(nextState);
         setSettingsOpen(false);
-        setActiveTab('host');
+        setActiveTab('directive');
         SoundFX.levelUp();
-        pushToast('导入成功，已整体覆盖本机进度', 'ok');
+        pushToast('导入成功，已恢复本机进度', 'ok');
       } catch {
         pushToast('文件不是合法 JSON，导入失败', 'warn');
       }
@@ -301,12 +307,14 @@ export function HostSystemApp() {
   };
 
   const handleResetAll = () => {
+    if (!window.confirm('确认重置所有系统币、同步率与指令池为初始状态？')) return;
     const fresh = createDefaultState();
     document.body.setAttribute('data-style', fresh.style);
     saveHostState(fresh);
     setState(fresh);
     setSettingsOpen(false);
-    pushToast('进度与任务库已重置为出厂状态', 'info');
+    setActiveTab('directive');
+    pushToast('系统已重置为初始状态', 'info');
   };
 
   if (!hydrated) {
@@ -329,37 +337,28 @@ export function HostSystemApp() {
           onToggleSound={handleToggleSound}
         />
 
-        {activeTab === 'host' && (
-          <HostPanel
-            state={state}
-            onSaveName={handleSaveName}
-            onOpenLevels={() => handleSwitchTab('pool', 'levels')}
-            onGoalAdd={handleGoalAdd}
-            onOpenSettings={() => {
-              setSettingsOpen(true);
-              SoundFX.ding();
-            }}
-            onAllocatePoint={handleAllocatePoint}
-          />
-        )}
-
         {activeTab === 'directive' && currentTask && (
-          <DirectiveView
+          <DirectiveTerminal
+            state={state}
             task={currentTask}
-            directiveSeq={state.directiveSeq}
             onComplete={handleCompleteCurrentTask}
-            onRefresh={() => handleRefreshSingleTask(false)}
+            onSkip={handleSkipTask}
+            onClearPenalty={handleClearPenalty}
+            onTimerDone={handleTimerDone}
           />
         )}
 
-        {activeTab === 'pool' && (
-          <PoolAndLevelsView
+        {activeTab === 'archive' && (
+          <ArchiveView
             state={state}
-            subtab={poolSubtab}
-            onChangeSubtab={setPoolSubtab}
-            onAddCustomTask={handleAddCustomTask}
+            subtab={archiveSubtab}
+            onChangeSubtab={setArchiveSubtab}
+            onAddTask={handleAddTask}
             onLockTask={handleLockTask}
             onDeleteTask={handleDeleteTask}
+            onAddReward={handleAddReward}
+            onRedeemReward={handleRedeemReward}
+            onDeleteReward={handleDeleteReward}
             onOpenSettings={() => {
               setSettingsOpen(true);
               SoundFX.ding();
@@ -367,7 +366,14 @@ export function HostSystemApp() {
           />
         )}
 
-        <BottomNav activeTab={activeTab} onSwitchTab={(tab) => handleSwitchTab(tab)} />
+        <BottomNav
+          activeTab={activeTab}
+          hasPenalty={Boolean(state.pendingPenalty)}
+          onSwitchTab={(tab) => {
+            setActiveTab(tab);
+            SoundFX.ding();
+          }}
+        />
       </div>
 
       <BootModal
@@ -376,22 +382,22 @@ export function HostSystemApp() {
           setBootOpen(false);
           updateState((prev) => ({ ...prev, booted: true }));
           SoundFX.ding();
-          pushToast('宿主系统已接入，指令已就位', 'ok');
+          pushToast('宿主终端已就位，开始执行当前指令', 'ok');
         }}
       />
 
       <CompleteModal
-        task={completeModal?.task ?? null}
-        completedCount={state.completed}
-        leveledUp={completeModal?.leveledUp ?? false}
+        task={completedTask}
+        syncRate={state.syncRate}
+        streak={state.streak}
         onConfirmNext={handleConfirmNextDirective}
       />
 
       <SettingsModal
         open={settingsOpen}
-        goal={state.goal}
+        hostName={state.name}
         onClose={() => setSettingsOpen(false)}
-        onSaveGoal={handleSaveGoal}
+        onSaveName={handleSaveName}
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}

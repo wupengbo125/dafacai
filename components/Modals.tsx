@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CONFIG, type HostGoal, type TaskItem } from '@/lib/host-data';
+import type { TaskItem } from '@/lib/host-data';
 
 export interface ToastItem {
   id: number;
@@ -24,28 +24,27 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
           <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主系统已绑定！】</h2>
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
-            检测到宿主正处于<span className="text-amber-300 font-bold">项目拖延瓶颈期</span>与
-            <span className="text-emerald-300 font-bold">体魄低谷</span>。本系统将剔除一切冗余干扰，每次仅下发{' '}
-            <b className="text-text-main">1 条核心破局指令</b>，助力宿主加速跨越发财与体能巅峰！
+            本系统只做一件事：切断拖延内耗。每次仅下发{' '}
+            <b className="text-text-main">1 条可重复执行的硬核指令</b>，完成赚取系统币兑换现实奖励，跳过则触发惰性惩罚。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">主线目标</span>
-              <span className="font-hud font-bold text-amber-300">由宿主自定义</span>
+              <span className="text-text-muted">指令来源</span>
+              <span className="font-bold text-glow">宿主亲自录入 · 无限循环</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">属性体系</span>
-              <span className="font-hud font-bold text-emerald-300">心性 · 学识 · 秩序 · 精力 · 执行</span>
+              <span className="text-text-muted">核心机制</span>
+              <span className="font-bold text-emerald-300">计时执行 · 同步率 · 奖惩闭环</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">指令发放核心铁律</span>
-              <span className="font-bold text-glow">单次唯一 · 逐个击破</span>
+              <span className="text-text-muted">奖赏方式</span>
+              <span className="font-bold text-amber-300">系统币兑换现实放纵券</span>
             </div>
           </div>
 
           <button type="button" onClick={onEnter} className="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
-            立即接入宿主终端
+            立即接入指令终端
           </button>
         </div>
       </div>
@@ -55,13 +54,13 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
 
 export function CompleteModal({
   task,
-  completedCount,
-  leveledUp,
+  syncRate,
+  streak,
   onConfirmNext
 }: {
   task: TaskItem | null;
-  completedCount: number;
-  leveledUp: boolean;
+  syncRate: number;
+  streak: number;
   onConfirmNext: () => void;
 }) {
   if (!task) return null;
@@ -75,29 +74,22 @@ export function CompleteModal({
             DIRECTIVE COMPLETED
           </div>
 
-          <h3 className="text-2xl font-black text-glow mb-1.5">【叮！任务完成！】</h3>
+          <h3 className="text-2xl font-black text-glow mb-1.5">【叮！指令完成！】</h3>
           <p className="text-xs text-text-muted mb-4 line-clamp-2">{task.title}</p>
 
           <div className="rounded-xl bg-black/55 border border-white/10 p-4 mb-5 space-y-2.5 text-sm">
-            {task.cat === 'life' && (
-              <div className="flex items-center justify-between">
-                <span className="text-text-muted">生活秩序提升</span>
-                <b className="font-hud tabular-hud text-glow">+{task.days}%</b>
-              </div>
-            )}
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">阶位经验获取</span>
-              <b className="font-hud tabular-hud text-text-sub">+{task.exp} EXP</b>
+              <span className="text-text-muted">系统币入账</span>
+              <b className="font-hud tabular-hud text-glow">+{task.coins} 币</b>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">累计破局次数</span>
-              <b className="font-hud tabular-hud text-text-sub">{completedCount} 次</b>
+              <span className="text-text-muted">当前同步率</span>
+              <b className="font-hud tabular-hud text-emerald-400">{syncRate}%</b>
             </div>
-            {leveledUp && (
-              <div className="pt-2 border-t border-white/10 text-center text-xs font-black text-glow">
-                阶位晋升！获得 {CONFIG.pointsPerLevel} 点五维自由属性点
-              </div>
-            )}
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">连续执行</span>
+              <b className="font-hud tabular-hud text-text-sub">{streak} 次</b>
+            </div>
           </div>
 
           <button
@@ -105,7 +97,7 @@ export function CompleteModal({
             onClick={onConfirmNext}
             className="btn-hud-primary w-full py-3.5 text-sm tracking-wider"
           >
-            接收下一条系统指令
+            抽取下一条系统指令
           </button>
         </div>
       </div>
@@ -115,37 +107,27 @@ export function CompleteModal({
 
 export function SettingsModal({
   open,
-  goal,
+  hostName,
   onClose,
-  onSaveGoal,
+  onSaveName,
   onExportData,
   onImportFile,
   onResetAll
 }: {
   open: boolean;
-  goal: HostGoal;
+  hostName: string;
   onClose: () => void;
-  onSaveGoal: (goal: HostGoal) => void;
+  onSaveName: (name: string) => void;
   onExportData: () => void;
   onImportFile: (file: File) => void;
   onResetAll: () => void;
 }) {
-  const [title, setTitle] = useState(goal.title);
-  const [value, setValue] = useState(String(goal.value ?? 0));
-  const [target, setTarget] = useState(String(goal.target ?? 0));
-  const [unit, setUnit] = useState(goal.unit);
-  const [step, setStep] = useState(String(goal.step ?? 1));
+  const [name, setName] = useState(hostName);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (open) {
-      setTitle(goal.title || '');
-      setValue(String(goal.value ?? 0));
-      setTarget(String(goal.target ?? 0));
-      setUnit(goal.unit || '');
-      setStep(String(goal.step ?? 1));
-    }
-  }, [open, goal]);
+    if (open) setName(hostName || '宿主');
+  }, [open, hostName]);
 
   if (!open) return null;
 
@@ -166,67 +148,25 @@ export function SettingsModal({
           </div>
 
           <div className="p-3 rounded-xl bg-black/50 border border-primary/35 space-y-2.5">
-            <div className="text-xs font-bold text-glow">主线目标</div>
-            <input
-              type="text"
-              maxLength={12}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如 发财 / 体魄 / 心性"
-              className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                min={0}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder="当前值"
-                className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-              />
-              <input
-                type="number"
-                min={0}
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-                placeholder="目标值"
-                className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="text-xs font-bold text-glow block mb-1.5">宿主称谓</span>
               <input
                 type="text"
-                maxLength={4}
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                placeholder="单位，如 点 / 次"
+                maxLength={12}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="宿主"
                 className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
               />
-              <input
-                type="number"
-                min={1}
-                value={step}
-                onChange={(e) => setStep(e.target.value)}
-                placeholder="每次增加"
-                className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-              />
-            </div>
+            </label>
           </div>
 
           <button
             type="button"
-            onClick={() =>
-              onSaveGoal({
-                title: title.trim(),
-                unit: unit.trim(),
-                value: Math.max(0, parseInt(value, 10) || 0),
-                target: Math.max(0, parseInt(target, 10) || 0),
-                step: Math.max(1, parseInt(step, 10) || 1)
-              })
-            }
+            onClick={() => onSaveName(name.trim() || '宿主')}
             className="btn-hud-primary w-full mt-3 py-2.5 text-xs font-black"
           >
-            保存目标设置
+            保存宿主称谓
           </button>
 
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
@@ -261,7 +201,7 @@ export function SettingsModal({
             onClick={onResetAll}
             className="w-full mt-3 py-2 text-xs text-text-muted hover:text-rose-400 transition-colors"
           >
-            重置所有进度与默认任务库
+            重置所有进度与默认指令池
           </button>
         </div>
       </div>
