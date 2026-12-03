@@ -43,36 +43,19 @@ const LEVELS = [
 ];
 
 const DEFAULT_TASKS = [
-  { id: 1,  cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8,  exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著推进主线目标！' },
-  { id: 2,  cat: 'wealth', title: '完成今日量化策略回测并固化参数（跑完3组）', days: 5,  exp: 20, desc: '按既定因子集跑完 3 组参数组合，记录胜率与回撤，选出最优参数并写入配置文件。', prompt: '【叮！】策略参数漂移已被识别，今日固化可避免明日重复试错。' },
-  { id: 3,  cat: 'wealth', title: '整理并推送本地积压代码（清空未提交改动）', days: 4,  exp: 15, desc: '拉取远端对齐、清理暂存区、补齐提交信息，一次性推送全部积压改动，禁止跨日遗留。', prompt: '【叮！】本地积压提交会持续消耗心智带宽，立即清空。' },
-  { id: 4,  cat: 'wealth', title: '拆解发财路线图并更新月度里程碑', days: 6,  exp: 15, desc: '把年度目标拆到月度可交付节点，标注每项所需资源与卡点，写进系统的路线表。', prompt: '【叮！】目标未拆解即等于幻想，路径化才能被推演。' },
-  { id: 5,  cat: 'wealth', title: '批量清空待办清单中的3件外包杂事', days: 3,  exp: 15, desc: '集中一个时间块处理 3 件低价值杂事，能拒则拒，能模板化则模板化。', prompt: '【叮！】杂事正在侵蚀你的高价值时段，批量清除。' },
-  { id: 6,  cat: 'wealth', title: '完成一次深度技术复盘并输出笔记', days: 5,  exp: 20, desc: '针对近期一次踩坑做完整复盘：现象、根因、验证、可复用结论，输出一份结构化笔记。', prompt: '【叮！】未经复盘的踩坑会以同样姿态再来一次。' },
-  { id: 7,  cat: 'wealth', title: '复盘交易系统日志并剔除无效信号', days: 4,  exp: 20, desc: '导出近 20 笔交易日志，统计信号命中率，删掉持续拖低期望的规则分支。', prompt: '【叮！】无效信号持续存在，等于持续为市场供养。' },
-  { id: 8,  cat: 'wealth', title: '完成本周投研信息筛读（精简至3条）', days: 3,  exp: 15, desc: '限时 40 分钟完成本周信息筛读，只保留 3 条可用于决策的结论，其余归档。', prompt: '【叮！】信息摄入无上限，决策质量却有上限。' },
-  { id: 9,  cat: 'wealth', title: '推进副业原型至1个可用版本（MVP）', days: 7,  exp: 25, desc: '只做最小可用闭环：能跑通一条完整流程，允许粗糙，但必须可被真实使用。', prompt: '【叮！】完美主义是副业最大的隐形税。' },
-  { id: 10, cat: 'wealth', title: '清空一处长期占用心智的技术债', days: 6,  exp: 20, desc: '选一处最常被绕开的坑，一次性补齐：补测试、补文档或直接重构删除。', prompt: '【叮！】技术债利息以注意力计价。' },
-  { id: 11, cat: 'health', title: '完成30分钟力量+有氧训练', days: 6,  exp: 20, desc: '力量 20 分钟（下肢+推拉各 2 组），有氧 10 分钟，全程不刷手机。', prompt: '【叮！】体能是一切长期计划的物理底座。' },
-  { id: 12, cat: 'health', title: '23:30前入睡并保证7小时睡眠', days: 8,  exp: 20, desc: '22:45 起停止一切信息输入，23:15 熄灯，次日不补觉、不赖床。', prompt: '【叮！】熬夜正在抵消你全部日间努力。' },
-  { id: 13, cat: 'health', title: '完整练完八部金刚功一套', days: 5,  exp: 15, desc: '从第一部到第八部完整不省略，呼吸与动作同步，收功步骤不可跳过。', prompt: '【叮！】省略收功等于把补进去的阳气又散掉。' },
-  { id: 14, cat: 'health', title: '三餐规律进食且不吃夜宵', days: 6,  exp: 15, desc: '三餐定时，主食减半、蔬菜加量，21:00 后不再进食任何固体食物。', prompt: '【叮！】夜宵是体魄的最大损耗。' },
-  { id: 15, cat: 'health', title: '分次完成饮水2L', days: 4,  exp: 10, desc: '早 500ml、午 800ml、下午 500ml、晚 200ml，用固定杯量打卡。', prompt: '【叮！】缺水会让疲劳感提前 3 小时到来。' },
-  { id: 16, cat: 'health', title: '站桩20分钟且不省略收功', days: 5,  exp: 15, desc: '保持松肩沉肘，呼吸自然，20 分钟后完整收功、搓手浴面。', prompt: '【叮！】站桩是把上浮的火气往下引的捷径。' },
-  { id: 17, cat: 'health', title: '完成一次40分钟快走或慢跑', days: 4,  exp: 15, desc: '心率维持在有氧区间，全程不中断，结束后拉伸 5 分钟。', prompt: '【叮！】有氧是清除代谢废物的最低成本手段。' },
-  { id: 18, cat: 'health', title: '做一次颈椎与腰椎针对性拉伸', days: 5,  exp: 10, desc: '针对久坐部位做 15 分钟拉伸，重点放松斜方肌与髂腰肌。', prompt: '【叮！】久坐损伤是复利型的，越早干预越便宜。' },
-  { id: 19, cat: 'health', title: '连续3天记录饮食与体重数据', days: 5,  exp: 15, desc: '每天固定时间称重并记录三餐内容，形成可对比的三日基线。', prompt: '【叮！】不可测量的身体，无法被有效管理。' },
-  { id: 20, cat: 'health', title: '完成一次彻底的身体状态自检', days: 3,  exp: 15, desc: '对照症状清单逐项记录：睡眠、消化、手足温度、精力曲线，形成一页自检表。', prompt: '【叮！】模糊的不适必须被数据化。' },
-  { id: 21, cat: 'life',   title: '清理桌面与房间恢复空间秩序', days: 8,  exp: 15, desc: '清空桌面杂物、归位工具、丢弃无用纸张，让视线范围内无干扰项。', prompt: '【叮！】外部混乱会按 1:1 复刻为内部混乱。' },
-  { id: 22, cat: 'life',   title: '集中处理堆积的3件生活琐事', days: 6,  exp: 15, desc: '列出堆积事项，一次电话/一次跑动全部办完，禁止分三天。', prompt: '【叮！】未闭环的小事，会持续占用后台内存。' },
-  { id: 23, cat: 'life',   title: '断舍离清理10件无用物品', days: 5,  exp: 15, desc: '按“一年未用”标准清理 10 件物品，直接丢弃或捐赠，不留回旋余地。', prompt: '【叮！】物品的持有成本远高于购买成本。' },
-  { id: 24, cat: 'life',   title: '完成一次家庭事务的正式沟通', days: 6,  exp: 20, desc: '把长期回避的家庭事项摆到桌面，明确分工与时间点，形成口头共识。', prompt: '【叮！】回避沟通的成本会以关系折损计价。' },
-  { id: 25, cat: 'life',   title: '整理一次数字文件与相册', days: 4,  exp: 15, desc: '清理下载目录、归档截图、删除重复照片，建立统一命名规则。', prompt: '【叮！】数字垃圾同样在消耗检索效率。' },
-  { id: 26, cat: 'life',   title: '完成一周财务记账并核对支出', days: 6,  exp: 20, desc: '补齐本周全部流水，分类核对异常支出，标出可削减的三项。', prompt: '【叮！】不记账的自由，是伪自由。' },
-  { id: 27, cat: 'life',   title: '清空一个长期未读的消息积压', days: 3,  exp: 10, desc: '集中 30 分钟处理未读消息：该回则回、该退则退、该归档则归档。', prompt: '【叮！】未读红点是注意力税单。' },
-  { id: 28, cat: 'life',   title: '为下周安排一次完整的时间块规划', days: 5,  exp: 20, desc: '把下周核心任务提前锁定到具体时间块，预留缓冲，不留空白日。', prompt: '【叮！】没有时间块的计划，只是愿望清单。' },
-  { id: 29, cat: 'life',   title: '完成一次半小时的独处复盘', days: 4,  exp: 15, desc: '关闭一切设备，写下本周三件做对的事与三件该砍的事。', prompt: '【叮！】不复盘的人，会重复同一年的生活。' },
-  { id: 30, cat: 'life',   title: '处理一件拖延超过一月的生活事项', days: 7,  exp: 25, desc: '挑出拖延最久的那件事，今天只做第一步，把它从“待办”变成“进行中”。', prompt: '【叮！】超过一月的拖延，已成为心理负债。' }
+  { id: 1 , cat: 'wealth', title: '攻克拖延已久的项目核心模块（推进60分钟）', days: 8 , exp: 20, desc: '关闭无关网页与社交消息，锁定当前卡壳最久的核心模块，连续专注推进 60 分钟并提交阶段成果。', prompt: '【叮！】检测到该项目节点已长期拖延，立即破局可显著推进主线目标！' },
+  { id: 2 , cat: 'wealth', title: '清空一处长期占用心智的技术债', days: 6 , exp: 20, desc: '选一处最常被绕开的坑，一次性补齐：补测试、补文档或直接重构删除。', prompt: '【叮！】技术债利息以注意力计价。' },
+  { id: 3 , cat: 'health', title: '完成30分钟力量+有氧训练', days: 6 , exp: 20, desc: '力量 20 分钟（下肢+推拉各 2 组），有氧 10 分钟，全程不刷手机。', prompt: '【叮！】体能是一切长期计划的物理底座。' },
+  { id: 4 , cat: 'health', title: '23:30前入睡并保证7小时睡眠', days: 8 , exp: 20, desc: '22:45 起停止一切信息输入，23:15 熄灯，次日不补觉、不赖床。', prompt: '【叮！】熬夜正在抵消你全部日间努力。' },
+  { id: 5 , cat: 'health', title: '完整练完八部金刚功一套', days: 5 , exp: 15, desc: '从第一部到第八部完整不省略，呼吸与动作同步，收功步骤不可跳过。', prompt: '【叮！】省略收功等于把补进去的阳气又散掉。' },
+  { id: 6 , cat: 'health', title: '站桩20分钟且不省略收功', days: 5 , exp: 15, desc: '保持松肩沉肘，呼吸自然，20 分钟后完整收功、搓手浴面。', prompt: '【叮！】站桩是把上浮的火气往下引的捷径。' },
+  { id: 7 , cat: 'health', title: '完成一次40分钟快走或慢跑', days: 4 , exp: 15, desc: '心率维持在有氧区间，全程不中断，结束后拉伸 5 分钟。', prompt: '【叮！】有氧是清除代谢废物的最低成本手段。' },
+  { id: 8 , cat: 'health', title: '做一次颈椎与腰椎针对性拉伸', days: 5 , exp: 10, desc: '针对久坐部位做 15 分钟拉伸，重点放松斜方肌与髂腰肌。', prompt: '【叮！】久坐损伤是复利型的，越早干预越便宜。' },
+  { id: 9 , cat: 'life', title: '清理桌面与房间恢复空间秩序', days: 8 , exp: 15, desc: '清空桌面杂物、归位工具、丢弃无用纸张，让视线范围内无干扰项。', prompt: '【叮！】外部混乱会按 1:1 复刻为内部混乱。' },
+  { id: 10, cat: 'life', title: '整理一次数字文件与相册', days: 4 , exp: 15, desc: '清理下载目录、归档截图、删除重复照片，建立统一命名规则。', prompt: '【叮！】数字垃圾同样在消耗检索效率。' },
+  { id: 11, cat: 'life', title: '为下周安排一次完整的时间块规划', days: 5 , exp: 20, desc: '把下周核心任务提前锁定到具体时间块，预留缓冲，不留空白日。', prompt: '【叮！】没有时间块的计划，只是愿望清单。' },
+  { id: 12, cat: 'life', title: '处理一件拖延超过一月的生活事项', days: 7 , exp: 25, desc: '挑出拖延最久的那件事，今天只做第一步，把它从“待办”变成“进行中”。', prompt: '【叮！】超过一月的拖延，已成为心理负债。' },
+  { id: 13, cat: 'health', title: '按摩太溪穴 2 分钟', days: 4 , exp: 15, desc: '内踝尖与跟腱之间的凹陷处，两侧各按揉 2 分钟，酸胀为度，睡前做最佳。', prompt: '【叮！】肾经原穴已就位，引火归元——上热下寒宿主的每日必修。' }
 ];
 
 /* ------------------------------------------------------------------------
@@ -174,9 +157,14 @@ const Store = {
     this.state = Object.assign(base, raw);
     this.state.stats = Object.assign(base.stats, raw.stats || {});
     this.state.goal = Object.assign({}, base.goal, raw.goal || {});
-    if (!Array.isArray(this.state.tasks) || !this.state.tasks.length) {
-      this.state.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+    // 内置任务池以 DEFAULT_TASKS 为唯一真相：id<=30 属内置，直接替换；自定义任务(id>30)保留
+    const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+    const customTasks = rawTasks.filter(t => t && t.id > 30);
+    this.state.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS)).concat(customTasks);
+    if (!this.state.tasks.some(t => t.id === this.state.currentTaskId)) {
+      this.state.currentTaskId = 1;
     }
+    this.save();
     return this.state;
   },
 
