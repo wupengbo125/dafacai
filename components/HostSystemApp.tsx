@@ -142,7 +142,7 @@ export function HostSystemApp() {
 
   const handleTimerDone = useCallback(() => {
     SoundFX.levelUp();
-    pushToast('倒计时结束！请确认完成并领取系统币', 'ok');
+    pushToast('倒计时结束，确认完成领取赏金', 'ok');
   }, [pushToast]);
 
   const handleAddTask = (payload: {
@@ -155,7 +155,7 @@ export function HostSystemApp() {
     const newTask: TaskItem = {
       id: newId,
       title: payload.title,
-      desc: payload.desc || '按系统指令认真执行，完成后可无限次循环抽取。',
+      desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
       minutes: payload.minutes,
       coins: payload.coins,
       completedCount: 0
@@ -165,23 +165,49 @@ export function HostSystemApp() {
       tasks: [newTask, ...prev.tasks]
     }));
     SoundFX.ding();
-    pushToast('新指令已写入可重复指令池', 'ok');
+    pushToast('新指令已存入指令池', 'ok');
   };
 
-  const handleLockTask = (id: number) => {
-    if (state.pendingPenalty) {
-      pushToast('请先完成当前惩罚指令解除锁定', 'warn');
-      return;
-    }
-    if (state.currentTaskId === id) return;
+  const handleEditTask = (
+    id: number,
+    patch: { title: string; desc: string; minutes: number; coins: number }
+  ) => {
     updateState((prev) => ({
       ...prev,
-      currentTaskId: id,
+      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t))
+    }));
+    SoundFX.ding();
+    pushToast('指令已更新', 'ok');
+  };
+
+  const handleReroll = () => {
+    if (state.pendingPenalty) {
+      pushToast('惩罚未解除，先做完惩罚动作', 'warn');
+      return;
+    }
+    if (state.rerollCount >= CONFIG.rerollMax) {
+      pushToast('今日重抽次数已用尽', 'warn');
+      return;
+    }
+    const cost = CONFIG.rerollCosts[state.rerollCount];
+    if (state.coins < cost) {
+      pushToast(`赏金不足，重抽需 ¥${cost}`, 'warn');
+      return;
+    }
+    const nextCount = state.rerollCount + 1;
+    updateState((prev) => ({
+      ...prev,
+      coins: prev.coins - cost,
+      rerollCount: nextCount,
+      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
       directiveSeq: prev.directiveSeq + 1
     }));
-    setActiveTab('directive');
     SoundFX.ding();
-    pushToast('已锁定该指令为当前唯一指令', 'ok');
+    const left = CONFIG.rerollMax - nextCount;
+    pushToast(
+      left > 0 ? `已重抽，花费 ¥${cost}，今日还剩 ${left} 次` : `已重抽，花费 ¥${cost}，今日次数用完`,
+      'info'
+    );
   };
 
   const handleDeleteTask = (id: number) => {
@@ -220,7 +246,7 @@ export function HostSystemApp() {
     const item = state.rewards.find((r) => r.id === id);
     if (!item) return;
     if (state.coins < item.cost) {
-      pushToast(`系统币不足，还差 ${item.cost - state.coins} 币`, 'warn');
+      pushToast(`赏金不足，还差 ¥${item.cost - state.coins}`, 'warn');
       return;
     }
     updateState((prev) => ({
@@ -231,7 +257,7 @@ export function HostSystemApp() {
       )
     }));
     SoundFX.levelUp();
-    pushToast(`【叮！】已兑换「${item.title}」，去享受吧！`, 'ok');
+    pushToast(`已兑换「${item.title}」`, 'ok');
   };
 
   const handleDeleteReward = (id: number) => {
@@ -307,7 +333,7 @@ export function HostSystemApp() {
   };
 
   const handleResetAll = () => {
-    if (!window.confirm('确认重置所有系统币、同步率与指令池为初始状态？')) return;
+    if (!window.confirm('确认重置所有赏金、同步率与指令池为初始状态？')) return;
     const fresh = createDefaultState();
     document.body.setAttribute('data-style', fresh.style);
     saveHostState(fresh);
@@ -329,6 +355,7 @@ export function HostSystemApp() {
         <TopBar
           styleTheme={state.style}
           soundEnabled={state.sound}
+          coins={state.coins}
           onSetStyle={handleSetStyle}
           onOpenBoot={() => {
             setBootOpen(true);
@@ -343,6 +370,7 @@ export function HostSystemApp() {
             task={currentTask}
             onComplete={handleCompleteCurrentTask}
             onSkip={handleSkipTask}
+            onReroll={handleReroll}
             onClearPenalty={handleClearPenalty}
             onTimerDone={handleTimerDone}
           />
@@ -354,7 +382,7 @@ export function HostSystemApp() {
             subtab={archiveSubtab}
             onChangeSubtab={setArchiveSubtab}
             onAddTask={handleAddTask}
-            onLockTask={handleLockTask}
+            onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
             onAddReward={handleAddReward}
             onRedeemReward={handleRedeemReward}

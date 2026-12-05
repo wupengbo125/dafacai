@@ -27,6 +27,9 @@ export interface HostState {
   directiveSeq: number;
   currentTaskId: number;
   pendingPenalty: string | null;
+  poolVer: number;
+  rerollDate: string;
+  rerollCount: number;
   tasks: TaskItem[];
   rewards: RewardItem[];
   booted: boolean;
@@ -35,14 +38,17 @@ export interface HostState {
 export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
-  skipPenaltySync: 10
+  skipPenaltySync: 10,
+  poolVer: 2,
+  rerollMax: 3,
+  rerollCosts: [50, 100, 200]
 } as const;
 
 export const PENALTY_POOL: string[] = [
-  '原地完成 20 个标准深蹲，立即激活下肢循环',
-  '闭眼端坐，专注深呼吸 3 分钟，切断惰性惯性',
-  '起身喝一杯温水，远离屏幕站立 2 分钟',
-  '做 15 个俯卧撑（或靠墙俯卧撑），唤醒交感神经'
+  '原地 20 个标准深蹲，做完再回来',
+  '闭眼端坐深呼吸 3 分钟，稳住再继续',
+  '起身喝杯水，离屏站 2 分钟',
+  '15 个俯卧撑（做不动就靠墙），做完解锁'
 ];
 
 export const DEFAULT_TASKS: TaskItem[] = [
@@ -51,7 +57,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '正念冥想 10 分钟',
     desc: '找安静位置坐直，闭眼将注意力锚定在呼吸出入上，走神时温和拉回，不评判。',
     minutes: 10,
-    coins: 20,
+    coins: 100,
     completedCount: 0
   },
   {
@@ -59,7 +65,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '站桩 20 分钟（含完整收功）',
     desc: '松肩沉肘，双膝微屈，呼吸自然绵长。20 分钟结束后必须搓手浴面收功。',
     minutes: 20,
-    coins: 30,
+    coins: 100,
     completedCount: 0
   },
   {
@@ -67,7 +73,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '完整练完八部金刚功一套',
     desc: '从第一部到第八部完整不省略，动作到位、呼吸同步，收功不可跳过。',
     minutes: 15,
-    coins: 25,
+    coins: 75,
     completedCount: 0
   },
   {
@@ -75,7 +81,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '按摩太溪穴 4 分钟',
     desc: '内踝尖与跟腱之间凹陷处，左右两侧各按揉 2 分钟，酸胀为度，引火归元。',
     minutes: 4,
-    coins: 12,
+    coins: 20,
     completedCount: 0
   },
   {
@@ -83,7 +89,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '30 分钟力量 + 有氧训练',
     desc: '力量 20 分钟 + 有氧 10 分钟，全程不刷手机，练完补充水分。',
     minutes: 30,
-    coins: 40,
+    coins: 120,
     completedCount: 0
   },
   {
@@ -91,7 +97,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '颈椎与腰椎针对性拉伸 12 分钟',
     desc: '针对久坐部位做深度拉伸，重点放松斜方肌、胸椎与髂腰肌。',
     minutes: 12,
-    coins: 18,
+    coins: 50,
     completedCount: 0
   },
   {
@@ -99,7 +105,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '23:30 前熄灯入睡',
     desc: '22:45 起停止一切信息输入，手机放远，23:30 前躺平闭眼。',
     minutes: 0,
-    coins: 30,
+    coins: 150,
     completedCount: 0
   },
   {
@@ -107,15 +113,15 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '深度专注推进核心事项 45 分钟',
     desc: '屏蔽社交与无关网页，只盯住当下最关键的一件事连续输出 45 分钟。',
     minutes: 45,
-    coins: 45,
+    coins: 450,
     completedCount: 0
   }
 ];
 
 export const DEFAULT_REWARDS: RewardItem[] = [
-  { id: 1, title: '无罪恶感娱乐 / 刷剧 1 小时', cost: 60, redeemedCount: 0 },
-  { id: 2, title: '奖励自己一杯喜欢的饮品 / 咖啡', cost: 40, redeemedCount: 0 },
-  { id: 3, title: '周末看一场电影或吃顿大餐', cost: 150, redeemedCount: 0 }
+  { id: 1, title: '无罪恶感娱乐 / 刷剧 1 小时', cost: 150, redeemedCount: 0 },
+  { id: 2, title: '奖励自己一杯喜欢的饮品 / 咖啡', cost: 60, redeemedCount: 0 },
+  { id: 3, title: '周末看一场电影或吃顿大餐', cost: 300, redeemedCount: 0 }
 ];
 
 export function createDefaultState(): HostState {
@@ -130,10 +136,18 @@ export function createDefaultState(): HostState {
     directiveSeq: 1,
     currentTaskId: 1,
     pendingPenalty: null,
+    poolVer: CONFIG.poolVer,
+    rerollDate: todayStr(),
+    rerollCount: 0,
     tasks: DEFAULT_TASKS.map((t) => ({ ...t })),
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     booted: false
   };
+}
+
+export function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 export function loadHostState(): HostState {
@@ -153,6 +167,20 @@ export function loadHostState(): HostState {
       if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;
       }
+      // 赏金预设升级：内置指令按新表刷新金额，自定义指令与完成次数保留
+      if (Number(rawV2.poolVer ?? 1) < CONFIG.poolVer) {
+        merged.tasks = merged.tasks.map((t) => {
+          const def = DEFAULT_TASKS.find((d) => d.id === t.id);
+          return def ? { ...t, coins: def.coins } : t;
+        });
+        merged.poolVer = CONFIG.poolVer;
+      }
+      // 重抽次数每日重置
+      if (merged.rerollDate !== todayStr()) {
+        merged.rerollDate = todayStr();
+        merged.rerollCount = 0;
+      }
+      saveHostState(merged);
       return merged;
     }
 

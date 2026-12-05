@@ -10,7 +10,7 @@ interface ArchiveViewProps {
   subtab: ArchiveSubtab;
   onChangeSubtab: (subtab: ArchiveSubtab) => void;
   onAddTask: (payload: { title: string; desc: string; minutes: number; coins: number }) => void;
-  onLockTask: (id: number) => void;
+  onEditTask: (id: number, patch: { title: string; desc: string; minutes: number; coins: number }) => void;
   onDeleteTask: (id: number) => void;
   onAddReward: (payload: { title: string; cost: number }) => void;
   onRedeemReward: (id: number) => void;
@@ -23,7 +23,7 @@ export function ArchiveView({
   subtab,
   onChangeSubtab,
   onAddTask,
-  onLockTask,
+  onEditTask,
   onDeleteTask,
   onAddReward,
   onRedeemReward,
@@ -35,6 +35,32 @@ export function ArchiveView({
   const [taskDesc, setTaskDesc] = useState('');
   const [taskMinutes, setTaskMinutes] = useState(15);
   const [taskCoins, setTaskCoins] = useState(20);
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editMinutes, setEditMinutes] = useState(0);
+  const [editCoins, setEditCoins] = useState(50);
+
+  const startEdit = (task: { id: number; title: string; desc: string; minutes: number; coins: number }) => {
+    setEditingId(task.id);
+    setEditTitle(task.title);
+    setEditDesc(task.desc);
+    setEditMinutes(task.minutes);
+    setEditCoins(task.coins);
+  };
+
+  const handleEditSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (editingId === null || !editTitle.trim()) return;
+    onEditTask(editingId, {
+      title: editTitle.trim(),
+      desc: editDesc.trim(),
+      minutes: Math.max(0, Math.min(180, editMinutes || 0)),
+      coins: Math.max(1, Math.min(5000, editCoins || 1))
+    });
+    setEditingId(null);
+  };
 
   const [showRewardForm, setShowRewardForm] = useState(false);
   const [rewardTitle, setRewardTitle] = useState('');
@@ -91,7 +117,7 @@ export function ArchiveView({
               : 'font-bold text-text-sub hover:text-text-main'
           }`}
         >
-          现实奖励店 (<span className="font-hud tabular-hud">{state.coins} 币</span>)
+          现实奖励店 (<span className="font-hud tabular-hud">¥{state.coins}</span>)
         </button>
       </div>
 
@@ -100,8 +126,8 @@ export function ArchiveView({
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-black text-glow">可重复指令库</h2>
-                <p className="text-[11px] text-text-muted">全部由你主动录入，支持无限次循环抽签</p>
+                <h2 className="text-sm font-black text-glow">指令库</h2>
+                <p className="text-[11px] text-text-muted">全部由你录入，完成自动抽下一条</p>
               </div>
               <button
                 type="button"
@@ -147,7 +173,7 @@ export function ArchiveView({
                     />
                   </label>
                   <label className="block">
-                    <span className="text-[11px] text-text-muted block mb-1">完成奖励系统币</span>
+                    <span className="text-[11px] text-text-muted block mb-1">赏金（元）</span>
                     <input
                       type="number"
                       min={1}
@@ -159,7 +185,7 @@ export function ArchiveView({
                   </label>
                 </div>
                 <button type="submit" className="btn-hud-primary w-full py-2 text-xs">
-                  写入可重复指令池
+                  存入指令池
                 </button>
               </form>
             )}
@@ -176,11 +202,11 @@ export function ArchiveView({
                             {task.minutes > 0 ? `${task.minutes}m` : '即时'}
                           </span>
                           <span className="text-[11px] px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 font-hud tabular-hud">
-                            +{task.coins} 币
+                            ¥{task.coins}
                           </span>
                           {isCurrent && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 font-bold">
-                              当前锁定
+                              当前指令
                             </span>
                           )}
                         </div>
@@ -195,13 +221,10 @@ export function ArchiveView({
                       <div className="shrink-0 flex flex-col gap-1.5">
                         <button
                           type="button"
-                          disabled={isCurrent}
-                          onClick={() => onLockTask(task.id)}
-                          className={`btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px] ${
-                            isCurrent ? 'opacity-40 cursor-default' : ''
-                          }`}
+                          onClick={() => (editingId === task.id ? setEditingId(null) : startEdit(task))}
+                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px]"
                         >
-                          锁定
+                          {editingId === task.id ? '收起' : '编辑'}
                         </button>
                         <button
                           type="button"
@@ -212,6 +235,54 @@ export function ArchiveView({
                         </button>
                       </div>
                     </div>
+
+                    {editingId === task.id && (
+                      <form onSubmit={handleEditSubmit} className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+                        <input
+                          type="text"
+                          required
+                          maxLength={36}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                        />
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={editDesc}
+                          onChange={(e) => setEditDesc(e.target.value)}
+                          placeholder="具体要求（选填）"
+                          className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <label className="block">
+                            <span className="text-[10px] text-text-muted block mb-1">分钟</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={180}
+                              value={editMinutes}
+                              onChange={(e) => setEditMinutes(parseInt(e.target.value, 10) || 0)}
+                              className="w-full bg-black/65 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-[10px] text-text-muted block mb-1">赏金（元）</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={5000}
+                              value={editCoins}
+                              onChange={(e) => setEditCoins(parseInt(e.target.value, 10) || 1)}
+                              className="w-full bg-black/65 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                            />
+                          </label>
+                          <button type="submit" className="btn-hud-primary self-end py-2 text-xs font-black">
+                            保存
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 );
               })}
@@ -234,7 +305,7 @@ export function ArchiveView({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-black text-glow">现实奖励兑换商店</h2>
-                <p className="text-[11px] text-text-muted">用自律赚取的系统币，无罪恶感兑换现实快乐</p>
+                <p className="text-[11px] text-text-muted">用赏金兑换，花的是自己挣来的时间</p>
               </div>
               <button
                 type="button"
@@ -260,7 +331,7 @@ export function ArchiveView({
                   className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
                 />
                 <label className="block">
-                  <span className="text-[11px] text-text-muted block mb-1">兑换所需系统币</span>
+                  <span className="text-[11px] text-text-muted block mb-1">兑换价（元）</span>
                   <input
                     type="number"
                     min={1}
@@ -279,7 +350,7 @@ export function ArchiveView({
             <div className="space-y-2 max-h-[54vh] overflow-y-auto pr-1">
               {!state.rewards.length ? (
                 <div className="text-center text-xs text-text-muted py-8">
-                  暂无奖励项，点右上角添加你想兑换的现实奖励
+                  暂无奖励，点右上角添加
                 </div>
               ) : (
                 state.rewards.map((item) => {
@@ -289,7 +360,7 @@ export function ArchiveView({
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-text-main truncate">{item.title}</div>
                         <div className="text-[11px] text-text-muted mt-1 font-hud tabular-hud">
-                          需 <span className="text-glow font-bold">{item.cost}</span> 币 · 已兑换{' '}
+                          ¥<span className="text-glow font-bold">{item.cost}</span> · 已兑换{' '}
                           {item.redeemedCount} 次
                         </div>
                       </div>

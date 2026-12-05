@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
   title: '宿主系统',
-  description: '现实逆袭宿主系统 · 单次唯一指令 · 财务自由与健康恢复双倒计时',
+  description: '宿主系统 · 每次一条指令 · 做完赚取赏金兑换现实奖励',
   manifest: '/manifest.json',
   icons: {
     icon: [

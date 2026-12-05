@@ -8,6 +8,7 @@ interface DirectiveTerminalProps {
   task: TaskItem;
   onComplete: () => void;
   onSkip: () => void;
+  onReroll: () => void;
   onClearPenalty: () => void;
   onTimerDone: () => void;
 }
@@ -23,6 +24,7 @@ export function DirectiveTerminal({
   task,
   onComplete,
   onSkip,
+  onReroll,
   onClearPenalty,
   onTimerDone
 }: DirectiveTerminalProps) {
@@ -53,9 +55,13 @@ export function DirectiveTerminal({
   const syncColor =
     state.syncRate >= 70 ? '#34d399' : state.syncRate >= 35 ? 'var(--primary-bright)' : '#fb7185';
 
+  const rerollCost =
+    CONFIG.rerollCosts[Math.min(state.rerollCount, CONFIG.rerollCosts.length - 1)];
+  const rerollLeft = Math.max(0, CONFIG.rerollMax - state.rerollCount);
+
   return (
     <section className="flex-1 flex flex-col gap-3">
-      {/* 顶部双核心指标：同步率 + 系统币 + 连胜 */}
+      {/* 顶部双核心指标：同步率 + 总赏金 + 连胜 */}
       <div className="hud-frame-wrap">
         <div className="hud-frame-body px-4 py-3">
           <div className="grid grid-cols-3 gap-2 items-center">
@@ -80,9 +86,9 @@ export function DirectiveTerminal({
             </div>
 
             <div className="border-l border-white/10 pl-3 text-right">
-              <div className="text-[11px] text-text-muted">系统币</div>
+              <div className="text-[11px] text-text-muted">总赏金</div>
               <div className="font-hud tabular-hud text-lg font-black text-glow leading-tight">
-                {state.coins}
+                ¥{state.coins}
               </div>
             </div>
           </div>
@@ -98,7 +104,7 @@ export function DirectiveTerminal({
         </div>
       </div>
 
-      {/* 中央唯一指令台 */}
+      {/* 中央指令台 */}
       {state.pendingPenalty ? (
         <div className="hud-frame-wrap flex-1 flex flex-col" style={{ background: 'linear-gradient(135deg, #fb7185, rgba(251,113,133,0.35))' }}>
           <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative overflow-hidden">
@@ -107,7 +113,7 @@ export function DirectiveTerminal({
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
                   <span className="text-xs font-black tracking-[0.18em] text-rose-400">
-                    惰性惩罚指令
+                    惩罚指令
                   </span>
                 </div>
                 <span className="font-hud text-[11px] tracking-widest text-rose-300">
@@ -146,7 +152,7 @@ export function DirectiveTerminal({
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-primary-bright animate-ping" />
-                  <span className="text-xs font-black tracking-[0.18em] text-glow">系统唯一指令</span>
+                  <span className="text-xs font-black tracking-[0.18em] text-glow">系统指令</span>
                 </div>
                 <span className="font-hud tabular-hud text-[11px] tracking-widest text-text-muted">
                   DIRECTIVE #{String(state.directiveSeq).padStart(3, '0')}
@@ -159,7 +165,7 @@ export function DirectiveTerminal({
                     {task.minutes > 0 ? `⏱ ${task.minutes} 分钟` : '⚡ 即时确认'}
                   </span>
                   <span className="font-hud tabular-hud text-[11px] font-bold text-emerald-400">
-                    奖励 +{task.coins} 币
+                    赏金 ¥{task.coins}
                   </span>
                 </div>
 
@@ -223,18 +229,36 @@ export function DirectiveTerminal({
                 className="btn-hud-primary w-full py-3.5 px-4 text-sm sm:text-[15px] tracking-wider flex items-center justify-center gap-2"
               >
                 <span>⚡</span>
-                <span>确认完成 · 领取 +{task.coins} 系统币</span>
+                <span>确认完成 · 入账 ¥{task.coins}</span>
               </button>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-text-muted">可重复指令 · 完成后自动抽下一条</span>
+              <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={onSkip}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300/85 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-400/25 transition-colors shrink-0"
+                  className="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300/85 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-400/25 transition-colors"
                 >
                   跳过 (-{CONFIG.skipPenaltySync}% 同步率)
                 </button>
+                <button
+                  type="button"
+                  onClick={onReroll}
+                  disabled={rerollLeft <= 0 || state.coins < rerollCost}
+                  className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                    rerollLeft <= 0 || state.coins < rerollCost
+                      ? 'border-white/10 text-text-muted cursor-not-allowed'
+                      : 'border-amber-400/40 text-amber-300 hover:bg-amber-500/10'
+                  }`}
+                >
+                  {rerollLeft <= 0
+                    ? '重抽 · 今日已用尽'
+                    : state.coins < rerollCost
+                      ? `重抽 · 赏金不足`
+                      : `重抽 (剩${rerollLeft}次 ¥${rerollCost})`}
+                </button>
+              </div>
+              <div className="text-[10px] text-text-muted text-center pt-0.5">
+                完成自动下发下一条 · 重抽每日 {CONFIG.rerollMax} 次，费用翻倍
               </div>
             </div>
           </div>

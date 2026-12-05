@@ -24,8 +24,8 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
           <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主系统已绑定！】</h2>
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
-            本系统只做一件事：切断拖延内耗。每次仅下发{' '}
-            <b className="text-text-main">1 条可重复执行的硬核指令</b>，完成赚取系统币兑换现实奖励，跳过则触发惰性惩罚。
+            本系统只干一件事：干掉拖延。每次只下发{' '}
+            <b className="text-text-main">1 条指令</b>，做完赚取赏金兑换现实奖励，跳过则触发惩罚。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
@@ -35,11 +35,11 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">核心机制</span>
-              <span className="font-bold text-emerald-300">计时执行 · 同步率 · 奖惩闭环</span>
+              <span className="font-bold text-emerald-300">计时执行 · 同步率 · 有赏有罚</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">奖赏方式</span>
-              <span className="font-bold text-amber-300">系统币兑换现实放纵券</span>
+              <span className="font-bold text-amber-300">赏金兑换现实奖励</span>
             </div>
           </div>
 
@@ -79,8 +79,8 @@ export function CompleteModal({
 
           <div className="rounded-xl bg-black/55 border border-white/10 p-4 mb-5 space-y-2.5 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">系统币入账</span>
-              <b className="font-hud tabular-hud text-glow">+{task.coins} 币</b>
+              <span className="text-text-muted">赏金入账</span>
+              <b className="font-hud tabular-hud text-glow">+¥{task.coins}</b>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">当前同步率</span>
@@ -97,7 +97,7 @@ export function CompleteModal({
             onClick={onConfirmNext}
             className="btn-hud-primary w-full py-3.5 text-sm tracking-wider"
           >
-            抽取下一条系统指令
+            接收下一条指令
           </button>
         </div>
       </div>

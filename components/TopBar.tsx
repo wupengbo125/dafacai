@@ -5,6 +5,7 @@ import type { StyleTheme } from '@/lib/host-data';
 interface TopBarProps {
   styleTheme: StyleTheme;
   soundEnabled: boolean;
+  coins: number;
   onSetStyle: (style: StyleTheme) => void;
   onOpenBoot: () => void;
   onToggleSound: () => void;
@@ -13,6 +14,7 @@ interface TopBarProps {
 export function TopBar({
   styleTheme,
   soundEnabled,
+  coins,
   onSetStyle,
   onOpenBoot,
   onToggleSound
@@ -28,6 +30,15 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-1.5">
+        <div
+          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-black/60 border border-primary/50 shadow-[0_0_10px_rgba(251,191,36,0.15)]"
+          title="总赏金"
+        >
+          <span className="text-[10px] text-text-muted font-bold">¥</span>
+          <span className="font-hud tabular-hud text-sm font-black text-glow leading-none">
+            {coins}
+          </span>
+        </div>
         <div className="flex items-center bg-black/50 border border-white/15 rounded-lg p-0.5 text-[11px]">
           <button
             type="button"
@@ -38,7 +49,7 @@ export function TopBar({
                 : 'font-medium text-text-sub hover:text-text-main'
             }`}
           >
-            黑金HUD
+            黑金
           </button>
           <button
             type="button"
@@ -49,7 +60,7 @@ export function TopBar({
                 : 'font-medium text-text-sub hover:text-text-main'
             }`}
           >
-            赛博霓虹
+            赛博
           </button>
         </div>
 
