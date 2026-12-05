@@ -35,7 +35,7 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">核心机制</span>
-              <span className="font-bold text-emerald-300">计时执行 · 同步率 · 有赏有罚</span>
+              <span className="font-bold text-emerald-300">计时执行 · 有赏有罚</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">奖赏方式</span>
@@ -54,12 +54,10 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
 
 export function CompleteModal({
   task,
-  syncRate,
   streak,
   onConfirmNext
 }: {
   task: TaskItem | null;
-  syncRate: number;
   streak: number;
   onConfirmNext: () => void;
 }) {
@@ -81,10 +79,6 @@ export function CompleteModal({
             <div className="flex items-center justify-between">
               <span className="text-text-muted">赏金入账</span>
               <b className="font-hud tabular-hud text-glow">+¥{task.coins}</b>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-text-muted">当前同步率</span>
-              <b className="font-hud tabular-hud text-emerald-400">{syncRate}%</b>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">连续执行</span>

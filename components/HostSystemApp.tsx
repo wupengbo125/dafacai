@@ -96,7 +96,6 @@ export function HostSystemApp() {
     updateState((prev) => ({
       ...prev,
       coins: prev.coins + currentTask.coins,
-      syncRate: Math.min(100, prev.syncRate + 5),
       completed: prev.completed + 1,
       streak: prev.streak + 1,
       tasks: prev.tasks.map((t) =>
@@ -121,18 +120,16 @@ export function HostSystemApp() {
     const penalty = PENALTY_POOL[Math.floor(Math.random() * PENALTY_POOL.length)];
     updateState((prev) => ({
       ...prev,
-      syncRate: Math.max(0, prev.syncRate - CONFIG.skipPenaltySync),
       streak: 0,
       pendingPenalty: penalty
     }));
-    pushToast(`已跳过指令，同步率 -${CONFIG.skipPenaltySync}%`, 'warn');
+    pushToast('已跳过指令，触发惩罚', 'warn');
   };
 
   const handleClearPenalty = () => {
     updateState((prev) => ({
       ...prev,
       pendingPenalty: null,
-      syncRate: Math.min(100, prev.syncRate + 2),
       currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
       directiveSeq: prev.directiveSeq + 1
     }));
@@ -333,7 +330,7 @@ export function HostSystemApp() {
   };
 
   const handleResetAll = () => {
-    if (!window.confirm('确认重置所有赏金、同步率与指令池为初始状态？')) return;
+    if (!window.confirm('确认重置所有赏金与指令池为初始状态？')) return;
     const fresh = createDefaultState();
     document.body.setAttribute('data-style', fresh.style);
     saveHostState(fresh);
@@ -416,7 +413,6 @@ export function HostSystemApp() {
 
       <CompleteModal
         task={completedTask}
-        syncRate={state.syncRate}
         streak={state.streak}
         onConfirmNext={handleConfirmNextDirective}
       />

@@ -20,7 +20,6 @@ export interface HostState {
   name: string;
   style: StyleTheme;
   sound: boolean;
-  syncRate: number;
   coins: number;
   completed: number;
   streak: number;
@@ -38,7 +37,6 @@ export interface HostState {
 export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
-  skipPenaltySync: 10,
   poolVer: 2,
   rerollMax: 3,
   rerollCosts: [50, 100, 200]
@@ -129,7 +127,6 @@ export function createDefaultState(): HostState {
     name: '宿主',
     style: 'gold',
     sound: true,
-    syncRate: 60,
     coins: 0,
     completed: 0,
     streak: 0,
@@ -159,7 +156,6 @@ export function loadHostState(): HostState {
         ...base,
         ...rawV2,
         style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
-        syncRate: Math.max(0, Math.min(100, Number(rawV2.syncRate ?? base.syncRate))),
         coins: Math.max(0, Number(rawV2.coins ?? 0)),
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
         rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards

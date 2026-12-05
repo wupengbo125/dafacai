@@ -52,54 +52,36 @@ export function DirectiveTerminal({
     return () => window.clearInterval(timer);
   }, [running, secondsLeft, onTimerDone]);
 
-  const syncColor =
-    state.syncRate >= 70 ? '#34d399' : state.syncRate >= 35 ? 'var(--primary-bright)' : '#fb7185';
-
   const rerollCost =
     CONFIG.rerollCosts[Math.min(state.rerollCount, CONFIG.rerollCosts.length - 1)];
   const rerollLeft = Math.max(0, CONFIG.rerollMax - state.rerollCount);
 
   return (
     <section className="flex-1 flex flex-col gap-3">
-      {/* 顶部双核心指标：同步率 + 总赏金 + 连胜 */}
+      {/* 顶部核心指标：宿主执行统计 + 总赏金 */}
       <div className="hud-frame-wrap">
         <div className="hud-frame-body px-4 py-3">
-          <div className="grid grid-cols-3 gap-2 items-center">
-            <div className="col-span-2 pr-2">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
-                <span className="text-text-muted font-bold tracking-wider">
-                  {state.name || '宿主'} · 系统同步率
-                </span>
-                <span className="font-hud tabular-hud font-black" style={{ color: syncColor }}>
-                  {state.syncRate}%
-                </span>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] text-text-muted font-bold tracking-wider mb-1">
+                {state.name || '宿主'}
               </div>
-              <div className="w-full h-1.5 rounded-full bg-black/65 border border-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${state.syncRate}%`,
-                    background: syncColor
-                  }}
-                />
+              <div className="flex items-center gap-3 text-[11px] text-text-muted">
+                <span>
+                  已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
+                </span>
+                <span>
+                  连胜 <b className="font-hud tabular-hud text-emerald-400">{state.streak}</b> 次
+                </span>
               </div>
             </div>
 
-            <div className="border-l border-white/10 pl-3 text-right">
+            <div className="text-right">
               <div className="text-[11px] text-text-muted">总赏金</div>
               <div className="font-hud tabular-hud text-lg font-black text-glow leading-tight">
                 ¥{state.coins}
               </div>
             </div>
-          </div>
-
-          <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-text-muted">
-            <span>
-              已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
-            </span>
-            <span>
-              当前连胜 <b className="font-hud tabular-hud text-emerald-400">{state.streak}</b> 次
-            </span>
           </div>
         </div>
       </div>
@@ -119,10 +101,6 @@ export function DirectiveTerminal({
                 <span className="font-hud text-[11px] tracking-widest text-rose-300">
                   PENALTY LOCKED
                 </span>
-              </div>
-
-              <div className="inline-block px-2.5 py-1 rounded-md text-xs font-bold border border-rose-400/50 bg-rose-500/15 text-rose-300 mb-3">
-                同步率已扣除 {CONFIG.skipPenaltySync}%
               </div>
 
               <h2 className="text-xl font-black leading-snug text-text-main mb-3">
@@ -238,7 +216,7 @@ export function DirectiveTerminal({
                   onClick={onSkip}
                   className="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300/85 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-400/25 transition-colors"
                 >
-                  跳过 (-{CONFIG.skipPenaltySync}% 同步率)
+                  跳过 · 触发惩罚
                 </button>
                 <button
                   type="button"
