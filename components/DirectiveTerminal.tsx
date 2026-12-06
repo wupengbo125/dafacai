@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CONFIG, type HostState, type TaskItem } from '@/lib/host-data';
+import { CONFIG, slotLabel, type HostState, type TaskItem } from '@/lib/host-data';
 
 interface DirectiveTerminalProps {
   state: HostState;
-  task: TaskItem;
+  task: TaskItem | null;
   onComplete: () => void;
   onSkip: () => void;
   onReroll: () => void;
@@ -28,14 +28,14 @@ export function DirectiveTerminal({
   onClearPenalty,
   onTimerDone
 }: DirectiveTerminalProps) {
-  const totalSec = Math.max(0, task.minutes * 60);
+  const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
   const [secondsLeft, setSecondsLeft] = useState(totalSec);
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
-    setSecondsLeft(Math.max(0, task.minutes * 60));
+    setSecondsLeft(Math.max(0, (task?.minutes ?? 0) * 60));
     setRunning(false);
-  }, [task.id, task.minutes, state.directiveSeq]);
+  }, [task?.id, task?.minutes, state.directiveSeq]);
 
   useEffect(() => {
     if (!running || secondsLeft <= 0) return;
@@ -121,7 +121,7 @@ export function DirectiveTerminal({
             </button>
           </div>
         </div>
-      ) : (
+      ) : task ? (
         <div className="hud-frame-wrap hud-frame-strong flex-1 flex flex-col">
           <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative overflow-hidden">
             <div className="holo-scanner" aria-hidden="true" />
@@ -139,8 +139,13 @@ export function DirectiveTerminal({
 
               <div key={`${task.id}-${state.directiveSeq}`} className="animate-directive-in">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border border-primary/45 bg-primary/15 text-glow font-hud tabular-hud">
-                    {task.minutes > 0 ? `⏱ ${task.minutes} 分钟` : '⚡ 即时确认'}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border border-primary/45 bg-primary/15 text-glow font-hud tabular-hud">
+                      {task.minutes > 0 ? `⏱ ${task.minutes} 分钟` : '⚡ 即时确认'}
+                    </span>
+                    <span className="px-2 py-1 rounded-md text-[11px] font-bold border border-white/15 bg-white/5 text-text-sub">
+                      {task.slot === 'any' ? '不限时段' : `${slotLabel(task.slot)}间指令`}
+                    </span>
                   </span>
                   <span className="font-hud tabular-hud text-[11px] font-bold text-emerald-400">
                     赏金 ¥{task.coins}
@@ -241,7 +246,7 @@ export function DirectiveTerminal({
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

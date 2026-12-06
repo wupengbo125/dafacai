@@ -7,10 +7,14 @@ import {
   createDefaultState,
   loadHostState,
   saveHostState,
+  pickNextTask,
+  todayStr,
+  windowNow,
   type HostState,
   type RewardItem,
   type StyleTheme,
-  type TaskItem
+  type TaskItem,
+  type TaskSlot
 } from '@/lib/host-data';
 import { SoundFX } from '@/lib/sound';
 import { BackgroundLayers } from '@/components/BackgroundLayers';
@@ -68,8 +72,7 @@ export function HostSystemApp() {
     });
   }, []);
 
-  const currentTask =
-    state.tasks.find((t) => t.id === state.currentTaskId) || state.tasks[0];
+  const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
   const handleSetStyle = (style: StyleTheme) => {
     document.body.setAttribute('data-style', style);
@@ -84,35 +87,99 @@ export function HostSystemApp() {
     if (nextEnabled) SoundFX.ding();
   };
 
-  const pickNextTaskId = (tasks: TaskItem[], currentId: number): number => {
-    const others = tasks.filter((t) => t.id !== currentId);
-    const pool = others.length ? others : tasks;
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    return picked ? picked.id : currentId;
-  };
+  // 时段守护：跨时段自动换班（未完成指令按时段存放，回来还是它）；无当前指令时补抽
+  const ensureCurrent = useCallback(() => {
+    updateState((prev) => {
+      const win = windowNow();
+      const today = todayStr();
+      const cur = prev.tasks.find((t) => t.id === prev.currentTaskId);
+      let next = prev;
+
+      if (prev.lastWindow !== win) {
+        const pending = { ...prev.pending };
+        if (cur && cur.doneDate !== today) pending[prev.lastWindow] = cur.id;
+        const savedId = pending[win];
+        const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
+        let nextId: number;
+        if (saved && saved.doneDate !== today) {
+          nextId = saved.id;
+        } else {
+          nextId = pickNextTask(prev.tasks, win, 0);
+        }
+        next = {
+          ...prev,
+          pending,
+          lastWindow: win,
+          currentTaskId: nextId,
+          directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
+        };
+      } else if (!cur) {
+        const savedId = prev.pending[win];
+        const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
+        const nextId =
+          saved && saved.doneDate !== today ? saved.id : pickNextTask(prev.tasks, win, 0);
+        if (nextId) {
+          next = {
+            ...prev,
+            currentTaskId: nextId,
+            directiveSeq: prev.directiveSeq + 1
+          };
+        }
+      }
+      return next;
+    });
+  }, [updateState]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    ensureCurrent();
+    const timer = window.setInterval(ensureCurrent, 30000);
+    const onFocus = () => ensureCurrent();
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [hydrated, ensureCurrent]);
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
-    updateState((prev) => ({
-      ...prev,
-      coins: prev.coins + currentTask.coins,
-      completed: prev.completed + 1,
-      streak: prev.streak + 1,
-      tasks: prev.tasks.map((t) =>
-        t.id === currentTask.id ? { ...t, completedCount: (t.completedCount || 0) + 1 } : t
-      )
-    }));
+    updateState((prev) => {
+      const win = windowNow();
+      const pending = { ...prev.pending };
+      if (pending[win] === currentTask.id) pending[win] = null;
+      return {
+        ...prev,
+        coins: prev.coins + currentTask.coins,
+        completed: prev.completed + 1,
+        streak: prev.streak + 1,
+        pending,
+        tasks: prev.tasks.map((t) =>
+          t.id === currentTask.id
+            ? { ...t, completedCount: (t.completedCount || 0) + 1, doneDate: todayStr() }
+            : t
+        )
+      };
+    });
     SoundFX.levelUp();
     setCompletedTask(currentTask);
   };
 
   const handleConfirmNextDirective = () => {
     setCompletedTask(null);
-    updateState((prev) => ({
-      ...prev,
-      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
-      directiveSeq: prev.directiveSeq + 1
-    }));
+    updateState((prev) => {
+      const win = windowNow();
+      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
+      const pending = { ...prev.pending, [win]: nextId || null };
+      return {
+        ...prev,
+        pending,
+        currentTaskId: nextId,
+        directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
+      };
+    });
     SoundFX.ding();
   };
 
@@ -127,12 +194,17 @@ export function HostSystemApp() {
   };
 
   const handleClearPenalty = () => {
-    updateState((prev) => ({
-      ...prev,
-      pendingPenalty: null,
-      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
-      directiveSeq: prev.directiveSeq + 1
-    }));
+    updateState((prev) => {
+      const win = windowNow();
+      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
+      return {
+        ...prev,
+        pendingPenalty: null,
+        pending: { ...prev.pending, [win]: nextId || null },
+        currentTaskId: nextId,
+        directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
+      };
+    });
     SoundFX.ding();
     pushToast('惩罚已解除，新指令已下发', 'ok');
   };
@@ -147,6 +219,7 @@ export function HostSystemApp() {
     desc: string;
     minutes: number;
     coins: number;
+    slot: TaskSlot;
   }) => {
     const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
     const newTask: TaskItem = {
@@ -155,6 +228,7 @@ export function HostSystemApp() {
       desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
       minutes: payload.minutes,
       coins: payload.coins,
+      slot: payload.slot,
       completedCount: 0
     };
     updateState((prev) => ({
@@ -167,7 +241,7 @@ export function HostSystemApp() {
 
   const handleEditTask = (
     id: number,
-    patch: { title: string; desc: string; minutes: number; coins: number }
+    patch: { title: string; desc: string; minutes: number; coins: number; slot: TaskSlot }
   ) => {
     updateState((prev) => ({
       ...prev,
@@ -192,13 +266,19 @@ export function HostSystemApp() {
       return;
     }
     const nextCount = state.rerollCount + 1;
-    updateState((prev) => ({
-      ...prev,
-      coins: prev.coins - cost,
-      rerollCount: nextCount,
-      currentTaskId: pickNextTaskId(prev.tasks, prev.currentTaskId),
-      directiveSeq: prev.directiveSeq + 1
-    }));
+    updateState((prev) => {
+      const win = windowNow();
+      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
+      if (!nextId) return prev;
+      return {
+        ...prev,
+        coins: prev.coins - cost,
+        rerollCount: nextCount,
+        pending: { ...prev.pending, [win]: nextId },
+        currentTaskId: nextId,
+        directiveSeq: prev.directiveSeq + 1
+      };
+    });
     SoundFX.ding();
     const left = CONFIG.rerollMax - nextCount;
     pushToast(
@@ -214,11 +294,14 @@ export function HostSystemApp() {
     }
     updateState((prev) => {
       const remaining = prev.tasks.filter((t) => t.id !== id);
-      return {
-        ...prev,
-        tasks: remaining,
-        currentTaskId: prev.currentTaskId === id ? remaining[0].id : prev.currentTaskId
-      };
+      const win = windowNow();
+      const pending = { ...prev.pending };
+      (Object.keys(pending) as (keyof typeof pending)[]).forEach((k) => {
+        if (pending[k] === id) pending[k] = null;
+      });
+      const currentTaskId =
+        prev.currentTaskId === id ? pickNextTask(remaining, win, 0) : prev.currentTaskId;
+      return { ...prev, tasks: remaining, pending, currentTaskId };
     });
     pushToast('指令已移除', 'info');
   };
@@ -361,7 +444,23 @@ export function HostSystemApp() {
           onToggleSound={handleToggleSound}
         />
 
-        {activeTab === 'directive' && currentTask && (
+        {activeTab === 'directive' && !currentTask && !state.pendingPenalty && (
+          <section className="hud-frame-wrap flex-1">
+            <div className="hud-frame-body p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[300px]">
+              <div className="font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow">
+                SYSTEM STANDBY
+              </div>
+              <h2 className="text-lg font-black text-glow">本时段指令已全部完成</h2>
+              <p className="text-xs text-text-muted leading-relaxed">
+                系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；
+                <br />
+                明日同一时段，做完的指令重新进池。
+              </p>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'directive' && (currentTask || state.pendingPenalty) && (
           <DirectiveTerminal
             state={state}
             task={currentTask}

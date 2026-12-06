@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import type { HostState } from '@/lib/host-data';
+import { slotLabel, todayStr, type HostState, type TaskSlot } from '@/lib/host-data';
 
 export type ArchiveSubtab = 'tasks' | 'rewards';
 
@@ -9,8 +9,8 @@ interface ArchiveViewProps {
   state: HostState;
   subtab: ArchiveSubtab;
   onChangeSubtab: (subtab: ArchiveSubtab) => void;
-  onAddTask: (payload: { title: string; desc: string; minutes: number; coins: number }) => void;
-  onEditTask: (id: number, patch: { title: string; desc: string; minutes: number; coins: number }) => void;
+  onAddTask: (payload: { title: string; desc: string; minutes: number; coins: number; slot: TaskSlot }) => void;
+  onEditTask: (id: number, patch: { title: string; desc: string; minutes: number; coins: number; slot: TaskSlot }) => void;
   onDeleteTask: (id: number) => void;
   onAddReward: (payload: { title: string; cost: number }) => void;
   onRedeemReward: (id: number) => void;
@@ -35,19 +35,22 @@ export function ArchiveView({
   const [taskDesc, setTaskDesc] = useState('');
   const [taskMinutes, setTaskMinutes] = useState(15);
   const [taskCoins, setTaskCoins] = useState(20);
+  const [taskSlot, setTaskSlot] = useState<TaskSlot>('any');
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [editMinutes, setEditMinutes] = useState(0);
   const [editCoins, setEditCoins] = useState(50);
+  const [editSlot, setEditSlot] = useState<TaskSlot>('any');
 
-  const startEdit = (task: { id: number; title: string; desc: string; minutes: number; coins: number }) => {
+  const startEdit = (task: { id: number; title: string; desc: string; minutes: number; coins: number; slot: TaskSlot }) => {
     setEditingId(task.id);
     setEditTitle(task.title);
     setEditDesc(task.desc);
     setEditMinutes(task.minutes);
     setEditCoins(task.coins);
+    setEditSlot(task.slot || 'any');
   };
 
   const handleEditSubmit = (e: FormEvent) => {
@@ -57,7 +60,8 @@ export function ArchiveView({
       title: editTitle.trim(),
       desc: editDesc.trim(),
       minutes: Math.max(0, Math.min(180, editMinutes || 0)),
-      coins: Math.max(1, Math.min(5000, editCoins || 1))
+      coins: Math.max(1, Math.min(5000, editCoins || 1)),
+      slot: editSlot
     });
     setEditingId(null);
   };
@@ -74,7 +78,8 @@ export function ArchiveView({
       title,
       desc: taskDesc.trim(),
       minutes: Math.max(0, Math.min(180, taskMinutes || 0)),
-      coins: Math.max(1, Math.min(500, taskCoins || 10))
+      coins: Math.max(1, Math.min(500, taskCoins || 10)),
+      slot: taskSlot
     });
     setTaskTitle('');
     setTaskDesc('');
@@ -184,6 +189,18 @@ export function ArchiveView({
                     />
                   </label>
                 </div>
+                <label className="block">
+                  <span className="text-[11px] text-text-muted block mb-1">执行时段</span>
+                  <select
+                    value={taskSlot}
+                    onChange={(e) => setTaskSlot(e.target.value as TaskSlot)}
+                    className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                  >
+                    <option value="morning">早（05:00–12:00）</option>
+                    <option value="evening">晚（18:00–05:00）</option>
+                    <option value="any">不限时段</option>
+                  </select>
+                </label>
                 <button type="submit" className="btn-hud-primary w-full py-2 text-xs">
                   存入指令池
                 </button>
@@ -201,6 +218,14 @@ export function ArchiveView({
                           <span className="text-[11px] px-1.5 py-0.5 rounded border border-primary/35 bg-primary/10 text-glow font-hud tabular-hud">
                             {task.minutes > 0 ? `${task.minutes}m` : '即时'}
                           </span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded border border-white/15 bg-white/5 text-text-sub">
+                            {slotLabel(task.slot || 'any')}
+                          </span>
+                          {task.doneDate === todayStr() && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300">
+                              今日已完成
+                            </span>
+                          )}
                           <span className="text-[11px] px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 font-hud tabular-hud">
                             ¥{task.coins}
                           </span>
@@ -281,6 +306,15 @@ export function ArchiveView({
                             保存
                           </button>
                         </div>
+                        <select
+                          value={editSlot}
+                          onChange={(e) => setEditSlot(e.target.value as TaskSlot)}
+                          className="w-full bg-black/65 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-text-main focus:outline-none focus:border-primary"
+                        >
+                          <option value="morning">早（05:00–12:00）</option>
+                          <option value="evening">晚（18:00–05:00）</option>
+                          <option value="any">不限时段</option>
+                        </select>
                       </form>
                     )}
                   </div>
