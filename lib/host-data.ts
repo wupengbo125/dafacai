@@ -15,6 +15,21 @@ export interface TaskItem {
   completedCount?: number;
 }
 
+export interface DemeritItem {
+  id: number;
+  title: string;
+  cost: number;
+  at: string; // 记录时间 YYYY-MM-DD HH:mm
+}
+
+export const DEMERIT_PRESETS: { title: string; cost: number }[] = [
+  { title: '刷短视频超 1 小时', cost: 100 },
+  { title: '刷短视频超 2 小时', cost: 200 },
+  { title: '无意义刷手机 30 分钟', cost: 50 },
+  { title: '熬夜超过 23:30', cost: 150 },
+  { title: '暴饮暴食 / 垃圾食品', cost: 80 }
+];
+
 export interface RewardItem {
   id: number;
   title: string;
@@ -39,6 +54,7 @@ export interface HostState {
   pending: Record<WindowKey, number | null>;
   tasks: TaskItem[];
   rewards: RewardItem[];
+  demerits: DemeritItem[];
   booted: boolean;
 }
 
@@ -149,6 +165,7 @@ export function createDefaultState(): HostState {
     pending: { morning: null, day: null, evening: null },
     tasks,
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
+    demerits: [],
     booted: false
   };
 }
@@ -190,6 +207,12 @@ export function pickNextTask(tasks: TaskItem[], win: Slot | null, excludeId: num
   return pool[Math.floor(Math.random() * pool.length)].id;
 }
 
+export function nowStamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 export function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -204,9 +227,10 @@ export function loadHostState(): HostState {
         ...base,
         ...rawV2,
         style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
-        coins: Math.max(0, Number(rawV2.coins ?? 0)),
+        coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
-        rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards
+        rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards,
+        demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : []
       };
       if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;

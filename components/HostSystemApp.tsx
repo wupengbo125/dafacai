@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
+  DEMERIT_PRESETS,
   PENALTY_POOL,
+  nowStamp,
   createDefaultState,
   loadHostState,
   saveHostState,
@@ -27,6 +29,7 @@ import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
   CompleteModal,
+  DemeritModal,
   SettingsModal,
   ToastContainer,
   type ToastItem
@@ -39,6 +42,7 @@ export function HostSystemApp() {
   const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
   const [bootOpen, setBootOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
@@ -208,6 +212,18 @@ export function HostSystemApp() {
       };
     });
     SoundFX.ding();
+  };
+
+  // 主动汇报违纪：记一笔过，直接扣赏金（可扣成负数，欠账）
+  const handleAddDemerit = (title: string, cost: number) => {
+    updateState((prev) => ({
+      ...prev,
+      coins: prev.coins - cost,
+      demerits: [{ id: Date.now(), title, cost, at: nowStamp() }, ...prev.demerits]
+    }));
+    setDemeritOpen(false);
+    SoundFX.ding();
+    pushToast(`已记过，扣除 ¥${cost}`, 'warn');
   };
 
   const handleSkipTask = () => {
@@ -489,6 +505,13 @@ export function HostSystemApp() {
                   ? '未完成的指令会留到它所属的时段，到点自动恢复。'
                   : '系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；明日同一时段，做完的指令重新进池。'}
               </p>
+              <button
+                type="button"
+                onClick={() => setDemeritOpen(true)}
+                className="mt-1 px-4 py-2 rounded-lg text-xs font-bold border border-rose-400/35 text-rose-300 hover:bg-rose-500/10 transition-colors"
+              >
+                记过 · 主动汇报
+              </button>
             </div>
           </section>
         )}
@@ -501,6 +524,7 @@ export function HostSystemApp() {
             onSkip={handleSkipTask}
             onReroll={handleReroll}
             onClearPenalty={handleClearPenalty}
+            onOpenDemerit={() => setDemeritOpen(true)}
             onTimerDone={handleTimerDone}
           />
         )}
@@ -520,6 +544,7 @@ export function HostSystemApp() {
               setSettingsOpen(true);
               SoundFX.ding();
             }}
+            onOpenDemerit={() => setDemeritOpen(true)}
           />
         )}
 
@@ -557,6 +582,13 @@ export function HostSystemApp() {
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}
+      />
+
+      <DemeritModal
+        open={demeritOpen}
+        presets={DEMERIT_PRESETS}
+        onClose={() => setDemeritOpen(false)}
+        onSubmit={handleAddDemerit}
       />
 
       <ToastContainer toasts={toasts} />

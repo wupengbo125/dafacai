@@ -99,6 +99,105 @@ export function CompleteModal({
   );
 }
 
+function toInt(raw: string, min: number, max: number, fallback: number): number {
+  const n = parseInt(raw, 10);
+  if (Number.isNaN(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+export function DemeritModal({
+  open,
+  presets,
+  onClose,
+  onSubmit
+}: {
+  open: boolean;
+  presets: { title: string; cost: number }[];
+  onClose: () => void;
+  onSubmit: (title: string, cost: number) => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [cost, setCost] = useState('');
+  if (!open) return null;
+  const amount = toInt(cost, 1, 99999, 0);
+  const canSubmit = !!title.trim() && amount > 0;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+      <div className="hud-frame-wrap hud-frame-strong w-full max-w-[390px] animate-modal-pop">
+        <div className="hud-frame-body p-5 relative overflow-hidden">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+            <span className="text-xs font-black tracking-[0.18em] text-rose-400">记过</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-xs text-text-muted hover:text-text-main px-1"
+            >
+              关闭
+            </button>
+          </div>
+
+          <div className="space-y-1.5 mb-3">
+            {presets.map((p) => (
+              <button
+                key={p.title}
+                type="button"
+                onClick={() => {
+                  setTitle(p.title);
+                  setCost(String(p.cost));
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs border border-white/12 bg-black/55 text-text-sub hover:border-rose-400/45 hover:text-text-main transition-colors"
+              >
+                <span className="truncate">{p.title}</span>
+                <span className="font-hud tabular-hud text-rose-300 shrink-0">-¥{p.cost}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2 mb-4">
+            <input
+              type="text"
+              maxLength={32}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="违纪事项（可自己写）"
+              className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-rose-400"
+            />
+            <label className="block">
+              <span className="text-[11px] text-text-muted block mb-1">扣款（元）</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={cost}
+                onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="100"
+                className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-rose-400"
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => {
+              if (!canSubmit) return;
+              onSubmit(title.trim(), amount);
+              setTitle('');
+              setCost('');
+            }}
+            className={`w-full py-3 rounded-xl text-sm font-black tracking-wider transition-all ${
+              canSubmit
+                ? 'bg-rose-500 text-white hover:bg-rose-400 active:scale-[0.98]'
+                : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
+            }`}
+          >
+            {canSubmit ? `记过 · 扣除 ¥${amount}` : '填写事项与扣款'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SettingsModal({
   open,
   hostName,

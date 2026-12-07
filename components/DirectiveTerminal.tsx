@@ -10,6 +10,7 @@ interface DirectiveTerminalProps {
   onSkip: () => void;
   onReroll: () => void;
   onClearPenalty: () => void;
+  onOpenDemerit: () => void;
   onTimerDone: () => void;
 }
 
@@ -26,6 +27,7 @@ export function DirectiveTerminal({
   onSkip,
   onReroll,
   onClearPenalty,
+  onOpenDemerit,
   onTimerDone
 }: DirectiveTerminalProps) {
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
@@ -240,6 +242,13 @@ export function DirectiveTerminal({
                       : `重抽 (剩${rerollLeft}次 ¥${rerollCost})`}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={onOpenDemerit}
+                className="w-full px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-400/35 text-rose-300 hover:bg-rose-500/10 transition-colors"
+              >
+                记过 · 主动汇报
+              </button>
               <div className="text-[10px] text-text-muted text-center pt-0.5">
                 完成自动下发下一条 · 重抽每日 {CONFIG.rerollMax} 次，费用翻倍
               </div>
