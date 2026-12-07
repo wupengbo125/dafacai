@@ -9,6 +9,7 @@ interface TopBarProps {
   onSetStyle: (style: StyleTheme) => void;
   onOpenBoot: () => void;
   onToggleSound: () => void;
+  onOpenDemerit: () => void;
 }
 
 export function TopBar({
@@ -17,7 +18,8 @@ export function TopBar({
   coins,
   onSetStyle,
   onOpenBoot,
-  onToggleSound
+  onToggleSound,
+  onOpenDemerit
 }: TopBarProps) {
   return (
     <header className="flex items-center justify-between px-1 pt-0.5">
@@ -30,15 +32,18 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <div
+        <button
+          type="button"
+          onClick={onOpenDemerit}
           className="flex items-center gap-1 px-2 py-1 rounded-lg bg-black/60 border border-primary/50 shadow-[0_0_10px_rgba(251,191,36,0.15)]"
-          title="总赏金"
+          title="总赏金 · 点此记过扣钱"
+          aria-label="总赏金，点此记过扣钱"
         >
           <span className="text-[10px] text-text-muted font-bold">¥</span>
           <span className="font-hud tabular-hud text-sm font-black text-glow leading-none">
             {coins}
           </span>
-        </div>
+        </button>
         <div className="flex items-center bg-black/50 border border-white/15 rounded-lg p-0.5 text-[11px]">
           <button
             type="button"

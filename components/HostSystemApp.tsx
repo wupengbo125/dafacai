@@ -457,6 +457,7 @@ export function HostSystemApp() {
             SoundFX.ding();
           }}
           onToggleSound={handleToggleSound}
+          onOpenDemerit={() => setDemeritOpen((v) => !v)}
         />
 
         {activeTab === 'directive' && !currentTask && (
@@ -512,7 +513,6 @@ export function HostSystemApp() {
             setActiveTab(tab);
             SoundFX.ding();
           }}
-          onOpenDemerit={() => setDemeritOpen((v) => !v)}
         />
       </div>
 
