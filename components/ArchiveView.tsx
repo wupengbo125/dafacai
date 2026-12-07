@@ -32,7 +32,6 @@ interface ArchiveViewProps {
   onRedeemReward: (id: number) => void;
   onDeleteReward: (id: number) => void;
   onOpenSettings: () => void;
-  onOpenDemerit: () => void;
 }
 
 const SLOT_TEXT: Record<Slot, string> = {
@@ -89,8 +88,7 @@ export function ArchiveView({
   onAddReward,
   onRedeemReward,
   onDeleteReward,
-  onOpenSettings,
-  onOpenDemerit
+  onOpenSettings
 }: ArchiveViewProps) {
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
@@ -157,49 +155,8 @@ export function ArchiveView({
     setShowRewardForm(false);
   };
 
-  const demeritTotal = (state.demerits || []).reduce((sum, d) => sum + d.cost, 0);
-
   return (
     <section className="space-y-3">
-      {/* 功过簿 */}
-      <div className="hud-frame-wrap">
-        <div className="hud-frame-body p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-xs min-w-0">
-              <span className="font-black text-glow shrink-0">功过簿</span>
-              <span className="text-text-muted truncate">
-                功 <b className="font-hud tabular-hud text-emerald-300">{state.completed}</b> 次 · 过{' '}
-                <b className="font-hud tabular-hud text-rose-300">{(state.demerits || []).length}</b> 笔
-                {demeritTotal > 0 ? ` · 累计 -¥${demeritTotal}` : ''}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenDemerit}
-              className="btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0"
-            >
-              ＋ 记过
-            </button>
-          </div>
-          {(state.demerits || []).length > 0 && (
-            <div className="space-y-1.5 max-h-[30vh] overflow-y-auto pr-1">
-              {(state.demerits || []).map((d) => (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-black/45 border border-white/10 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-text-main truncate">{d.title}</div>
-                    <div className="text-[10px] text-text-muted font-hud tabular-hud">{d.at}</div>
-                  </div>
-                  <span className="font-hud tabular-hud text-rose-300 shrink-0">-¥{d.cost}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* 子视图切换 */}
       <div className="grid grid-cols-2 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
         <button

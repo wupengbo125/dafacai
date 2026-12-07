@@ -505,13 +505,6 @@ export function HostSystemApp() {
                   ? '未完成的指令会留到它所属的时段，到点自动恢复。'
                   : '系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；明日同一时段，做完的指令重新进池。'}
               </p>
-              <button
-                type="button"
-                onClick={() => setDemeritOpen(true)}
-                className="mt-1 px-4 py-2 rounded-lg text-xs font-bold border border-rose-400/35 text-rose-300 hover:bg-rose-500/10 transition-colors"
-              >
-                记过 · 主动汇报
-              </button>
             </div>
           </section>
         )}
@@ -544,7 +537,6 @@ export function HostSystemApp() {
               setSettingsOpen(true);
               SoundFX.ding();
             }}
-            onOpenDemerit={() => setDemeritOpen(true)}
           />
         )}
 
