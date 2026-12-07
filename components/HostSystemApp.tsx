@@ -276,16 +276,6 @@ export function HostSystemApp() {
   };
 
   const handleReroll = () => {
-    if (state.rerollCount >= CONFIG.rerollMax) {
-      pushToast('今日重抽次数已用尽', 'warn');
-      return;
-    }
-    const cost = CONFIG.rerollCosts[state.rerollCount];
-    if (state.coins < cost) {
-      pushToast(`赏金不足，重抽需 ¥${cost}`, 'warn');
-      return;
-    }
-    const nextCount = state.rerollCount + 1;
     updateState((prev) => {
       const win = windowNow();
       if (!win) return prev;
@@ -293,19 +283,14 @@ export function HostSystemApp() {
       if (!nextId) return prev;
       return {
         ...prev,
-        coins: prev.coins - cost,
-        rerollCount: nextCount,
         pending: { ...prev.pending, [win]: nextId },
         currentTaskId: nextId,
-        directiveSeq: prev.directiveSeq + 1
+        directiveSeq: prev.directiveSeq + 1,
+        timer: null
       };
     });
     SoundFX.ding();
-    const left = CONFIG.rerollMax - nextCount;
-    pushToast(
-      left > 0 ? `已重抽，花费 ¥${cost}，今日还剩 ${left} 次` : `已重抽，花费 ¥${cost}，今日次数用完`,
-      'info'
-    );
+    pushToast('已换一条指令', 'ok');
   };
 
   const handleDeleteTask = (id: number) => {

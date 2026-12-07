@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ALL_SLOTS,
-  CONFIG,
   slotsLabel,
   type HostState,
   type TaskItem,
@@ -80,9 +79,6 @@ export function DirectiveTerminal({
     onTimerChange({ ...timer, remaining: secondsLeft, endsAt: null });
   };
 
-  const rerollCost =
-    CONFIG.rerollCosts[Math.min(state.rerollCount, CONFIG.rerollCosts.length - 1)];
-  const rerollLeft = Math.max(0, CONFIG.rerollMax - state.rerollCount);
 
   return (
     <section className="flex-1 flex flex-col gap-3">
@@ -219,22 +215,13 @@ export function DirectiveTerminal({
                 <button
                   type="button"
                   onClick={onReroll}
-                  disabled={rerollLeft <= 0 || state.coins < rerollCost}
-                  className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                    rerollLeft <= 0 || state.coins < rerollCost
-                      ? 'border-white/10 text-text-muted cursor-not-allowed'
-                      : 'border-amber-400/40 text-amber-300 hover:bg-amber-500/10'
-                  }`}
+                  className="flex-1 px-3 py-2 rounded-lg text-xs font-bold border border-amber-400/40 text-amber-300 hover:bg-amber-500/10 transition-colors"
                 >
-                  {rerollLeft <= 0
-                    ? '重抽 · 今日已用尽'
-                    : state.coins < rerollCost
-                      ? `重抽 · 赏金不足`
-                      : `重抽 (剩${rerollLeft}次 ¥${rerollCost})`}
+                  换一条
                 </button>
               </div>
               <div className="text-[10px] text-text-muted text-center pt-0.5">
-                完成自动下发下一条 · 重抽每日 {CONFIG.rerollMax} 次，费用翻倍
+                这条现在做不了就换一条，随时换、不花钱、不限次数
               </div>
             </div>
           </div>
