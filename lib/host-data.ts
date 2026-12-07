@@ -36,6 +36,13 @@ export interface RewardItem {
   redeemedCount: number;
 }
 
+export interface TimerState {
+  taskId: number;
+  totalSec: number;
+  remaining: number;
+  endsAt: number | null;
+}
+
 export interface HostState {
   name: string;
   style: StyleTheme;
@@ -54,6 +61,7 @@ export interface HostState {
   rewards: RewardItem[];
   demerits: DemeritItem[];
   ledger: LedgerEntry[];
+  timer: TimerState | null;
   booted: boolean;
 }
 
@@ -158,6 +166,7 @@ export function createDefaultState(): HostState {
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     demerits: [],
     ledger: [],
+    timer: null,
     booted: false
   };
 }
@@ -322,6 +331,19 @@ export function loadHostState(): HostState {
         merged.currentTaskId = 0;
         merged.lastWindow = windowNow() ?? 'evening';
       }
+      const rawTimer = (rawV2 as { timer?: Partial<TimerState> | null }).timer;
+      merged.timer =
+        rawTimer &&
+        Number.isFinite(Number(rawTimer.taskId)) &&
+        Number.isFinite(Number(rawTimer.totalSec)) &&
+        Number.isFinite(Number(rawTimer.remaining))
+          ? {
+              taskId: Number(rawTimer.taskId),
+              totalSec: Number(rawTimer.totalSec),
+              remaining: Math.max(0, Number(rawTimer.remaining)),
+              endsAt: Number.isFinite(Number(rawTimer.endsAt)) ? Number(rawTimer.endsAt) : null
+            }
+          : null;
       merged.pending = merged.pending || { morning: null, day: null, evening: null };
       merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
       // 重抽次数每日重置

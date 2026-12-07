@@ -1,7 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ALL_SLOTS, CONFIG, slotsLabel, type HostState, type TaskItem } from '@/lib/host-data';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ALL_SLOTS,
+  CONFIG,
+  slotsLabel,
+  type HostState,
+  type TaskItem,
+  type TimerState
+} from '@/lib/host-data';
 
 interface DirectiveTerminalProps {
   state: HostState;
@@ -9,6 +16,7 @@ interface DirectiveTerminalProps {
   onComplete: () => void;
   onReroll: () => void;
   onTimerDone: () => void;
+  onTimerChange: (timer: TimerState | null) => void;
 }
 
 function formatSeconds(sec: number): string {
@@ -22,31 +30,55 @@ export function DirectiveTerminal({
   task,
   onComplete,
   onReroll,
-  onTimerDone
+  onTimerDone,
+  onTimerChange
 }: DirectiveTerminalProps) {
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
-  const [secondsLeft, setSecondsLeft] = useState(totalSec);
-  const [running, setRunning] = useState(false);
+  const timer =
+    task && state.timer && state.timer.taskId === task.id && state.timer.totalSec === totalSec
+      ? state.timer
+      : null;
+  const running = !!(timer && timer.endsAt);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    setSecondsLeft(Math.max(0, (task?.minutes ?? 0) * 60));
-    setRunning(false);
-  }, [task?.id, task?.minutes, state.directiveSeq]);
+    setNow(Date.now());
+    if (!running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [running]);
 
+  const secondsLeft = timer
+    ? timer.endsAt
+      ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
+      : timer.remaining
+    : totalSec;
+
+  const doneRef = useRef(false);
   useEffect(() => {
-    if (!running || secondsLeft <= 0) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          onTimerDone();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [running, secondsLeft, onTimerDone]);
+    if (!running || secondsLeft > 0) {
+      if (!running) doneRef.current = false;
+      return;
+    }
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onTimerChange({ ...(timer as TimerState), endsAt: null, remaining: 0 });
+    onTimerDone();
+  }, [running, secondsLeft, timer, onTimerChange, onTimerDone]);
+
+  const startTimer = (from: number) => {
+    if (!task || from <= 0) return;
+    onTimerChange({
+      taskId: task.id,
+      totalSec,
+      remaining: from,
+      endsAt: Date.now() + from * 1000
+    });
+  };
+  const pauseTimer = () => {
+    if (!timer) return;
+    onTimerChange({ ...timer, remaining: secondsLeft, endsAt: null });
+  };
 
   const rerollCost =
     CONFIG.rerollCosts[Math.min(state.rerollCount, CONFIG.rerollCosts.length - 1)];
@@ -124,7 +156,9 @@ export function DirectiveTerminal({
                 {task.minutes > 0 && (
                   <div className="rounded-xl bg-black/50 border border-white/10 px-4 py-3 mb-4 flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-[11px] text-text-muted mb-0.5">执行倒计时</div>
+                      <div className="text-[11px] text-text-muted mb-0.5">
+                        执行倒计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
+                      </div>
                       <div
                         className={`font-hud tabular-hud text-2xl font-black ${
                           secondsLeft === 0 ? 'text-emerald-400' : 'text-glow'
@@ -138,23 +172,27 @@ export function DirectiveTerminal({
                       <button
                         type="button"
                         onClick={() => {
-                          if (secondsLeft === 0) {
-                            setSecondsLeft(totalSec);
-                            setRunning(true);
+                          if (running) {
+                            pauseTimer();
                           } else {
-                            setRunning((r) => !r);
+                            startTimer(secondsLeft);
                           }
                         }}
                         className="btn-hud-ghost px-3.5 py-1.5 text-xs font-bold"
                       >
-                        {secondsLeft === 0 ? '重来' : running ? '暂停' : '开始计时'}
+                        {running
+                          ? '暂停'
+                          : secondsLeft === 0
+                            ? '重来'
+                            : secondsLeft < totalSec
+                              ? '继续'
+                              : '开始计时'}
                       </button>
-                      {secondsLeft < totalSec && (
+                      {(secondsLeft < totalSec || running) && (
                         <button
                           type="button"
                           onClick={() => {
-                            setRunning(false);
-                            setSecondsLeft(totalSec);
+                            onTimerChange(null);
                           }}
                           className="btn-hud-ghost px-2.5 py-1.5 text-xs"
                         >

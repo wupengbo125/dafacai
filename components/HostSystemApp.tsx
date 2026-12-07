@@ -497,6 +497,7 @@ export function HostSystemApp() {
             onComplete={handleCompleteCurrentTask}
             onReroll={handleReroll}
             onTimerDone={handleTimerDone}
+            onTimerChange={(timer) => updateState((prev) => ({ ...prev, timer }))}
           />
         )}
 
