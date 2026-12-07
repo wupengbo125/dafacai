@@ -276,9 +276,13 @@ export function HostSystemApp() {
   };
 
   const handleReroll = () => {
+    const win = windowNow();
+    if (!win) return;
+    if (state.rerollLockedId !== null && state.currentTaskId === state.rerollLockedId) {
+      pushToast('这条已经换过了', 'warn');
+      return;
+    }
     updateState((prev) => {
-      const win = windowNow();
-      if (!win) return prev;
       const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
       if (!nextId) return prev;
       return {
@@ -286,11 +290,12 @@ export function HostSystemApp() {
         pending: { ...prev.pending, [win]: nextId },
         currentTaskId: nextId,
         directiveSeq: prev.directiveSeq + 1,
-        timer: null
+        timer: null,
+        rerollLockedId: nextId
       };
     });
     SoundFX.ding();
-    pushToast('已换一条指令', 'ok');
+    pushToast('已换一条', 'ok');
   };
 
   const handleDeleteTask = (id: number) => {
@@ -481,6 +486,7 @@ export function HostSystemApp() {
             task={currentTask}
             onComplete={handleCompleteCurrentTask}
             onReroll={handleReroll}
+            rerollUsed={state.rerollLockedId !== null && state.currentTaskId === state.rerollLockedId}
             onTimerDone={handleTimerDone}
             onTimerChange={(timer) => updateState((prev) => ({ ...prev, timer }))}
           />

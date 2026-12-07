@@ -14,6 +14,7 @@ interface DirectiveTerminalProps {
   task: TaskItem | null;
   onComplete: () => void;
   onReroll: () => void;
+  rerollUsed: boolean;
   onTimerDone: () => void;
   onTimerChange: (timer: TimerState | null) => void;
 }
@@ -29,6 +30,7 @@ export function DirectiveTerminal({
   task,
   onComplete,
   onReroll,
+  rerollUsed,
   onTimerDone,
   onTimerChange
 }: DirectiveTerminalProps) {
@@ -215,13 +217,15 @@ export function DirectiveTerminal({
                 <button
                   type="button"
                   onClick={onReroll}
-                  className="flex-1 px-3 py-2 rounded-lg text-xs font-bold border border-amber-400/40 text-amber-300 hover:bg-amber-500/10 transition-colors"
+                  disabled={rerollUsed}
+                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
+                    rerollUsed
+                      ? 'border-white/10 text-text-muted cursor-not-allowed'
+                      : 'border-amber-400/40 text-amber-300 hover:bg-amber-500/10'
+                  }`}
                 >
-                  换一条
+                  {rerollUsed ? '本条已换过' : '换一条'}
                 </button>
-              </div>
-              <div className="text-[10px] text-text-muted text-center pt-0.5">
-                这条现在做不了就换一条，随时换、不花钱、不限次数
               </div>
             </div>
           </div>

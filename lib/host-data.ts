@@ -55,6 +55,7 @@ export interface HostState {
   poolVer: number;
   rerollDate: string;
   rerollCount: number;
+  rerollLockedId: number | null;
   lastWindow: WindowKey;
   pending: Record<WindowKey, number | null>;
   tasks: TaskItem[];
@@ -160,6 +161,7 @@ export function createDefaultState(): HostState {
     poolVer: CONFIG.poolVer,
     rerollDate: todayStr(),
     rerollCount: 0,
+    rerollLockedId: null,
     lastWindow: win ?? 'evening',
     pending: { morning: null, day: null, evening: null },
     tasks,
@@ -344,12 +346,16 @@ export function loadHostState(): HostState {
               endsAt: Number.isFinite(Number(rawTimer.endsAt)) ? Number(rawTimer.endsAt) : null
             }
           : null;
+      merged.rerollLockedId = Number.isFinite(Number((rawV2 as { rerollLockedId?: number }).rerollLockedId))
+        ? Number((rawV2 as { rerollLockedId: number }).rerollLockedId)
+        : null;
       merged.pending = merged.pending || { morning: null, day: null, evening: null };
       merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
       // 重抽次数每日重置
       if (merged.rerollDate !== todayStr()) {
         merged.rerollDate = todayStr();
         merged.rerollCount = 0;
+        merged.rerollLockedId = null;
       }
       saveHostState(merged);
       return merged;
