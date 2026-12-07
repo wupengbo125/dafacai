@@ -28,7 +28,7 @@ import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
   CompleteModal,
-  DemeritBar,
+  ManualEntryBar,
   SettingsModal,
   ToastContainer,
   type ToastItem
@@ -189,13 +189,7 @@ export function HostSystemApp() {
         pending,
         ledger: [
           ...prev.ledger,
-          {
-            id: Date.now(),
-            type: 'earn' as const,
-            title: currentTask.title,
-            amount: currentTask.coins,
-            at: nowStamp()
-          }
+          { id: Date.now(), title: currentTask.title, amount: currentTask.coins, at: nowStamp() }
         ],
         tasks: prev.tasks.map((t) =>
           t.id === currentTask.id
@@ -225,19 +219,15 @@ export function HostSystemApp() {
   };
 
   // 主动汇报违纪：记一笔过，直接扣赏金（可扣成负数，欠账）
-  const handleAddDemerit = (title: string, cost: number) => {
+  const handleManualEntry = (title: string, amount: number) => {
     updateState((prev) => ({
       ...prev,
-      coins: prev.coins - cost,
-      demerits: [{ id: Date.now(), title, cost, at: nowStamp() }, ...prev.demerits],
-      ledger: [
-        ...prev.ledger,
-        { id: Date.now(), type: 'penalty' as const, title, amount: cost, at: nowStamp() }
-      ]
+      coins: prev.coins + amount,
+      ledger: [...prev.ledger, { id: Date.now(), title, amount, at: nowStamp() }]
     }));
     setDemeritOpen(false);
     SoundFX.ding();
-    pushToast(`已记过，扣除 ¥${cost}`, 'warn');
+    pushToast(amount > 0 ? `已记账，增加 ¥${amount}` : `已记账，扣除 ¥${-amount}`, amount > 0 ? 'ok' : 'warn');
   };
 
   const handleTimerDone = useCallback(() => {
@@ -370,9 +360,8 @@ export function HostSystemApp() {
         ...prev.ledger,
         {
           id: Date.now(),
-          type: 'redeem' as const,
           title: item.title,
-          amount: item.cost,
+          amount: -item.cost,
           at: nowStamp()
         }
       ]
@@ -478,13 +467,17 @@ export function HostSystemApp() {
           soundEnabled={state.sound}
           coins={state.coins}
           onSetStyle={handleSetStyle}
-          onOpenBoot={() => {
-            setBootOpen(true);
-            SoundFX.ding();
-          }}
           onToggleSound={handleToggleSound}
-          onOpenDemerit={() => setDemeritOpen((v) => !v)}
+          onOpenManualEntry={() => setDemeritOpen((v) => !v)}
         />
+
+        {demeritOpen && (
+          <ManualEntryBar
+            open={demeritOpen}
+            onClose={() => setDemeritOpen(false)}
+            onSubmit={handleManualEntry}
+          />
+        )}
 
         {activeTab === 'directive' && !currentTask && (
           <section className="hud-frame-wrap flex-1">
@@ -566,12 +559,6 @@ export function HostSystemApp() {
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}
-      />
-
-      <DemeritBar
-        open={demeritOpen}
-        onClose={() => setDemeritOpen(false)}
-        onSubmit={handleAddDemerit}
       />
 
       <ToastContainer toasts={toasts} />

@@ -7,9 +7,8 @@ interface TopBarProps {
   soundEnabled: boolean;
   coins: number;
   onSetStyle: (style: StyleTheme) => void;
-  onOpenBoot: () => void;
+  onOpenManualEntry: () => void;
   onToggleSound: () => void;
-  onOpenDemerit: () => void;
 }
 
 export function TopBar({
@@ -17,9 +16,8 @@ export function TopBar({
   soundEnabled,
   coins,
   onSetStyle,
-  onOpenBoot,
+  onOpenManualEntry,
   onToggleSound,
-  onOpenDemerit
 }: TopBarProps) {
   return (
     <header className="flex items-center justify-between px-1 pt-0.5">
@@ -32,18 +30,15 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={onOpenDemerit}
+        <div
           className="flex items-center gap-1 px-2 py-1 rounded-lg bg-black/60 border border-primary/50 shadow-[0_0_10px_rgba(251,191,36,0.15)]"
-          title="总赏金 · 点此记过扣钱"
-          aria-label="总赏金，点此记过扣钱"
+          title="总赏金"
         >
           <span className="text-[10px] text-text-muted font-bold">¥</span>
           <span className="font-hud tabular-hud text-sm font-black text-glow leading-none">
             {coins}
           </span>
-        </button>
+        </div>
         <div className="flex items-center bg-black/50 border border-white/15 rounded-lg p-0.5 text-[11px]">
           <button
             type="button"
@@ -71,12 +66,12 @@ export function TopBar({
 
         <button
           type="button"
-          onClick={onOpenBoot}
+          onClick={onOpenManualEntry}
           className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-xs"
-          title="重播系统激活与绑定仪式"
-          aria-label="重播系统激活与绑定仪式"
+          title="记一笔"
+          aria-label="记一笔"
         >
-          ⚡
+          ✎
         </button>
 
         <button

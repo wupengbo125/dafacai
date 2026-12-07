@@ -105,30 +105,47 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
   return Math.max(min, Math.min(max, n));
 }
 
-export function DemeritBar({
+export function ManualEntryBar({
   open,
   onClose,
   onSubmit
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (title: string, cost: number) => void;
+  onSubmit: (title: string, amount: number) => void;
 }) {
   const [title, setTitle] = useState('');
   const [cost, setCost] = useState('');
   if (!open) return null;
-  const amount = parseInt(cost, 10);
-  const canSubmit = amount > 0;
+  const value = parseInt(cost, 10);
+  const canSubmit = value > 0;
+  const submit = (sign: 1 | -1) => {
+    if (!canSubmit) return;
+    onSubmit(title.trim() || (sign > 0 ? '加钱' : '扣钱'), sign * value);
+    setTitle('');
+    setCost('');
+  };
   return (
-    <div className="fixed bottom-[76px] left-1/2 -translate-x-1/2 z-45 w-full max-w-[460px] px-3">
-      <div className="rounded-xl bg-panel-bg/95 backdrop-blur-xl border border-rose-400/40 p-1.5 flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
+    <div className="rounded-xl bg-panel-bg border border-primary/40 p-2.5 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-black tracking-wider text-glow">记账</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-6 h-6 -mr-1 rounded text-text-muted hover:text-text-main text-base leading-none"
+          aria-label="收起"
+        >
+          ×
+        </button>
+      </div>
+      <div className="flex items-center gap-1.5">
         <input
           type="text"
           maxLength={24}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="记什么过"
-          className="flex-1 min-w-0 bg-black/55 border border-white/12 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-rose-400"
+          placeholder="记了什么"
+          className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-lg px-2.5 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
         />
         <input
           type="text"
@@ -136,32 +153,33 @@ export function DemeritBar({
           value={cost}
           onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ''))}
           placeholder="¥"
-          className="w-[52px] shrink-0 bg-black/55 border border-white/12 rounded-lg px-2 py-2 text-xs font-hud tabular-hud text-center text-text-main focus:outline-none focus:border-rose-400"
+          className="w-16 shrink-0 bg-black/60 border border-white/15 rounded-lg px-2 py-2.5 text-sm font-hud tabular-hud text-center text-text-main focus:outline-none focus:border-primary"
         />
+      </div>
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={!canSubmit}
-          onClick={() => {
-            if (!canSubmit) return;
-            onSubmit(title.trim() || '违纪', amount);
-            setTitle('');
-            setCost('');
-          }}
-          className={`shrink-0 px-3 py-2 rounded-lg text-xs font-black transition-colors ${
+          onClick={() => submit(1)}
+          className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
+            canSubmit
+              ? 'bg-emerald-500 text-white hover:bg-emerald-400 active:scale-95'
+              : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
+          }`}
+        >
+          ＋ 加钱
+        </button>
+        <button
+          type="button"
+          disabled={!canSubmit}
+          onClick={() => submit(-1)}
+          className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
             canSubmit
               ? 'bg-rose-500 text-white hover:bg-rose-400 active:scale-95'
               : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
           }`}
         >
-          −¥
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="shrink-0 w-7 h-8 rounded-lg text-text-muted hover:text-text-main"
-          aria-label="收起"
-        >
-          ×
+          − 扣钱
         </button>
       </div>
     </div>
@@ -274,7 +292,7 @@ export function SettingsModal({
 
 export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2">
+    <div className="fixed bottom-[84px] left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2">
       {toasts.map((t) => {
         const color = t.type === 'ok' ? '#34d399' : t.type === 'warn' ? '#fbbf24' : '#94a3b8';
         return (

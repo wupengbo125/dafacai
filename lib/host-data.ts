@@ -15,13 +15,10 @@ export interface TaskItem {
   completedCount?: number;
 }
 
-export type LedgerType = 'earn' | 'penalty' | 'redeem';
-
 export interface LedgerEntry {
   id: number;
-  type: LedgerType;
   title: string;
-  amount: number; // earn 为正，penalty/redeem 为正数表示支出
+  amount: number; // 带符号，正为加钱，负为扣钱
   at: string; // YYYY-MM-DD HH:mm
 }
 
@@ -209,19 +206,18 @@ export function backfillLedger(state: HostState): HostState {
     ...state,
     ledger: state.demerits.map((d) => ({
       id: d.id,
-      type: 'penalty' as LedgerType,
       title: d.title,
-      amount: d.cost,
+      amount: -Math.abs(d.cost),
       at: d.at
     }))
   };
 }
 
 export interface PeriodSummary {
-  earn: number;
-  earnCount: number;
-  penalty: number;
-  redeem: number;
+  income: number;
+  incomeCount: number;
+  outcome: number;
+  net: number;
   entries: LedgerEntry[];
 }
 
@@ -240,11 +236,13 @@ export function summarize(ledger: LedgerEntry[], from: 'week' | 'month'): Period
   const entries = ledger
     .filter((e) => e.at.slice(0, 10) >= startKey)
     .sort((a, b) => (a.at < b.at ? 1 : -1));
+  const income = entries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0);
+  const outcome = -entries.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0);
   return {
-    earn: entries.filter((e) => e.type === 'earn').reduce((s, e) => s + e.amount, 0),
-    earnCount: entries.filter((e) => e.type === 'earn').length,
-    penalty: entries.filter((e) => e.type === 'penalty').reduce((s, e) => s + e.amount, 0),
-    redeem: entries.filter((e) => e.type === 'redeem').reduce((s, e) => s + e.amount, 0),
+    income,
+    incomeCount: entries.filter((e) => e.amount > 0).length,
+    outcome,
+    net: income - outcome,
     entries
   };
 }
@@ -273,7 +271,19 @@ export function loadHostState(): HostState {
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
         rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards,
         demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : [],
-        ledger: Array.isArray(rawV2.ledger) ? rawV2.ledger : []
+        ledger: Array.isArray(rawV2.ledger)
+          ? rawV2.ledger.map((e: { type?: string; amount: number }) => ({
+              id: Number((e as { id?: number }).id ?? Date.now()),
+              title: String((e as { title?: string }).title ?? ''),
+              amount:
+                e.type === 'earn'
+                  ? Math.abs(e.amount)
+                  : e.type
+                    ? -Math.abs(e.amount)
+                    : Number(e.amount),
+              at: String((e as { at?: string }).at ?? '')
+            }))
+          : []
       };
       if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;
