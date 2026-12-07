@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
-  DEMERIT_PRESETS,
   nowStamp,
   createDefaultState,
   loadHostState,
@@ -28,7 +27,7 @@ import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
   CompleteModal,
-  DemeritModal,
+  DemeritBar,
   SettingsModal,
   ToastContainer,
   type ToastItem
@@ -513,7 +512,7 @@ export function HostSystemApp() {
             setActiveTab(tab);
             SoundFX.ding();
           }}
-          onOpenDemerit={() => setDemeritOpen(true)}
+          onOpenDemerit={() => setDemeritOpen((v) => !v)}
         />
       </div>
 
@@ -543,9 +542,8 @@ export function HostSystemApp() {
         onResetAll={handleResetAll}
       />
 
-      <DemeritModal
+      <DemeritBar
         open={demeritOpen}
-        presets={DEMERIT_PRESETS}
         onClose={() => setDemeritOpen(false)}
         onSubmit={handleAddDemerit}
       />

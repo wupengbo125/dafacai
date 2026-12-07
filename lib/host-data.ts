@@ -22,14 +22,6 @@ export interface DemeritItem {
   at: string; // 记录时间 YYYY-MM-DD HH:mm
 }
 
-export const DEMERIT_PRESETS: { title: string; cost: number }[] = [
-  { title: '刷短视频超 1 小时', cost: 100 },
-  { title: '刷短视频超 2 小时', cost: 200 },
-  { title: '无意义刷手机 30 分钟', cost: 50 },
-  { title: '熬夜超过 23:30', cost: 150 },
-  { title: '暴饮暴食 / 垃圾食品', cost: 80 }
-];
-
 export interface RewardItem {
   id: number;
   title: string;
