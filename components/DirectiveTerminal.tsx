@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CONFIG, slotLabel, type HostState, type TaskItem } from '@/lib/host-data';
+import { ALL_SLOTS, CONFIG, slotsLabel, type HostState, type TaskItem } from '@/lib/host-data';
 
 interface DirectiveTerminalProps {
   state: HostState;
@@ -144,7 +144,7 @@ export function DirectiveTerminal({
                       {task.minutes > 0 ? `⏱ ${task.minutes} 分钟` : '⚡ 即时确认'}
                     </span>
                     <span className="px-2 py-1 rounded-md text-[11px] font-bold border border-white/15 bg-white/5 text-text-sub">
-                      {task.slot === 'any' ? '不限时段' : `${slotLabel(task.slot)}间指令`}
+                      {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
                     </span>
                   </span>
                   <span className="font-hud tabular-hud text-[11px] font-bold text-emerald-400">

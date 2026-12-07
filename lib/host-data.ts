@@ -1,7 +1,8 @@
 export type StyleTheme = 'gold' | 'cyber';
 
-export type TaskSlot = 'morning' | 'evening' | 'any';
-export type WindowKey = 'morning' | 'day' | 'evening';
+export type Slot = 'morning' | 'day' | 'evening';
+export type WindowKey = Slot;
+export const ALL_SLOTS: Slot[] = ['morning', 'day', 'evening'];
 
 export interface TaskItem {
   id: number;
@@ -9,7 +10,7 @@ export interface TaskItem {
   desc: string;
   minutes: number;
   coins: number;
-  slot: TaskSlot;
+  slots: Slot[];
   doneDate?: string;
   completedCount?: number;
 }
@@ -44,7 +45,7 @@ export interface HostState {
 export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
-  poolVer: 3,
+  poolVer: 4,
   rerollMax: 3,
   rerollCosts: [50, 100, 200]
 } as const;
@@ -62,7 +63,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '正念冥想 10 分钟',
     desc: '找安静位置坐直，闭眼将注意力锚定在呼吸出入上，走神时温和拉回，不评判。',
     minutes: 10,
-    slot: 'evening',
+    slots: ['evening'],
     coins: 100,
     completedCount: 0
   },
@@ -71,7 +72,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '站桩 20 分钟（含完整收功）',
     desc: '松肩沉肘，双膝微屈，呼吸自然绵长。20 分钟结束后必须搓手浴面收功。',
     minutes: 20,
-    slot: 'morning',
+    slots: ['morning'],
     coins: 100,
     completedCount: 0
   },
@@ -80,7 +81,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '完整练完八部金刚功一套',
     desc: '从第一部到第八部完整不省略，动作到位、呼吸同步，收功不可跳过。',
     minutes: 15,
-    slot: 'morning',
+    slots: ['morning'],
     coins: 75,
     completedCount: 0
   },
@@ -89,7 +90,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '按摩太溪穴 4 分钟',
     desc: '内踝尖与跟腱之间凹陷处，左右两侧各按揉 2 分钟，酸胀为度，引火归元。',
     minutes: 4,
-    slot: 'any',
+    slots: ['morning', 'day', 'evening'],
     coins: 20,
     completedCount: 0
   },
@@ -98,7 +99,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '30 分钟力量 + 有氧训练',
     desc: '力量 20 分钟 + 有氧 10 分钟，全程不刷手机，练完补充水分。',
     minutes: 30,
-    slot: 'any',
+    slots: ['morning', 'day', 'evening'],
     coins: 120,
     completedCount: 0
   },
@@ -107,7 +108,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '颈椎与腰椎针对性拉伸 12 分钟',
     desc: '针对久坐部位做深度拉伸，重点放松斜方肌、胸椎与髂腰肌。',
     minutes: 12,
-    slot: 'evening',
+    slots: ['evening'],
     coins: 50,
     completedCount: 0
   },
@@ -116,7 +117,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '23:30 前熄灯入睡',
     desc: '22:45 起停止一切信息输入，手机放远，23:30 前躺平闭眼。',
     minutes: 0,
-    slot: 'evening',
+    slots: ['evening'],
     coins: 150,
     completedCount: 0
   },
@@ -125,7 +126,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '深度专注推进核心事项 45 分钟',
     desc: '屏蔽社交与无关网页，只盯住当下最关键的一件事连续输出 45 分钟。',
     minutes: 45,
-    slot: 'any',
+    slots: ['morning', 'day', 'evening'],
     coins: 450,
     completedCount: 0
   }
@@ -138,6 +139,8 @@ export const DEFAULT_REWARDS: RewardItem[] = [
 ];
 
 export function createDefaultState(): HostState {
+  const tasks = DEFAULT_TASKS.map((t) => ({ ...t }));
+  const win = windowNow();
   return {
     name: '宿主',
     style: 'gold',
@@ -146,14 +149,14 @@ export function createDefaultState(): HostState {
     completed: 0,
     streak: 0,
     directiveSeq: 1,
-    currentTaskId: 1,
+    currentTaskId: pickNextTask(tasks, win, 0),
     pendingPenalty: null,
     poolVer: CONFIG.poolVer,
     rerollDate: todayStr(),
     rerollCount: 0,
-    lastWindow: windowNow(),
+    lastWindow: win,
     pending: { morning: null, day: null, evening: null },
-    tasks: DEFAULT_TASKS.map((t) => ({ ...t })),
+    tasks,
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     booted: false
   };
@@ -162,17 +165,23 @@ export function createDefaultState(): HostState {
 export function windowNow(d: Date = new Date()): WindowKey {
   const h = d.getHours();
   if (h >= 5 && h < 12) return 'morning';
-  if (h >= 12 && h < 18) return 'day';
+  if (h >= 12 && h < 21) return 'day';
   return 'evening';
 }
 
-export function slotLabel(slot: TaskSlot): string {
-  return slot === 'morning' ? '早' : slot === 'evening' ? '晚' : '不限';
+export function slotLabel(slot: Slot): string {
+  return slot === 'morning' ? '早' : slot === 'day' ? '下午' : '晚';
+}
+
+export function slotsLabel(slots: Slot[]): string {
+  return ALL_SLOTS.filter((s) => slots.includes(s))
+    .map(slotLabel)
+    .join('·');
 }
 
 export function taskInWindow(t: TaskItem, win: WindowKey): boolean {
-  if (win === 'day' || t.slot === 'any') return true;
-  return t.slot === win;
+  const slots = t.slots && t.slots.length ? t.slots : ALL_SLOTS;
+  return slots.includes(win);
 }
 
 // 抽下一条：本时段 + 今天没做过；没有可抽返回 0（待机）
@@ -206,19 +215,26 @@ export function loadHostState(): HostState {
       if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;
       }
-      // 预设升级：内置指令刷新赏金与时段，自定义指令补 slot=any，完成次数保留
+      // 预设升级：内置指令刷新赏金与时段，自定义指令补时段，完成次数保留
       if (Number(rawV2.poolVer ?? 1) < CONFIG.poolVer) {
+        const toSlots = (t: TaskItem): Slot[] => {
+          if (Array.isArray(t.slots) && t.slots.length) return t.slots;
+          const legacy = (t as unknown as { slot?: string }).slot;
+          if (legacy === 'morning') return ['morning'];
+          if (legacy === 'evening') return ['evening'];
+          return [...ALL_SLOTS];
+        };
         merged.tasks = merged.tasks.map((t) => {
           const def = DEFAULT_TASKS.find((d) => d.id === t.id);
-          if (def) return { ...t, coins: def.coins, slot: def.slot };
-          return { ...t, slot: t.slot || 'any' };
+          if (def) return { ...t, coins: def.coins, slots: def.slots };
+          return { ...t, slots: toSlots(t) };
         });
         merged.poolVer = CONFIG.poolVer;
         // 时段机制上线：旧当前指令归入对应时段待办，重新按当前时段派发
         merged.pending = { morning: null, day: null, evening: null };
         const cur = merged.tasks.find((t) => t.id === merged.currentTaskId);
         if (cur && cur.doneDate !== todayStr()) {
-          const win = cur.slot === 'any' ? windowNow() : cur.slot;
+          const win = cur.slots && cur.slots.length === 1 ? cur.slots[0] : windowNow();
           merged.pending[win] = cur.id;
         }
         merged.currentTaskId = 0;
@@ -247,7 +263,7 @@ export function loadHostState(): HostState {
               desc: t.desc || '按系统指令完成本项行动。',
               minutes: 15,
               coins: Math.max(10, Number(t.exp ?? 20)),
-              slot: 'any' as TaskSlot,
+              slots: [...ALL_SLOTS],
               completedCount: 0
             }))
         : [];

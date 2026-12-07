@@ -7,14 +7,16 @@ import {
   createDefaultState,
   loadHostState,
   saveHostState,
+  ALL_SLOTS,
   pickNextTask,
+  taskInWindow,
   todayStr,
   windowNow,
   type HostState,
   type RewardItem,
   type StyleTheme,
-  type TaskItem,
-  type TaskSlot
+  type Slot,
+  type TaskItem
 } from '@/lib/host-data';
 import { SoundFX } from '@/lib/sound';
 import { BackgroundLayers } from '@/components/BackgroundLayers';
@@ -87,46 +89,47 @@ export function HostSystemApp() {
     if (nextEnabled) SoundFX.ding();
   };
 
-  // 时段守护：跨时段自动换班（未完成指令按时段存放，回来还是它）；无当前指令时补抽
+  // 时段守护：跨时段自动换班（未完成指令按时段存放，回来还是它）；无当前指令时补抽；
+  // 当前指令不属于本时段（如新建/编辑时段后）也换班，未完成的那条存入它自己的时段
   const ensureCurrent = useCallback(() => {
     updateState((prev) => {
       const win = windowNow();
       const today = todayStr();
       const cur = prev.tasks.find((t) => t.id === prev.currentTaskId);
-      let next = prev;
-
-      if (prev.lastWindow !== win) {
-        const pending = { ...prev.pending };
-        if (cur && cur.doneDate !== today) pending[prev.lastWindow] = cur.id;
+      const belongs = (t: TaskItem | undefined | null) =>
+        !!t && taskInWindow(t, win) && t.doneDate !== today;
+      const restore = (pending: Record<string, number | null>) => {
         const savedId = pending[win];
         const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
-        let nextId: number;
-        if (saved && saved.doneDate !== today) {
-          nextId = saved.id;
-        } else {
-          nextId = pickNextTask(prev.tasks, win, 0);
-        }
-        next = {
-          ...prev,
-          pending,
-          lastWindow: win,
-          currentTaskId: nextId,
-          directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
-        };
-      } else if (!cur) {
-        const savedId = prev.pending[win];
-        const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
-        const nextId =
-          saved && saved.doneDate !== today ? saved.id : pickNextTask(prev.tasks, win, 0);
-        if (nextId) {
-          next = {
-            ...prev,
-            currentTaskId: nextId,
-            directiveSeq: prev.directiveSeq + 1
-          };
+        return belongs(saved) ? saved!.id : pickNextTask(prev.tasks, win, 0);
+      };
+
+      const windowChanged = prev.lastWindow !== win;
+      const curMismatch = !!cur && !taskInWindow(cur, win);
+
+      if (!windowChanged && !curMismatch && cur) return prev;
+
+      const pending = { ...prev.pending };
+      if (cur && cur.doneDate !== today) {
+        // 存到它自己所属的时段（多时段则存第一个非当前时段，全时段则存原时段）
+        const slots = cur.slots && cur.slots.length ? cur.slots : ALL_SLOTS;
+        const home = slots.find((s) => s !== win) || slots[0];
+        pending[home] = cur.id;
+        if (pending[prev.lastWindow] === cur.id && prev.lastWindow !== home) {
+          pending[prev.lastWindow] = null;
         }
       }
-      return next;
+      const nextId = restore(pending);
+      if (nextId === prev.currentTaskId && pending[win] === prev.pending[win] && !windowChanged) {
+        return prev;
+      }
+      return {
+        ...prev,
+        pending,
+        lastWindow: win,
+        currentTaskId: nextId,
+        directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
+      };
     });
   }, [updateState]);
 
@@ -219,7 +222,7 @@ export function HostSystemApp() {
     desc: string;
     minutes: number;
     coins: number;
-    slot: TaskSlot;
+    slots: Slot[];
   }) => {
     const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
     const newTask: TaskItem = {
@@ -228,7 +231,7 @@ export function HostSystemApp() {
       desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
       minutes: payload.minutes,
       coins: payload.coins,
-      slot: payload.slot,
+      slots: payload.slots,
       completedCount: 0
     };
     updateState((prev) => ({
@@ -237,11 +240,12 @@ export function HostSystemApp() {
     }));
     SoundFX.ding();
     pushToast('新指令已存入指令池', 'ok');
+    setTimeout(ensureCurrent, 0);
   };
 
   const handleEditTask = (
     id: number,
-    patch: { title: string; desc: string; minutes: number; coins: number; slot: TaskSlot }
+    patch: { title: string; desc: string; minutes: number; coins: number; slots: Slot[] }
   ) => {
     updateState((prev) => ({
       ...prev,
@@ -249,6 +253,8 @@ export function HostSystemApp() {
     }));
     SoundFX.ding();
     pushToast('指令已更新', 'ok');
+    // 改完时段后立刻校验：当前指令若不再属于本时段，马上换班，不等 30 秒轮询
+    setTimeout(ensureCurrent, 0);
   };
 
   const handleReroll = () => {
