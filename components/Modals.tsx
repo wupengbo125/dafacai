@@ -25,7 +25,7 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
             本系统只干一件事：干掉拖延。每次只下发{' '}
-            <b className="text-text-main">1 条指令</b>，做完赚取赏金兑换现实奖励，跳过则触发惩罚。
+            <b className="text-text-main">1 条指令</b>，做完赚赏金，没做到就自己记过扣掉。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">

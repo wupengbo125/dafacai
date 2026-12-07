@@ -46,7 +46,6 @@ export interface HostState {
   streak: number;
   directiveSeq: number;
   currentTaskId: number;
-  pendingPenalty: string | null;
   poolVer: number;
   rerollDate: string;
   rerollCount: number;
@@ -65,13 +64,6 @@ export const CONFIG = {
   rerollMax: 3,
   rerollCosts: [50, 100, 200]
 } as const;
-
-export const PENALTY_POOL: string[] = [
-  '原地 20 个标准深蹲，做完再回来',
-  '闭眼端坐深呼吸 3 分钟，稳住再继续',
-  '起身喝杯水，离屏站 2 分钟',
-  '15 个俯卧撑（做不动就靠墙），做完解锁'
-];
 
 export const DEFAULT_TASKS: TaskItem[] = [
   {
@@ -157,7 +149,6 @@ export function createDefaultState(): HostState {
     streak: 0,
     directiveSeq: 1,
     currentTaskId: pickNextTask(tasks, win, 0),
-    pendingPenalty: null,
     poolVer: CONFIG.poolVer,
     rerollDate: todayStr(),
     rerollCount: 0,

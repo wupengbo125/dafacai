@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
   DEMERIT_PRESETS,
-  PENALTY_POOL,
   nowStamp,
   createDefaultState,
   loadHostState,
@@ -226,32 +225,6 @@ export function HostSystemApp() {
     pushToast(`已记过，扣除 ¥${cost}`, 'warn');
   };
 
-  const handleSkipTask = () => {
-    const penalty = PENALTY_POOL[Math.floor(Math.random() * PENALTY_POOL.length)];
-    updateState((prev) => ({
-      ...prev,
-      streak: 0,
-      pendingPenalty: penalty
-    }));
-    pushToast('已跳过指令，触发惩罚', 'warn');
-  };
-
-  const handleClearPenalty = () => {
-    updateState((prev) => {
-      const win = windowNow();
-      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
-      return {
-        ...prev,
-        pendingPenalty: null,
-        pending: win ? { ...prev.pending, [win]: nextId || null } : prev.pending,
-        currentTaskId: nextId,
-        directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
-      };
-    });
-    SoundFX.ding();
-    pushToast('惩罚已解除，新指令已下发', 'ok');
-  };
-
   const handleTimerDone = useCallback(() => {
     SoundFX.levelUp();
     pushToast('倒计时结束，确认完成领取赏金', 'ok');
@@ -298,10 +271,6 @@ export function HostSystemApp() {
   };
 
   const handleReroll = () => {
-    if (state.pendingPenalty) {
-      pushToast('惩罚未解除，先做完惩罚动作', 'warn');
-      return;
-    }
     if (state.rerollCount >= CONFIG.rerollMax) {
       pushToast('今日重抽次数已用尽', 'warn');
       return;
@@ -491,7 +460,7 @@ export function HostSystemApp() {
           onToggleSound={handleToggleSound}
         />
 
-        {activeTab === 'directive' && !currentTask && !state.pendingPenalty && (
+        {activeTab === 'directive' && !currentTask && (
           <section className="hud-frame-wrap flex-1">
             <div className="hud-frame-body p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[300px]">
               <div className="font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow">
@@ -509,15 +478,12 @@ export function HostSystemApp() {
           </section>
         )}
 
-        {activeTab === 'directive' && (currentTask || state.pendingPenalty) && (
+        {activeTab === 'directive' && currentTask && (
           <DirectiveTerminal
             state={state}
             task={currentTask}
             onComplete={handleCompleteCurrentTask}
-            onSkip={handleSkipTask}
             onReroll={handleReroll}
-            onClearPenalty={handleClearPenalty}
-            onOpenDemerit={() => setDemeritOpen(true)}
             onTimerDone={handleTimerDone}
           />
         )}
@@ -542,11 +508,12 @@ export function HostSystemApp() {
 
         <BottomNav
           activeTab={activeTab}
-          hasPenalty={Boolean(state.pendingPenalty)}
+          hasPenalty={false}
           onSwitchTab={(tab) => {
             setActiveTab(tab);
             SoundFX.ding();
           }}
+          onOpenDemerit={() => setDemeritOpen(true)}
         />
       </div>
 

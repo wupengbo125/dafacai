@@ -7,10 +7,7 @@ interface DirectiveTerminalProps {
   state: HostState;
   task: TaskItem | null;
   onComplete: () => void;
-  onSkip: () => void;
   onReroll: () => void;
-  onClearPenalty: () => void;
-  onOpenDemerit: () => void;
   onTimerDone: () => void;
 }
 
@@ -24,10 +21,7 @@ export function DirectiveTerminal({
   state,
   task,
   onComplete,
-  onSkip,
   onReroll,
-  onClearPenalty,
-  onOpenDemerit,
   onTimerDone
 }: DirectiveTerminalProps) {
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
@@ -89,41 +83,7 @@ export function DirectiveTerminal({
       </div>
 
       {/* 中央指令台 */}
-      {state.pendingPenalty ? (
-        <div className="hud-frame-wrap flex-1 flex flex-col" style={{ background: 'linear-gradient(135deg, #fb7185, rgba(251,113,133,0.35))' }}>
-          <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative overflow-hidden">
-            <div>
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-rose-500/25">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  <span className="text-xs font-black tracking-[0.18em] text-rose-400">
-                    惩罚指令
-                  </span>
-                </div>
-                <span className="font-hud text-[11px] tracking-widest text-rose-300">
-                  PENALTY LOCKED
-                </span>
-              </div>
-
-              <h2 className="text-xl font-black leading-snug text-text-main mb-3">
-                {state.pendingPenalty}
-              </h2>
-
-              <p className="text-[13px] text-text-sub leading-relaxed">
-                【警告】检测到宿主跳过常规指令，系统已锁定主线抽签权限。请立即执行上述补救动作，完成后方可解锁下一条指令。
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClearPenalty}
-              className="w-full min-h-[46px] py-3.5 px-4 rounded-xl font-black text-sm tracking-wider bg-rose-500 text-white hover:bg-rose-400 active:scale-[0.98] transition-all shadow-[0_4px_18px_rgba(244,63,94,0.35)]"
-            >
-              已完成惩罚 · 解除系统锁定
-            </button>
-          </div>
-        </div>
-      ) : task ? (
+      {task ? (
         <div className="hud-frame-wrap hud-frame-strong flex-1 flex flex-col">
           <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative overflow-hidden">
             <div className="holo-scanner" aria-hidden="true" />
@@ -220,13 +180,6 @@ export function DirectiveTerminal({
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={onSkip}
-                  className="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-300/85 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-400/25 transition-colors"
-                >
-                  跳过 · 触发惩罚
-                </button>
-                <button
-                  type="button"
                   onClick={onReroll}
                   disabled={rerollLeft <= 0 || state.coins < rerollCost}
                   className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
@@ -242,13 +195,6 @@ export function DirectiveTerminal({
                       : `重抽 (剩${rerollLeft}次 ¥${rerollCost})`}
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={onOpenDemerit}
-                className="w-full px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-400/35 text-rose-300 hover:bg-rose-500/10 transition-colors"
-              >
-                记过 · 主动汇报
-              </button>
               <div className="text-[10px] text-text-muted text-center pt-0.5">
                 完成自动下发下一条 · 重抽每日 {CONFIG.rerollMax} 次，费用翻倍
               </div>
