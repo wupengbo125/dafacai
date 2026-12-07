@@ -35,9 +35,9 @@ interface ArchiveViewProps {
 }
 
 const SLOT_TEXT: Record<Slot, string> = {
-  morning: '早 05–12',
+  morning: '早 06–12',
   day: '下午 12–21',
-  evening: '晚 21–05'
+  evening: '晚 21–23'
 };
 
 function toInt(raw: string, min: number, max: number, fallback: number): number {

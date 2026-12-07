@@ -154,7 +154,7 @@ export function createDefaultState(): HostState {
     poolVer: CONFIG.poolVer,
     rerollDate: todayStr(),
     rerollCount: 0,
-    lastWindow: win,
+    lastWindow: win ?? 'evening',
     pending: { morning: null, day: null, evening: null },
     tasks,
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
@@ -162,11 +162,13 @@ export function createDefaultState(): HostState {
   };
 }
 
-export function windowNow(d: Date = new Date()): WindowKey {
+// 当前所处时段；23:00–06:00 不属于任何时段，返回 null（不下发指令）
+export function windowNow(d: Date = new Date()): Slot | null {
   const h = d.getHours();
-  if (h >= 5 && h < 12) return 'morning';
+  if (h >= 6 && h < 12) return 'morning';
   if (h >= 12 && h < 21) return 'day';
-  return 'evening';
+  if (h >= 21 && h < 23) return 'evening';
+  return null;
 }
 
 export function slotLabel(slot: Slot): string {
@@ -179,13 +181,15 @@ export function slotsLabel(slots: Slot[]): string {
     .join('·');
 }
 
-export function taskInWindow(t: TaskItem, win: WindowKey): boolean {
+export function taskInWindow(t: TaskItem, win: Slot | null): boolean {
+  if (!win) return false;
   const slots = t.slots && t.slots.length ? t.slots : ALL_SLOTS;
   return slots.includes(win);
 }
 
 // 抽下一条：本时段 + 今天没做过；没有可抽返回 0（待机）
-export function pickNextTask(tasks: TaskItem[], win: WindowKey, excludeId: number): number {
+export function pickNextTask(tasks: TaskItem[], win: Slot | null, excludeId: number): number {
+  if (!win) return 0;
   const today = todayStr();
   const pool = tasks.filter(
     (t) => t.id !== excludeId && taskInWindow(t, win) && t.doneDate !== today
@@ -235,13 +239,13 @@ export function loadHostState(): HostState {
         const cur = merged.tasks.find((t) => t.id === merged.currentTaskId);
         if (cur && cur.doneDate !== todayStr()) {
           const win = cur.slots && cur.slots.length === 1 ? cur.slots[0] : windowNow();
-          merged.pending[win] = cur.id;
+          if (win) merged.pending[win] = cur.id;
         }
         merged.currentTaskId = 0;
-        merged.lastWindow = windowNow();
+        merged.lastWindow = windowNow() ?? 'evening';
       }
       merged.pending = merged.pending || { morning: null, day: null, evening: null };
-      merged.lastWindow = merged.lastWindow || windowNow();
+      merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
       // 重抽次数每日重置
       if (merged.rerollDate !== todayStr()) {
         merged.rerollDate = todayStr();

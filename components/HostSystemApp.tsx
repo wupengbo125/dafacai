@@ -96,6 +96,15 @@ export function HostSystemApp() {
       const win = windowNow();
       const today = todayStr();
       const cur = prev.tasks.find((t) => t.id === prev.currentTaskId);
+
+      // 23:00–06:00 不属于任何时段：不下发指令，未完成的收进它自己的时段
+      if (!win) {
+        if (!cur) return prev;
+        const slots = cur.slots && cur.slots.length ? cur.slots : ALL_SLOTS;
+        const pending = { ...prev.pending, [slots[0]]: cur.id };
+        return { ...prev, pending, currentTaskId: 0 };
+      }
+
       const belongs = (t: TaskItem | undefined | null) =>
         !!t && taskInWindow(t, win) && t.doneDate !== today;
       const restore = (pending: Record<string, number | null>) => {
@@ -133,6 +142,21 @@ export function HostSystemApp() {
     });
   }, [updateState]);
 
+  // 当前是否处在某个时段内（23:00–06:00 不属于任何时段，只显示待机，不提时段）
+  const [offSlot, setOffSlot] = useState(false);
+  useEffect(() => {
+    const sync = () => setOffSlot(windowNow() === null);
+    sync();
+    const t = window.setInterval(sync, 30000);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
+
   useEffect(() => {
     if (!hydrated) return;
     ensureCurrent();
@@ -152,7 +176,7 @@ export function HostSystemApp() {
     updateState((prev) => {
       const win = windowNow();
       const pending = { ...prev.pending };
-      if (pending[win] === currentTask.id) pending[win] = null;
+      if (win && pending[win] === currentTask.id) pending[win] = null;
       return {
         ...prev,
         coins: prev.coins + currentTask.coins,
@@ -175,7 +199,7 @@ export function HostSystemApp() {
     updateState((prev) => {
       const win = windowNow();
       const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
-      const pending = { ...prev.pending, [win]: nextId || null };
+      const pending = win ? { ...prev.pending, [win]: nextId || null } : prev.pending;
       return {
         ...prev,
         pending,
@@ -203,7 +227,7 @@ export function HostSystemApp() {
       return {
         ...prev,
         pendingPenalty: null,
-        pending: { ...prev.pending, [win]: nextId || null },
+        pending: win ? { ...prev.pending, [win]: nextId || null } : prev.pending,
         currentTaskId: nextId,
         directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
       };
@@ -274,6 +298,7 @@ export function HostSystemApp() {
     const nextCount = state.rerollCount + 1;
     updateState((prev) => {
       const win = windowNow();
+      if (!win) return prev;
       const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
       if (!nextId) return prev;
       return {
@@ -456,11 +481,13 @@ export function HostSystemApp() {
               <div className="font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow">
                 SYSTEM STANDBY
               </div>
-              <h2 className="text-lg font-black text-glow">本时段指令已全部完成</h2>
+              <h2 className="text-lg font-black text-glow">
+                {offSlot ? '系统待机' : '本时段指令已全部完成'}
+              </h2>
               <p className="text-xs text-text-muted leading-relaxed">
-                系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；
-                <br />
-                明日同一时段，做完的指令重新进池。
+                {offSlot
+                  ? '未完成的指令会留到它所属的时段，到点自动恢复。'
+                  : '系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；明日同一时段，做完的指令重新进池。'}
               </p>
             </div>
           </section>
