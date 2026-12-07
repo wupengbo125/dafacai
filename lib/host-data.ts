@@ -45,7 +45,7 @@ export interface HostState {
 export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
-  poolVer: 4,
+  poolVer: 5,
   rerollMax: 3,
   rerollCosts: [50, 100, 200]
 } as const;
@@ -61,7 +61,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
   {
     id: 1,
     title: '正念冥想 10 分钟',
-    desc: '找安静位置坐直，闭眼将注意力锚定在呼吸出入上，走神时温和拉回，不评判。',
+    desc: '专注呼吸，走神温和拉回。',
     minutes: 10,
     slots: ['evening'],
     coins: 100,
@@ -70,7 +70,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
   {
     id: 2,
     title: '站桩 20 分钟（含完整收功）',
-    desc: '松肩沉肘，双膝微屈，呼吸自然绵长。20 分钟结束后必须搓手浴面收功。',
+    desc: '姿势松沉，结束搓手浴面收功。',
     minutes: 20,
     slots: ['morning'],
     coins: 100,
@@ -78,8 +78,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
   },
   {
     id: 3,
-    title: '完整练完八部金刚功一套',
-    desc: '从第一部到第八部完整不省略，动作到位、呼吸同步，收功不可跳过。',
+    title: '完整八部金刚功一套',
+    desc: '全套做完不可省略，做好收功。',
     minutes: 15,
     slots: ['morning'],
     coins: 75,
@@ -88,7 +88,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
   {
     id: 4,
     title: '按摩太溪穴 4 分钟',
-    desc: '内踝尖与跟腱之间凹陷处，左右两侧各按揉 2 分钟，酸胀为度，引火归元。',
+    desc: '左右各 2 分钟，以酸胀感为准。',
     minutes: 4,
     slots: ['morning', 'day', 'evening'],
     coins: 20,
@@ -97,36 +97,27 @@ export const DEFAULT_TASKS: TaskItem[] = [
   {
     id: 5,
     title: '30 分钟力量 + 有氧训练',
-    desc: '力量 20 分钟 + 有氧 10 分钟，全程不刷手机，练完补充水分。',
+    desc: '力量 20 分钟 + 有氧 10 分钟，训练不玩手机，补水。',
     minutes: 30,
-    slots: ['morning', 'day', 'evening'],
+    slots: ['morning', 'day'],
     coins: 120,
     completedCount: 0
   },
   {
     id: 6,
-    title: '颈椎与腰椎针对性拉伸 12 分钟',
-    desc: '针对久坐部位做深度拉伸，重点放松斜方肌、胸椎与髂腰肌。',
-    minutes: 12,
-    slots: ['evening'],
-    coins: 50,
-    completedCount: 0
-  },
-  {
-    id: 7,
-    title: '23:30 前熄灯入睡',
-    desc: '22:45 起停止一切信息输入，手机放远，23:30 前躺平闭眼。',
+    title: '22 点前熄灯入睡',
+    desc: '21:30 躺平，21:45 停止信息输入，手机远离。',
     minutes: 0,
     slots: ['evening'],
     coins: 150,
     completedCount: 0
   },
   {
-    id: 8,
-    title: '深度专注推进核心事项 45 分钟',
-    desc: '屏蔽社交与无关网页，只盯住当下最关键的一件事连续输出 45 分钟。',
+    id: 7,
+    title: '深度专注核心事项 45 分钟',
+    desc: '隔绝干扰，专注单一关键事务。',
     minutes: 45,
-    slots: ['morning', 'day', 'evening'],
+    slots: ['morning', 'day'],
     coins: 450,
     completedCount: 0
   }
@@ -165,9 +156,10 @@ export function createDefaultState(): HostState {
 // 当前所处时段；23:00–06:00 不属于任何时段，返回 null（不下发指令）
 export function windowNow(d: Date = new Date()): Slot | null {
   const h = d.getHours();
+  const m = d.getMinutes();
   if (h >= 6 && h < 12) return 'morning';
-  if (h >= 12 && h < 21) return 'day';
-  if (h >= 21 && h < 23) return 'evening';
+  if (h >= 12 && (h < 21 || (h === 21 && m < 30))) return 'day';
+  if ((h === 21 && m >= 30) || h === 22) return 'evening';
   return null;
 }
 
@@ -220,7 +212,16 @@ export function loadHostState(): HostState {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;
       }
       // 预设升级：内置指令刷新赏金与时段，自定义指令补时段，完成次数保留
-      if (Number(rawV2.poolVer ?? 1) < CONFIG.poolVer) {
+      const storedVer = Number(rawV2.poolVer ?? 1);
+      if (storedVer < 5) {
+        // 内置指令池换成新版 7 条：保留自建指令（id ≥ 100）与赏金、完成统计
+        const custom = merged.tasks.filter((t) => t.id >= 100);
+        merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d })), ...custom];
+        merged.pending = { morning: null, day: null, evening: null };
+        merged.currentTaskId = 0;
+        merged.lastWindow = windowNow() ?? 'evening';
+        merged.poolVer = CONFIG.poolVer;
+      } else if (storedVer < CONFIG.poolVer) {
         const toSlots = (t: TaskItem): Slot[] => {
           if (Array.isArray(t.slots) && t.slots.length) return t.slots;
           const legacy = (t as unknown as { slot?: string }).slot;
