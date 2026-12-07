@@ -28,7 +28,7 @@ import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
   CompleteModal,
-  ManualEntryBar,
+  ManualEntryModal,
   SettingsModal,
   ToastContainer,
   type ToastItem
@@ -471,13 +471,6 @@ export function HostSystemApp() {
           onOpenManualEntry={() => setDemeritOpen((v) => !v)}
         />
 
-        {demeritOpen && (
-          <ManualEntryBar
-            open={demeritOpen}
-            onClose={() => setDemeritOpen(false)}
-            onSubmit={handleManualEntry}
-          />
-        )}
 
         {activeTab === 'directive' && !currentTask && (
           <section className="hud-frame-wrap flex-1">
@@ -534,6 +527,12 @@ export function HostSystemApp() {
           }}
         />
       </div>
+
+      <ManualEntryModal
+        open={demeritOpen}
+        onClose={() => setDemeritOpen(false)}
+        onSubmit={handleManualEntry}
+      />
 
       <BootModal
         open={bootOpen}

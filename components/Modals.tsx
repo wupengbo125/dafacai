@@ -105,7 +105,7 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
   return Math.max(min, Math.min(max, n));
 }
 
-export function ManualEntryBar({
+export function ManualEntryModal({
   open,
   onClose,
   onSubmit
@@ -116,6 +116,14 @@ export function ManualEntryBar({
 }) {
   const [title, setTitle] = useState('');
   const [cost, setCost] = useState('');
+  const [focusKey, setFocusKey] = useState(0);
+  useEffect(() => {
+    if (open) {
+      setTitle('');
+      setCost('');
+      setFocusKey((k) => k + 1);
+    }
+  }, [open]);
   if (!open) return null;
   const value = parseInt(cost, 10);
   const canSubmit = value > 0;
@@ -126,61 +134,75 @@ export function ManualEntryBar({
     setCost('');
   };
   return (
-    <div className="rounded-xl bg-panel-bg border border-primary/40 p-2.5 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-black tracking-wider text-glow">记账</span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-6 h-6 -mr-1 rounded text-text-muted hover:text-text-main text-base leading-none"
-          aria-label="收起"
-        >
-          ×
-        </button>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="text"
-          maxLength={24}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="记了什么"
-          className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-lg px-2.5 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-        />
-        <input
-          type="text"
-          inputMode="numeric"
-          value={cost}
-          onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ''))}
-          placeholder="¥"
-          className="w-16 shrink-0 bg-black/60 border border-white/15 rounded-lg px-2 py-2.5 text-sm font-hud tabular-hud text-center text-text-main focus:outline-none focus:border-primary"
-        />
-      </div>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={!canSubmit}
-          onClick={() => submit(1)}
-          className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
-            canSubmit
-              ? 'bg-emerald-500 text-white hover:bg-emerald-400 active:scale-95'
-              : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
-          }`}
-        >
-          ＋ 加钱
-        </button>
-        <button
-          type="button"
-          disabled={!canSubmit}
-          onClick={() => submit(-1)}
-          className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
-            canSubmit
-              ? 'bg-rose-500 text-white hover:bg-rose-400 active:scale-95'
-              : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
-          }`}
-        >
-          − 扣钱
-        </button>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="hud-frame-wrap w-full max-w-[330px] animate-modal-pop"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="hud-frame-body p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-black tracking-wider text-glow">记一笔</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-7 h-7 rounded text-text-muted hover:text-text-main text-lg leading-none"
+              aria-label="关闭"
+            >
+              ×
+            </button>
+          </div>
+          <input
+            key={`t${focusKey}`}
+            type="text"
+            maxLength={24}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="记了什么"
+            autoFocus
+            className="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+          />
+          <div className="flex items-center gap-2 bg-black/60 border border-white/15 rounded-lg px-3 py-2.5 focus-within:border-primary">
+            <span className="text-primary font-black text-sm shrink-0">¥</span>
+            <input
+              key={`c${focusKey}`}
+              type="text"
+              inputMode="numeric"
+              value={cost}
+              onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="0"
+              className="flex-1 min-w-0 bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!canSubmit}
+              onClick={() => submit(-1)}
+              className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
+                canSubmit
+                  ? 'bg-rose-500 text-white hover:bg-rose-400 active:scale-95'
+                  : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
+              }`}
+            >
+              − 扣钱
+            </button>
+            <button
+              type="button"
+              disabled={!canSubmit}
+              onClick={() => submit(1)}
+              className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-colors ${
+                canSubmit
+                  ? 'bg-emerald-500 text-white hover:bg-emerald-400 active:scale-95'
+                  : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
+              }`}
+            >
+              ＋ 加钱
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
