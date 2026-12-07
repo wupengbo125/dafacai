@@ -9,8 +9,9 @@ import {
   type Slot,
   type TaskItem
 } from '@/lib/host-data';
+import { StatsView } from '@/components/StatsView';
 
-export type ArchiveSubtab = 'tasks' | 'rewards';
+export type ArchiveSubtab = 'tasks' | 'rewards' | 'stats';
 
 interface ArchiveViewProps {
   state: HostState;
@@ -158,7 +159,7 @@ export function ArchiveView({
   return (
     <section className="space-y-3">
       {/* 子视图切换 */}
-      <div className="grid grid-cols-2 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
+      <div className="grid grid-cols-3 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
         <button
           type="button"
           onClick={() => onChangeSubtab('tasks')}
@@ -181,9 +182,22 @@ export function ArchiveView({
         >
           现实奖励店 (<span className="font-hud tabular-hud">¥{state.coins}</span>)
         </button>
+        <button
+          type="button"
+          onClick={() => onChangeSubtab('stats')}
+          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
+            subtab === 'stats'
+              ? 'font-black bg-primary text-[#07090e]'
+              : 'font-bold text-text-sub hover:text-text-main'
+          }`}
+        >
+          周月报
+        </button>
       </div>
 
-      {subtab === 'tasks' ? (
+      {subtab === 'stats' ? (
+        <StatsView state={state} />
+      ) : subtab === 'tasks' ? (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">

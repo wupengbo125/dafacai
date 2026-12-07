@@ -8,6 +8,7 @@ import {
   loadHostState,
   saveHostState,
   ALL_SLOTS,
+  backfillLedger,
   pickNextTask,
   taskInWindow,
   todayStr,
@@ -54,8 +55,9 @@ export function HostSystemApp() {
   }, []);
 
   useEffect(() => {
-    const loaded = loadHostState();
+    const loaded = backfillLedger(loadHostState());
     setState(loaded);
+    saveHostState(loaded);
     SoundFX.enabled = loaded.sound !== false;
     document.body.setAttribute('data-style', loaded.style);
     if (!loaded.booted) {
@@ -185,6 +187,16 @@ export function HostSystemApp() {
         completed: prev.completed + 1,
         streak: prev.streak + 1,
         pending,
+        ledger: [
+          ...prev.ledger,
+          {
+            id: Date.now(),
+            type: 'earn' as const,
+            title: currentTask.title,
+            amount: currentTask.coins,
+            at: nowStamp()
+          }
+        ],
         tasks: prev.tasks.map((t) =>
           t.id === currentTask.id
             ? { ...t, completedCount: (t.completedCount || 0) + 1, doneDate: todayStr() }
@@ -217,7 +229,11 @@ export function HostSystemApp() {
     updateState((prev) => ({
       ...prev,
       coins: prev.coins - cost,
-      demerits: [{ id: Date.now(), title, cost, at: nowStamp() }, ...prev.demerits]
+      demerits: [{ id: Date.now(), title, cost, at: nowStamp() }, ...prev.demerits],
+      ledger: [
+        ...prev.ledger,
+        { id: Date.now(), type: 'penalty' as const, title, amount: cost, at: nowStamp() }
+      ]
     }));
     setDemeritOpen(false);
     SoundFX.ding();
@@ -349,7 +365,17 @@ export function HostSystemApp() {
       coins: prev.coins - item.cost,
       rewards: prev.rewards.map((r) =>
         r.id === id ? { ...r, redeemedCount: r.redeemedCount + 1 } : r
-      )
+      ),
+      ledger: [
+        ...prev.ledger,
+        {
+          id: Date.now(),
+          type: 'redeem' as const,
+          title: item.title,
+          amount: item.cost,
+          at: nowStamp()
+        }
+      ]
     }));
     SoundFX.levelUp();
     pushToast(`已兑换「${item.title}」`, 'ok');

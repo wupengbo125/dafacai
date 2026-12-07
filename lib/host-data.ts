@@ -15,6 +15,16 @@ export interface TaskItem {
   completedCount?: number;
 }
 
+export type LedgerType = 'earn' | 'penalty' | 'redeem';
+
+export interface LedgerEntry {
+  id: number;
+  type: LedgerType;
+  title: string;
+  amount: number; // earn 为正，penalty/redeem 为正数表示支出
+  at: string; // YYYY-MM-DD HH:mm
+}
+
 export interface DemeritItem {
   id: number;
   title: string;
@@ -46,6 +56,7 @@ export interface HostState {
   tasks: TaskItem[];
   rewards: RewardItem[];
   demerits: DemeritItem[];
+  ledger: LedgerEntry[];
   booted: boolean;
 }
 
@@ -149,6 +160,7 @@ export function createDefaultState(): HostState {
     tasks,
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     demerits: [],
+    ledger: [],
     booted: false
   };
 }
@@ -190,6 +202,53 @@ export function pickNextTask(tasks: TaskItem[], win: Slot | null, excludeId: num
   return pool[Math.floor(Math.random() * pool.length)].id;
 }
 
+// 记过历史首次补进账本（只补一次，用 at 去重）
+export function backfillLedger(state: HostState): HostState {
+  if (state.ledger.length || !state.demerits.length) return state;
+  return {
+    ...state,
+    ledger: state.demerits.map((d) => ({
+      id: d.id,
+      type: 'penalty' as LedgerType,
+      title: d.title,
+      amount: d.cost,
+      at: d.at
+    }))
+  };
+}
+
+export interface PeriodSummary {
+  earn: number;
+  earnCount: number;
+  penalty: number;
+  redeem: number;
+  entries: LedgerEntry[];
+}
+
+// from 为 'week'(本周一 00:00 起) 或 'month'(本月 1 日 00:00 起)
+export function summarize(ledger: LedgerEntry[], from: 'week' | 'month'): PeriodSummary {
+  const d = new Date();
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (from === 'week') {
+    const day = start.getDay() === 0 ? 6 : start.getDay() - 1; // 周一为起点
+    start.setDate(start.getDate() - day);
+  } else {
+    start.setDate(1);
+  }
+  const p = (n: number) => String(n).padStart(2, '0');
+  const startKey = `${start.getFullYear()}-${p(start.getMonth() + 1)}-${p(start.getDate())}`;
+  const entries = ledger
+    .filter((e) => e.at.slice(0, 10) >= startKey)
+    .sort((a, b) => (a.at < b.at ? 1 : -1));
+  return {
+    earn: entries.filter((e) => e.type === 'earn').reduce((s, e) => s + e.amount, 0),
+    earnCount: entries.filter((e) => e.type === 'earn').length,
+    penalty: entries.filter((e) => e.type === 'penalty').reduce((s, e) => s + e.amount, 0),
+    redeem: entries.filter((e) => e.type === 'redeem').reduce((s, e) => s + e.amount, 0),
+    entries
+  };
+}
+
 export function nowStamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
@@ -213,7 +272,8 @@ export function loadHostState(): HostState {
         coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
         rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards,
-        demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : []
+        demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : [],
+        ledger: Array.isArray(rawV2.ledger) ? rawV2.ledger : []
       };
       if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
         merged.currentTaskId = merged.tasks[0]?.id ?? 1;
