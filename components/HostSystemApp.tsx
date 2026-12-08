@@ -59,9 +59,7 @@ export function HostSystemApp() {
     saveHostState(loaded);
     SoundFX.enabled = loaded.sound !== false;
     document.body.setAttribute('data-style', loaded.style);
-    if (!loaded.booted) {
-      setBootOpen(true);
-    }
+    setBootOpen(true);
     setHydrated(true);
 
     const initAudio = () => SoundFX.init();
@@ -476,6 +474,7 @@ export function HostSystemApp() {
 
       <BootModal
         open={bootOpen}
+        coins={state.coins}
         onEnter={() => {
           setBootOpen(false);
           updateState((prev) => ({ ...prev, booted: true }));

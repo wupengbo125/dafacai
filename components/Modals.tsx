@@ -9,42 +9,45 @@ export interface ToastItem {
   type: 'ok' | 'warn' | 'info';
 }
 
-export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => void }) {
+export function BootModal({
+  open,
+  coins,
+  onEnter
+}: {
+  open: boolean;
+  coins: number;
+  onEnter: () => void;
+}) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-lg">
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[400px] animate-modal-pop">
         <div className="hud-frame-body p-6 text-center relative overflow-hidden">
-          <div className="holo-scanner" aria-hidden="true" />
+          
 
           <div className="inline-block font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow mb-3">
             HOST SYSTEM INITIALIZING
           </div>
 
-          <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主系统已绑定！】</h2>
+          <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主终端待接入】</h2>
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
-            本系统只干一件事：干掉拖延。每次只下发{' '}
-            <b className="text-text-main">1 条指令</b>，做完赚赏金，没做到就自己记过扣掉。
+            每次进来先按一下，接入才下发指令。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">指令来源</span>
-              <span className="font-bold text-glow">宿主亲自录入 · 无限循环</span>
+              <span className="text-text-muted">当前余额</span>
+              <span className="font-hud tabular-hud font-bold text-glow">¥{coins}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">核心机制</span>
-              <span className="font-bold text-emerald-300">计时执行 · 有赏有罚</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-text-muted">奖赏方式</span>
-              <span className="font-bold text-amber-300">赏金兑换现实奖励</span>
+              <span className="text-text-muted">系统状态</span>
+              <span className="font-bold text-emerald-300">待接入</span>
             </div>
           </div>
 
           <button type="button" onClick={onEnter} className="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
-            立即接入指令终端
+            确认接入
           </button>
         </div>
       </div>
