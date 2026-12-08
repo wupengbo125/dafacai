@@ -23,7 +23,7 @@ export function BootModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-lg">
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[400px] animate-modal-pop">
         <div className="hud-frame-body p-6 text-center relative overflow-hidden">
-          
+          <div className="holo-scanner" aria-hidden="true" />
 
           <div className="inline-block font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow mb-3">
             HOST SYSTEM INITIALIZING
