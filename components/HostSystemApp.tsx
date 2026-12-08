@@ -477,6 +477,7 @@ export function HostSystemApp() {
 
   return (
     <>
+      <div className="ios-blur-fix" aria-hidden="true" />
       <BackgroundLayers styleTheme={state.style} />
 
       <div className="app-shell">
