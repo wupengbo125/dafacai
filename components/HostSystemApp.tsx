@@ -477,19 +477,19 @@ export function HostSystemApp() {
 
   return (
     <>
-      <div className="ios-blur-fix" aria-hidden="true" />
       <BackgroundLayers styleTheme={state.style} />
 
+      <TopBar
+        styleTheme={state.style}
+        coins={state.coins}
+        onOpenManualEntry={() => setDemeritOpen((v) => !v)}
+        onOpenSettings={() => {
+          setSettingsOpen(true);
+          SoundFX.ding();
+        }}
+      />
+
       <div className="app-shell">
-        <TopBar
-          styleTheme={state.style}
-          coins={state.coins}
-          onOpenManualEntry={() => setDemeritOpen((v) => !v)}
-          onOpenSettings={() => {
-            setSettingsOpen(true);
-            SoundFX.ding();
-          }}
-        />
 
 
         {activeTab === 'directive' && !currentTask && (
