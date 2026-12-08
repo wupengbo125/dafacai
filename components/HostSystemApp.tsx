@@ -23,7 +23,6 @@ import { BackgroundLayers } from '@/components/BackgroundLayers';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
-import { MistakeView, type LastMistakeUndo } from '@/components/MistakeView';
 import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
@@ -43,7 +42,6 @@ export function HostSystemApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
-  const [lastMistakeUndo, setLastMistakeUndo] = useState<LastMistakeUndo | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
 
@@ -61,9 +59,7 @@ export function HostSystemApp() {
     saveHostState(loaded);
     SoundFX.enabled = loaded.sound !== false;
     document.body.setAttribute('data-style', loaded.style);
-    if (loaded.bootDate !== todayStr()) {
-      setBootOpen(true);
-    }
+    setBootOpen(true);
     setHydrated(true);
 
     const initAudio = () => SoundFX.init();
@@ -318,84 +314,6 @@ export function HostSystemApp() {
     pushToast('指令已移除', 'info');
   };
 
-  const handleAddMistake = (title: string, cost: number) => {
-    const newId = Math.max(1, state.mistakes.reduce((m, item) => Math.max(m, item.id), 0)) + 1;
-    updateState((prev) => ({
-      ...prev,
-      mistakes: [{ id: newId, title, cost, todayDate: todayStr(), todayCount: 0, totalCount: 0 }, ...prev.mistakes]
-    }));
-    SoundFX.ding();
-    pushToast('已添加犯错项', 'ok');
-  };
-
-  const handleEditMistake = (id: number, title: string, cost: number) => {
-    updateState((prev) => ({
-      ...prev,
-      mistakes: prev.mistakes.map((m) => (m.id === id ? { ...m, title, cost } : m))
-    }));
-    SoundFX.ding();
-    pushToast('已更新', 'ok');
-  };
-
-  const handleDeleteMistake = (id: number) => {
-    updateState((prev) => ({
-      ...prev,
-      mistakes: prev.mistakes.filter((m) => m.id !== id)
-    }));
-    if (lastMistakeUndo?.mistakeId === id) setLastMistakeUndo(null);
-    pushToast('已删除', 'info');
-  };
-
-  const handleTriggerMistake = (id: number) => {
-    const target = state.mistakes.find((m) => m.id === id);
-    if (!target) return;
-    const entryId = Date.now();
-    const today = todayStr();
-    const at = nowStamp();
-    updateState((prev) => ({
-      ...prev,
-      coins: prev.coins - target.cost,
-      ledger: [...prev.ledger, { id: entryId, title: target.title, amount: -target.cost, at }],
-      mistakes: prev.mistakes.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              todayDate: today,
-              todayCount: (m.todayDate === today ? m.todayCount || 0 : 0) + 1,
-              totalCount: (m.totalCount || 0) + 1
-            }
-          : m
-      )
-    }));
-    setLastMistakeUndo({ entryId, mistakeId: id, title: target.title, cost: target.cost });
-    SoundFX.ding();
-    pushToast(`已扣 ¥${target.cost}（${target.title}）`, 'warn');
-  };
-
-  const handleUndoMistake = () => {
-    if (!lastMistakeUndo) return;
-    const { entryId, mistakeId, cost } = lastMistakeUndo;
-    const today = todayStr();
-    updateState((prev) => ({
-      ...prev,
-      coins: prev.coins + cost,
-      ledger: prev.ledger.filter((e) => e.id !== entryId),
-      mistakes: prev.mistakes.map((m) =>
-        m.id === mistakeId
-          ? {
-              ...m,
-              todayCount:
-                m.todayDate === today ? Math.max(0, (m.todayCount || 0) - 1) : m.todayCount || 0,
-              totalCount: Math.max(0, (m.totalCount || 0) - 1)
-            }
-          : m
-      )
-    }));
-    setLastMistakeUndo(null);
-    SoundFX.ding();
-    pushToast(`已撤销，退回 ¥${cost}`, 'ok');
-  };
-
 
 
 
@@ -447,7 +365,6 @@ export function HostSystemApp() {
           ...imported,
           style: imported.style === 'cyber' ? 'cyber' : 'gold',
           tasks: imported.tasks,
-          mistakes: Array.isArray(imported.mistakes) ? imported.mistakes : [],
           rewards: Array.isArray(imported.rewards) ? imported.rewards : base.rewards
         };
         document.body.setAttribute('data-style', nextState.style);
@@ -491,10 +408,6 @@ export function HostSystemApp() {
           onSetStyle={handleSetStyle}
           onToggleSound={handleToggleSound}
           onOpenManualEntry={() => setDemeritOpen((v) => !v)}
-          onOpenSettings={() => {
-            setSettingsOpen(true);
-            SoundFX.ding();
-          }}
         />
 
 
@@ -505,10 +418,12 @@ export function HostSystemApp() {
                 SYSTEM STANDBY
               </div>
               <h2 className="text-lg font-black text-glow">
-                {offSlot ? '系统待机' : '本时段已完成'}
+                {offSlot ? '系统待机' : '本时段指令已全部完成'}
               </h2>
               <p className="text-xs text-text-muted leading-relaxed">
-                暂无指令，到点自动派发
+                {offSlot
+                  ? '未完成的指令会留到它所属的时段，到点自动恢复。'
+                  : '系统待机中。未完成的指令会留到它所属的时段，到点自动恢复；明日同一时段，做完的指令重新进池。'}
               </p>
             </div>
           </section>
@@ -526,18 +441,6 @@ export function HostSystemApp() {
           />
         )}
 
-        {activeTab === 'mistakes' && (
-          <MistakeView
-            mistakes={state.mistakes}
-            lastUndo={lastMistakeUndo}
-            onTrigger={handleTriggerMistake}
-            onUndo={handleUndoMistake}
-            onAdd={handleAddMistake}
-            onEdit={handleEditMistake}
-            onDelete={handleDeleteMistake}
-          />
-        )}
-
         {activeTab === 'archive' && (
           <ArchiveView
             state={state}
@@ -546,6 +449,10 @@ export function HostSystemApp() {
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
+            onOpenSettings={() => {
+              setSettingsOpen(true);
+              SoundFX.ding();
+            }}
           />
         )}
 
@@ -570,9 +477,9 @@ export function HostSystemApp() {
         coins={state.coins}
         onEnter={() => {
           setBootOpen(false);
-          updateState((prev) => ({ ...prev, booted: true, bootDate: todayStr() }));
+          updateState((prev) => ({ ...prev, booted: true }));
           SoundFX.ding();
-          pushToast('已接入', 'ok');
+          pushToast('宿主终端已就位，开始执行当前指令', 'ok');
         }}
       />
 

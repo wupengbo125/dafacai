@@ -71,7 +71,7 @@ export function StatsView({ state }: { state: HostState }) {
             {period === 'week' ? '本周' : '本月'}还没有记录
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 max-h-[46vh] overflow-y-auto pr-1">
             {s.entries.map((e) => (
               <div
                 key={e.id}

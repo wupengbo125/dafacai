@@ -9,7 +9,6 @@ interface TopBarProps {
   onSetStyle: (style: StyleTheme) => void;
   onOpenManualEntry: () => void;
   onToggleSound: () => void;
-  onOpenSettings: () => void;
 }
 
 export function TopBar({
@@ -19,7 +18,6 @@ export function TopBar({
   onSetStyle,
   onOpenManualEntry,
   onToggleSound,
-  onOpenSettings,
 }: TopBarProps) {
   return (
     <header className="flex items-center justify-between px-1 pt-0.5">
@@ -69,7 +67,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenManualEntry}
-          className="btn-hud-ghost w-8 h-8 flex items-center justify-center text-xs"
+          className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-xs"
           title="记一笔"
           aria-label="记一笔"
         >
@@ -79,21 +77,11 @@ export function TopBar({
         <button
           type="button"
           onClick={onToggleSound}
-          className="btn-hud-ghost w-8 h-8 flex items-center justify-center text-xs"
-          title="提示音"
-          aria-label="提示音"
+          className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-xs"
+          title="开启/关闭“叮！”提示音"
+          aria-label="开启或关闭提示音"
         >
           {soundEnabled ? '🔊' : '🔇'}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="btn-hud-ghost w-8 h-8 flex items-center justify-center text-xs"
-          title="设置"
-          aria-label="设置"
-        >
-          ⚙
         </button>
       </div>
     </header>

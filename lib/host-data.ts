@@ -29,15 +29,6 @@ export interface DemeritItem {
   at: string; // 记录时间 YYYY-MM-DD HH:mm
 }
 
-export interface MistakeItem {
-  id: number;
-  title: string;
-  cost: number;
-  todayDate?: string;
-  todayCount?: number;
-  totalCount?: number;
-}
-
 export interface RewardItem {
   id: number;
   title: string;
@@ -70,11 +61,9 @@ export interface HostState {
   tasks: TaskItem[];
   rewards: RewardItem[];
   demerits: DemeritItem[];
-  mistakes: MistakeItem[];
   ledger: LedgerEntry[];
   timer: TimerState | null;
   booted: boolean;
-  bootDate: string;
 }
 
 export const CONFIG = {
@@ -178,11 +167,9 @@ export function createDefaultState(): HostState {
     tasks,
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     demerits: [],
-    mistakes: [],
     ledger: [],
     timer: null,
-    booted: false,
-    bootDate: ''
+    booted: false
   };
 }
 
@@ -295,8 +282,6 @@ export function loadHostState(): HostState {
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
         rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards,
         demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : [],
-        mistakes: Array.isArray(rawV2.mistakes) ? rawV2.mistakes : [],
-        bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
         ledger: Array.isArray(rawV2.ledger)
           ? rawV2.ledger.map((e: { type?: string; amount: number }) => ({
               id: Number((e as { id?: number }).id ?? Date.now()),
