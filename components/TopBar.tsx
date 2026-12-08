@@ -39,11 +39,11 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenManualEntry}
-          className="btn-hud-ghost w-8 h-8 flex items-center justify-center text-xs"
+          className="btn-hud-ghost w-8 h-8 flex items-center justify-center font-hud font-bold text-sm"
           title="记一笔"
           aria-label="记一笔"
         >
-          ✎
+          ±
         </button>
 
         <button

@@ -24,7 +24,6 @@ import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
 import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
-import type { LastMistakeUndo } from '@/components/MistakeView';
 import {
   BootModal,
   CompleteModal,
@@ -43,7 +42,6 @@ export function HostSystemApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
-  const [lastMistakeUndo, setLastMistakeUndo] = useState<LastMistakeUndo | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
 
@@ -342,7 +340,6 @@ export function HostSystemApp() {
       ...prev,
       mistakes: prev.mistakes.filter((m) => m.id !== id)
     }));
-    if (lastMistakeUndo?.mistakeId === id) setLastMistakeUndo(null);
     pushToast('已删除', 'info');
   };
 
@@ -367,33 +364,33 @@ export function HostSystemApp() {
           : m
       )
     }));
-    setLastMistakeUndo({ entryId, mistakeId: id, title: target.title, cost: target.cost });
     SoundFX.ding();
     pushToast(`已扣 ¥${target.cost}（${target.title}）`, 'warn');
   };
 
-  const handleUndoMistake = () => {
-    if (!lastMistakeUndo) return;
-    const { entryId, mistakeId, cost } = lastMistakeUndo;
-    const today = todayStr();
+  const handleEditLedger = (id: number, title: string, amount: number) => {
+    const target = state.ledger.find((e) => e.id === id);
+    if (!target) return;
+    const diff = amount - target.amount;
     updateState((prev) => ({
       ...prev,
-      coins: prev.coins + cost,
-      ledger: prev.ledger.filter((e) => e.id !== entryId),
-      mistakes: prev.mistakes.map((m) =>
-        m.id === mistakeId
-          ? {
-              ...m,
-              todayCount:
-                m.todayDate === today ? Math.max(0, (m.todayCount || 0) - 1) : m.todayCount || 0,
-              totalCount: Math.max(0, (m.totalCount || 0) - 1)
-            }
-          : m
-      )
+      coins: prev.coins + diff,
+      ledger: prev.ledger.map((e) => (e.id === id ? { ...e, title, amount } : e))
     }));
-    setLastMistakeUndo(null);
     SoundFX.ding();
-    pushToast(`已撤销，退回 ¥${cost}`, 'ok');
+    pushToast('账目已更新', 'ok');
+  };
+
+  const handleDeleteLedger = (id: number) => {
+    const target = state.ledger.find((e) => e.id === id);
+    if (!target) return;
+    updateState((prev) => ({
+      ...prev,
+      coins: prev.coins - target.amount,
+      ledger: prev.ledger.filter((e) => e.id !== id)
+    }));
+    SoundFX.ding();
+    pushToast('已撤销该笔账目', 'info');
   };
 
 
@@ -526,16 +523,16 @@ export function HostSystemApp() {
           <ArchiveView
             state={state}
             subtab={archiveSubtab}
-            lastMistakeUndo={lastMistakeUndo}
             onChangeSubtab={setArchiveSubtab}
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
             onTriggerMistake={handleTriggerMistake}
-            onUndoMistake={handleUndoMistake}
             onAddMistake={handleAddMistake}
             onEditMistake={handleEditMistake}
             onDeleteMistake={handleDeleteMistake}
+            onEditLedger={handleEditLedger}
+            onDeleteLedger={handleDeleteLedger}
           />
         )}
 

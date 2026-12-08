@@ -10,14 +10,13 @@ import {
   type TaskItem
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
-import { MistakeView, type LastMistakeUndo } from '@/components/MistakeView';
+import { MistakeView } from '@/components/MistakeView';
 
 export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
 
 interface ArchiveViewProps {
   state: HostState;
   subtab: ArchiveSubtab;
-  lastMistakeUndo: LastMistakeUndo | null;
   onChangeSubtab: (subtab: ArchiveSubtab) => void;
   onAddTask: (payload: {
     title: string;
@@ -32,10 +31,11 @@ interface ArchiveViewProps {
   ) => void;
   onDeleteTask: (id: number) => void;
   onTriggerMistake: (id: number) => void;
-  onUndoMistake: () => void;
   onAddMistake: (title: string, cost: number) => void;
   onEditMistake: (id: number, title: string, cost: number) => void;
   onDeleteMistake: (id: number) => void;
+  onEditLedger: (id: number, title: string, amount: number) => void;
+  onDeleteLedger: (id: number) => void;
 }
 
 const SLOT_TEXT: Record<Slot, string> = {
@@ -85,18 +85,18 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
 export function ArchiveView({
   state,
   subtab,
-  lastMistakeUndo,
   onChangeSubtab,
   onAddTask,
   onEditTask,
   onDeleteTask,
   onTriggerMistake,
-  onUndoMistake,
   onAddMistake,
   onEditMistake,
-  onDeleteMistake
+  onDeleteMistake,
+  onEditLedger,
+  onDeleteLedger
 }: ArchiveViewProps) {
-  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [managingTasks, setManagingTasks] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDesc, setTaskDesc] = useState('');
   const [taskMinutes, setTaskMinutes] = useState('15');
@@ -136,7 +136,6 @@ export function ArchiveView({
     });
     setTaskTitle('');
     setTaskDesc('');
-    setShowTaskForm(false);
   };
 
   const handleEditSubmit = (e: FormEvent) => {
@@ -193,13 +192,15 @@ export function ArchiveView({
       </div>
 
       {subtab === 'stats' ? (
-        <StatsView state={state} />
+        <StatsView
+          state={state}
+          onEditLedger={onEditLedger}
+          onDeleteLedger={onDeleteLedger}
+        />
       ) : subtab === 'mistakes' ? (
         <MistakeView
           mistakes={state.mistakes}
-          lastUndo={lastMistakeUndo}
           onTrigger={onTriggerMistake}
-          onUndo={onUndoMistake}
           onAdd={onAddMistake}
           onEdit={onEditMistake}
           onDelete={onDeleteMistake}
@@ -211,75 +212,17 @@ export function ArchiveView({
               <h2 className="text-sm font-black text-glow">指令池</h2>
               <button
                 type="button"
-                onClick={() => setShowTaskForm((p) => !p)}
-                className="btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0"
+                onClick={() => {
+                  setManagingTasks((p) => !p);
+                  setEditingId(null);
+                }}
+                className={`btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0 ${
+                  managingTasks ? 'border-primary text-glow' : ''
+                }`}
               >
-                {showTaskForm ? '收起' : '＋ 新增'}
+                {managingTasks ? '完成' : '管理'}
               </button>
             </div>
-
-            {showTaskForm && (
-              <form
-                onSubmit={handleTaskSubmit}
-                className="p-3 rounded-xl bg-black/50 border border-primary/40 space-y-2.5"
-              >
-                <input
-                  type="text"
-                  required
-                  maxLength={36}
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  placeholder="指令名称（如：站桩 20 分钟 / 正念冥想）"
-                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
-                />
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={taskDesc}
-                  onChange={(e) => setTaskDesc(e.target.value)}
-                  placeholder="具体要求或注意事项（选填）"
-                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block">
-                    <span className="text-[11px] text-text-muted block mb-1">计时分钟（0=不计时）</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={180}
-                      value={taskMinutes}
-                      onChange={(e) => setTaskMinutes(e.target.value)}
-                      placeholder="0"
-                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[11px] text-text-muted block mb-1">赏金（元）</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={5000}
-                      value={taskCoins}
-                      onChange={(e) => setTaskCoins(e.target.value)}
-                      placeholder="1"
-                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                    />
-                  </label>
-                </div>
-                <SlotPicker value={taskSlots} onChange={setTaskSlots} />
-                <button
-                  type="submit"
-                  disabled={taskSlots.length === 0}
-                  className={`btn-hud-primary w-full py-2 text-xs ${
-                    taskSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
-                  }`}
-                >
-                  存入指令池
-                </button>
-              </form>
-            )}
 
             <div className="space-y-2">
               {state.tasks.map((task) => {
@@ -317,27 +260,29 @@ export function ArchiveView({
                         </div>
                       </div>
 
-                      <div className="shrink-0 flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            editingId === task.id ? setEditingId(null) : startEdit(task)
-                          }
-                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px]"
-                        >
-                          {editingId === task.id ? '收起' : '编辑'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteTask(task.id)}
-                          className="min-h-[30px] px-2.5 py-1 text-[11px] rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 transition-colors"
-                        >
-                          删除
-                        </button>
-                      </div>
+                      {managingTasks && (
+                        <div className="shrink-0 flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              editingId === task.id ? setEditingId(null) : startEdit(task)
+                            }
+                            className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px]"
+                          >
+                            {editingId === task.id ? '收起' : '编辑'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteTask(task.id)}
+                            className="min-h-[30px] px-2.5 py-1 text-[11px] rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                          >
+                            删除
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {editingId === task.id && (
+                    {managingTasks && editingId === task.id && (
                       <form
                         onSubmit={handleEditSubmit}
                         className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2"
@@ -402,6 +347,69 @@ export function ArchiveView({
                 );
               })}
             </div>
+
+            {managingTasks && (
+              <form
+                onSubmit={handleTaskSubmit}
+                className="p-3 rounded-xl bg-black/50 border border-primary/40 space-y-2.5"
+              >
+                <input
+                  type="text"
+                  required
+                  maxLength={36}
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder="新增指令名称"
+                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                />
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={taskDesc}
+                  onChange={(e) => setTaskDesc(e.target.value)}
+                  placeholder="具体要求（选填）"
+                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[11px] text-text-muted block mb-1">计时分钟（0=不计时）</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={180}
+                      value={taskMinutes}
+                      onChange={(e) => setTaskMinutes(e.target.value)}
+                      placeholder="0"
+                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] text-text-muted block mb-1">赏金（元）</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={5000}
+                      value={taskCoins}
+                      onChange={(e) => setTaskCoins(e.target.value)}
+                      placeholder="1"
+                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                    />
+                  </label>
+                </div>
+                <SlotPicker value={taskSlots} onChange={setTaskSlots} />
+                <button
+                  type="submit"
+                  disabled={taskSlots.length === 0}
+                  className={`btn-hud-primary w-full py-2 text-xs ${
+                    taskSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
+                  }`}
+                >
+                  ＋ 添加指令
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}
