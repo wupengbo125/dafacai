@@ -485,10 +485,7 @@ export function HostSystemApp() {
       <div className="app-shell">
         <TopBar
           styleTheme={state.style}
-          soundEnabled={state.sound}
           coins={state.coins}
-          onSetStyle={handleSetStyle}
-          onToggleSound={handleToggleSound}
           onOpenManualEntry={() => setDemeritOpen((v) => !v)}
           onOpenSettings={() => {
             setSettingsOpen(true);
@@ -577,8 +574,12 @@ export function HostSystemApp() {
       <SettingsModal
         open={settingsOpen}
         hostName={state.name}
+        styleTheme={state.style}
+        soundEnabled={state.sound}
         onClose={() => setSettingsOpen(false)}
         onSaveName={handleSaveName}
+        onSetStyle={handleSetStyle}
+        onToggleSound={handleToggleSound}
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}

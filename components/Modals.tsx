@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { TaskItem } from '@/lib/host-data';
+import type { StyleTheme, TaskItem } from '@/lib/host-data';
 
 export interface ToastItem {
   id: number;
@@ -211,16 +211,24 @@ export function ManualEntryModal({
 export function SettingsModal({
   open,
   hostName,
+  styleTheme,
+  soundEnabled,
   onClose,
   onSaveName,
+  onSetStyle,
+  onToggleSound,
   onExportData,
   onImportFile,
   onResetAll
 }: {
   open: boolean;
   hostName: string;
+  styleTheme: StyleTheme;
+  soundEnabled: boolean;
   onClose: () => void;
   onSaveName: (name: string) => void;
+  onSetStyle: (style: StyleTheme) => void;
+  onToggleSound: () => void;
   onExportData: () => void;
   onImportFile: (file: File) => void;
   onResetAll: () => void;
@@ -271,6 +279,51 @@ export function SettingsModal({
           >
             保存
           </button>
+
+          <div className="mt-4 pt-3 border-t border-white/10 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-text-sub">视觉风格</span>
+              <div className="flex items-center bg-black/50 border border-white/15 rounded-lg p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => onSetStyle('gold')}
+                  className={`px-3 py-1 rounded-md transition-all ${
+                    styleTheme === 'gold'
+                      ? 'font-black bg-primary text-[#07090e]'
+                      : 'font-medium text-text-sub hover:text-text-main'
+                  }`}
+                >
+                  黑金
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetStyle('cyber')}
+                  className={`px-3 py-1 rounded-md transition-all ${
+                    styleTheme === 'cyber'
+                      ? 'font-black bg-primary text-[#07090e]'
+                      : 'font-medium text-text-sub hover:text-text-main'
+                  }`}
+                >
+                  赛博
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-text-sub">提示音</span>
+              <button
+                type="button"
+                onClick={onToggleSound}
+                className={`px-3 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                  soundEnabled
+                    ? 'border-primary bg-primary/15 text-glow'
+                    : 'border-white/15 bg-black/50 text-text-muted'
+                }`}
+              >
+                {soundEnabled ? '🔊 已开启' : '🔇 已静音'}
+              </button>
+            </div>
+          </div>
 
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
             <button type="button" onClick={onExportData} className="btn-hud-ghost py-2 text-xs font-bold">
