@@ -1,0 +1,210 @@
+import type { HostState } from '@/lib/host-data';
+
+export const TOKEN_STORAGE_KEY = 'host_system_auth_token_v1';
+export const TOKEN_COOKIE_NAME = 'host_sys_token';
+export const TOKEN_RE = /^[A-Za-z0-9]{20,60}$/;
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline';
+
+export function isValidToken(token: string): boolean {
+  return TOKEN_RE.test(token.trim());
+}
+
+export function generateRandomToken(length = 28): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
+
+export function maskToken(token: string): string {
+  const clean = token.trim();
+  if (clean.length <= 8) return clean;
+  return `${clean.slice(0, 4)}••••${clean.slice(-4)}`;
+}
+
+function readCookie(name: string): string | null {
+  try {
+    const prefix = `${name}=`;
+    const parts = document.cookie.split(';');
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith(prefix)) {
+        return decodeURIComponent(trimmed.slice(prefix.length));
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(token: string): void {
+  try {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${TOKEN_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=315360000; SameSite=Lax${secure}`;
+  } catch {
+    // Ignore cookie write errors
+  }
+}
+
+export function loadSavedToken(): string | null {
+  let token: string | null = null;
+  try {
+    const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (raw && isValidToken(raw)) token = raw.trim();
+  } catch {
+    // Ignore storage access errors
+  }
+
+  if (!token) {
+    const cookieVal = readCookie(TOKEN_COOKIE_NAME);
+    if (cookieVal && isValidToken(cookieVal)) {
+      token = cookieVal.trim();
+      try {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+  } else {
+    writeCookie(token);
+  }
+
+  return token;
+}
+
+export function saveToken(token: string): void {
+  const clean = token.trim();
+  try {
+    localStorage.setItem(TOKEN_STORAGE_KEY, clean);
+  } catch {
+    // Ignore storage write errors
+  }
+  writeCookie(clean);
+}
+
+export function clearToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage remove errors
+  }
+  try {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${TOKEN_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  } catch {
+    // Ignore cookie clear errors
+  }
+}
+
+type StateApiResult =
+  | { ok: true; state: unknown; updatedAt: number }
+  | { ok: false; status: number; error: string };
+
+type PushApiResult =
+  | { ok: true; updatedAt: number }
+  | { ok: false; status: number; error: string };
+
+async function requestJson(
+  url: string,
+  init: RequestInit
+): Promise<{ status: number; data: Record<string, unknown> }> {
+  const res = await fetch(url, init);
+  let data: Record<string, unknown> = {};
+  try {
+    const parsed = await res.json();
+    if (parsed && typeof parsed === 'object') data = parsed as Record<string, unknown>;
+  } catch {
+    // Ignore non-JSON bodies
+  }
+  return { status: res.status, data };
+}
+
+export async function apiRegister(token: string, state: HostState): Promise<StateApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, state })
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return {
+        ok: true,
+        state: data.state ?? null,
+        updatedAt: Number(data.updatedAt || Date.now())
+      };
+    }
+    return { ok: false, status, error: String(data.error || '注册失败，请稍后重试') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export async function apiLogin(token: string): Promise<StateApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return {
+        ok: true,
+        state: data.state ?? null,
+        updatedAt: Number(data.updatedAt || Date.now())
+      };
+    }
+    return { ok: false, status, error: String(data.error || '登录失败，请稍后重试') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export async function apiFetchState(token: string): Promise<StateApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/state', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return {
+        ok: true,
+        state: data.state ?? null,
+        updatedAt: Number(data.updatedAt || Date.now())
+      };
+    }
+    return { ok: false, status, error: String(data.error || '拉取云端进度失败') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export async function apiPushState(
+  token: string,
+  state: HostState,
+  opts?: { keepalive?: boolean }
+): Promise<PushApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/state', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ state }),
+      keepalive: opts?.keepalive
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return { ok: true, updatedAt: Number(data.updatedAt || Date.now()) };
+    }
+    return { ok: false, status, error: String(data.error || '云端同步失败') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}

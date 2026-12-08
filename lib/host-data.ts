@@ -63,6 +63,7 @@ export interface HostState {
   tasks: TaskItem[];
   demerits: DemeritItem[];
   mistakes: MistakeItem[];
+  mistakesTouched?: boolean;
   ledger: LedgerEntry[];
   timer: TimerState | null;
   booted: boolean;
@@ -142,6 +143,11 @@ export const DEFAULT_TASKS: TaskItem[] = [
   }
 ];
 
+export const DEFAULT_MISTAKES: MistakeItem[] = [
+  { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
+  { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
+];
+
 export function createDefaultState(): HostState {
   const tasks = DEFAULT_TASKS.map((t) => ({ ...t }));
   const win = windowNow();
@@ -162,7 +168,8 @@ export function createDefaultState(): HostState {
     pending: { morning: null, day: null, evening: null },
     tasks,
     demerits: [],
-    mistakes: [],
+    mistakes: DEFAULT_MISTAKES.map((m) => ({ ...m })),
+    mistakesTouched: false,
     ledger: [],
     timer: null,
     booted: false,
@@ -266,95 +273,124 @@ export function todayStr(): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
+export function normalizeHostState(raw: unknown): HostState {
+  const base = createDefaultState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+
+  const rawV2 = raw as Record<string, unknown>;
+  const rawMistakes = Array.isArray(rawV2.mistakes) ? (rawV2.mistakes as MistakeItem[]) : null;
+  const mistakesTouched = Boolean(rawV2.mistakesTouched);
+  const mistakes =
+    rawMistakes && (rawMistakes.length > 0 || mistakesTouched)
+      ? rawMistakes
+      : DEFAULT_MISTAKES.map((m) => ({ ...m }));
+
+  const merged: HostState = {
+    ...base,
+    ...(rawV2 as Partial<HostState>),
+    style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
+    coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
+    tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? (rawV2.tasks as TaskItem[]) : base.tasks,
+    demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],
+    mistakes,
+    mistakesTouched,
+    bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
+    ledger: Array.isArray(rawV2.ledger)
+      ? rawV2.ledger.map((e: { type?: string; amount: number; id?: number; title?: string; at?: string }) => ({
+          id: Number(e.id ?? Date.now()),
+          title: String(e.title ?? ''),
+          amount:
+            e.type === 'earn'
+              ? Math.abs(e.amount)
+              : e.type
+                ? -Math.abs(e.amount)
+                : Number(e.amount),
+          at: String(e.at ?? '')
+        }))
+      : []
+  };
+
+  if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
+    merged.currentTaskId = merged.tasks[0]?.id ?? 1;
+  }
+
+  // 预设升级：内置指令刷新赏金与时段，自定义指令补时段，完成次数保留
+  const storedVer = Number(rawV2.poolVer ?? 1);
+  if (storedVer < 5) {
+    // 内置指令池换成新版 7 条：保留自建指令（id ≥ 100）与赏金、完成统计
+    const custom = merged.tasks.filter((t) => t.id >= 100);
+    merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d })), ...custom];
+    merged.pending = { morning: null, day: null, evening: null };
+    merged.currentTaskId = 0;
+    merged.lastWindow = windowNow() ?? 'evening';
+    merged.poolVer = CONFIG.poolVer;
+  } else if (storedVer < CONFIG.poolVer) {
+    const toSlots = (t: TaskItem): Slot[] => {
+      if (Array.isArray(t.slots) && t.slots.length) return t.slots;
+      const legacy = (t as unknown as { slot?: string }).slot;
+      if (legacy === 'morning') return ['morning'];
+      if (legacy === 'evening') return ['evening'];
+      return [...ALL_SLOTS];
+    };
+    merged.tasks = merged.tasks.map((t) => {
+      const def = DEFAULT_TASKS.find((d) => d.id === t.id);
+      if (def) return { ...t, coins: def.coins, slots: def.slots };
+      return { ...t, slots: toSlots(t) };
+    });
+    merged.poolVer = CONFIG.poolVer;
+    // 时段机制上线：旧当前指令归入对应时段待办，重新按当前时段派发
+    merged.pending = { morning: null, day: null, evening: null };
+    const cur = merged.tasks.find((t) => t.id === merged.currentTaskId);
+    if (cur && cur.doneDate !== todayStr()) {
+      const win = cur.slots && cur.slots.length === 1 ? cur.slots[0] : windowNow();
+      if (win) merged.pending[win] = cur.id;
+    }
+    merged.currentTaskId = 0;
+    merged.lastWindow = windowNow() ?? 'evening';
+  }
+
+  const rawTimer = rawV2.timer as Partial<TimerState> | null | undefined;
+  merged.timer =
+    rawTimer &&
+    Number.isFinite(Number(rawTimer.taskId)) &&
+    Number.isFinite(Number(rawTimer.totalSec)) &&
+    Number.isFinite(Number(rawTimer.remaining))
+      ? {
+          taskId: Number(rawTimer.taskId),
+          totalSec: Number(rawTimer.totalSec),
+          remaining: Math.max(0, Number(rawTimer.remaining)),
+          endsAt: Number.isFinite(Number(rawTimer.endsAt)) ? Number(rawTimer.endsAt) : null
+        }
+      : null;
+  merged.rerollLockedId = Number.isFinite(Number(rawV2.rerollLockedId))
+    ? Number(rawV2.rerollLockedId)
+    : null;
+  merged.pending = merged.pending || { morning: null, day: null, evening: null };
+  merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
+  // 重抽次数每日重置
+  if (merged.rerollDate !== todayStr()) {
+    merged.rerollDate = todayStr();
+    merged.rerollCount = 0;
+    merged.rerollLockedId = null;
+  }
+
+  return backfillLedger(merged);
+}
+
+export function hasLocalHostState(): boolean {
+  try {
+    return Boolean(localStorage.getItem(CONFIG.storageKey));
+  } catch {
+    return false;
+  }
+}
+
 export function loadHostState(): HostState {
   const base = createDefaultState();
   try {
     const rawV2 = JSON.parse(localStorage.getItem(CONFIG.storageKey) || 'null');
     if (rawV2 && typeof rawV2 === 'object') {
-      const merged: HostState = {
-        ...base,
-        ...rawV2,
-        style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
-        coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
-        tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
-        demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : [],
-        mistakes: Array.isArray(rawV2.mistakes) ? rawV2.mistakes : [],
-        bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
-        ledger: Array.isArray(rawV2.ledger)
-          ? rawV2.ledger.map((e: { type?: string; amount: number }) => ({
-              id: Number((e as { id?: number }).id ?? Date.now()),
-              title: String((e as { title?: string }).title ?? ''),
-              amount:
-                e.type === 'earn'
-                  ? Math.abs(e.amount)
-                  : e.type
-                    ? -Math.abs(e.amount)
-                    : Number(e.amount),
-              at: String((e as { at?: string }).at ?? '')
-            }))
-          : []
-      };
-      if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
-        merged.currentTaskId = merged.tasks[0]?.id ?? 1;
-      }
-      // 预设升级：内置指令刷新赏金与时段，自定义指令补时段，完成次数保留
-      const storedVer = Number(rawV2.poolVer ?? 1);
-      if (storedVer < 5) {
-        // 内置指令池换成新版 7 条：保留自建指令（id ≥ 100）与赏金、完成统计
-        const custom = merged.tasks.filter((t) => t.id >= 100);
-        merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d })), ...custom];
-        merged.pending = { morning: null, day: null, evening: null };
-        merged.currentTaskId = 0;
-        merged.lastWindow = windowNow() ?? 'evening';
-        merged.poolVer = CONFIG.poolVer;
-      } else if (storedVer < CONFIG.poolVer) {
-        const toSlots = (t: TaskItem): Slot[] => {
-          if (Array.isArray(t.slots) && t.slots.length) return t.slots;
-          const legacy = (t as unknown as { slot?: string }).slot;
-          if (legacy === 'morning') return ['morning'];
-          if (legacy === 'evening') return ['evening'];
-          return [...ALL_SLOTS];
-        };
-        merged.tasks = merged.tasks.map((t) => {
-          const def = DEFAULT_TASKS.find((d) => d.id === t.id);
-          if (def) return { ...t, coins: def.coins, slots: def.slots };
-          return { ...t, slots: toSlots(t) };
-        });
-        merged.poolVer = CONFIG.poolVer;
-        // 时段机制上线：旧当前指令归入对应时段待办，重新按当前时段派发
-        merged.pending = { morning: null, day: null, evening: null };
-        const cur = merged.tasks.find((t) => t.id === merged.currentTaskId);
-        if (cur && cur.doneDate !== todayStr()) {
-          const win = cur.slots && cur.slots.length === 1 ? cur.slots[0] : windowNow();
-          if (win) merged.pending[win] = cur.id;
-        }
-        merged.currentTaskId = 0;
-        merged.lastWindow = windowNow() ?? 'evening';
-      }
-      const rawTimer = (rawV2 as { timer?: Partial<TimerState> | null }).timer;
-      merged.timer =
-        rawTimer &&
-        Number.isFinite(Number(rawTimer.taskId)) &&
-        Number.isFinite(Number(rawTimer.totalSec)) &&
-        Number.isFinite(Number(rawTimer.remaining))
-          ? {
-              taskId: Number(rawTimer.taskId),
-              totalSec: Number(rawTimer.totalSec),
-              remaining: Math.max(0, Number(rawTimer.remaining)),
-              endsAt: Number.isFinite(Number(rawTimer.endsAt)) ? Number(rawTimer.endsAt) : null
-            }
-          : null;
-      merged.rerollLockedId = Number.isFinite(Number((rawV2 as { rerollLockedId?: number }).rerollLockedId))
-        ? Number((rawV2 as { rerollLockedId: number }).rerollLockedId)
-        : null;
-      merged.pending = merged.pending || { morning: null, day: null, evening: null };
-      merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
-      // 重抽次数每日重置
-      if (merged.rerollDate !== todayStr()) {
-        merged.rerollDate = todayStr();
-        merged.rerollCount = 0;
-        merged.rerollLockedId = null;
-      }
+      const merged = normalizeHostState(rawV2);
       saveHostState(merged);
       return merged;
     }

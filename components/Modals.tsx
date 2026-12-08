@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { StyleTheme, TaskItem } from '@/lib/host-data';
+import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 
 export interface ToastItem {
   id: number;
@@ -213,10 +214,14 @@ export function SettingsModal({
   hostName,
   styleTheme,
   soundEnabled,
+  authToken,
+  syncStatus,
   onClose,
   onSaveName,
   onSetStyle,
   onToggleSound,
+  onCopyToken,
+  onLogout,
   onExportData,
   onImportFile,
   onResetAll
@@ -225,10 +230,14 @@ export function SettingsModal({
   hostName: string;
   styleTheme: StyleTheme;
   soundEnabled: boolean;
+  authToken?: string | null;
+  syncStatus?: SyncStatus;
   onClose: () => void;
   onSaveName: (name: string) => void;
   onSetStyle: (style: StyleTheme) => void;
   onToggleSound: () => void;
+  onCopyToken?: () => void;
+  onLogout?: () => void;
   onExportData: () => void;
   onImportFile: (file: File) => void;
   onResetAll: () => void;
@@ -324,6 +333,58 @@ export function SettingsModal({
               </button>
             </div>
           </div>
+
+          {authToken && (
+            <div className="mt-4 pt-3 border-t border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-text-sub">云端同步</span>
+                <span
+                  className={`text-[11px] font-bold ${
+                    syncStatus === 'synced'
+                      ? 'text-emerald-300'
+                      : syncStatus === 'syncing'
+                        ? 'text-glow'
+                        : syncStatus === 'offline'
+                          ? 'text-amber-300'
+                          : 'text-text-muted'
+                  }`}
+                >
+                  {syncStatus === 'synced'
+                    ? '已同步'
+                    : syncStatus === 'syncing'
+                      ? '同步中'
+                      : syncStatus === 'offline'
+                        ? '离线待同步'
+                        : '待同步'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-black/50 border border-white/10">
+                <span className="font-hud text-[11px] text-text-muted truncate">
+                  {maskToken(authToken)}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onCopyToken && (
+                    <button
+                      type="button"
+                      onClick={onCopyToken}
+                      className="btn-hud-ghost px-2.5 py-1 text-[11px] font-bold"
+                    >
+                      复制密钥
+                    </button>
+                  )}
+                  {onLogout && (
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                    >
+                      切换账号
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
             <button type="button" onClick={onExportData} className="btn-hud-ghost py-2 text-xs font-bold">

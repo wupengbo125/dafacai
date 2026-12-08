@@ -5,7 +5,9 @@ import {
   CONFIG,
   nowStamp,
   createDefaultState,
+  hasLocalHostState,
   loadHostState,
+  normalizeHostState,
   saveHostState,
   ALL_SLOTS,
   backfillLedger,
@@ -18,8 +20,19 @@ import {
   type Slot,
   type TaskItem
 } from '@/lib/host-data';
+import {
+  apiFetchState,
+  apiLogin,
+  apiPushState,
+  apiRegister,
+  clearToken,
+  loadSavedToken,
+  saveToken,
+  type SyncStatus
+} from '@/lib/cloud-sync';
 import { SoundFX } from '@/lib/sound';
 import { BackgroundLayers } from '@/components/BackgroundLayers';
+import { AuthScreen } from '@/components/AuthScreen';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
@@ -36,6 +49,10 @@ import {
 export function HostSystemApp() {
   const [state, setState] = useState<HostState>(() => createDefaultState());
   const [hydrated, setHydrated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [syncReady, setSyncReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [activeTab, setActiveTab] = useState<TabKey>('directive');
   const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
   const [bootOpen, setBootOpen] = useState(false);
@@ -44,6 +61,12 @@ export function HostSystemApp() {
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
+  const tokenRef = useRef<string | null>(null);
+  const latestStateRef = useRef<HostState>(state);
+  const dirtyRef = useRef(false);
+  const pushTimerRef = useRef<number | null>(null);
+  const syncReadyRef = useRef(false);
+  const bootedTodayLocalRef = useRef(false);
 
   const pushToast = useCallback((msg: string, type: ToastItem['type'] = 'info') => {
     const id = ++toastSeq.current;
@@ -53,29 +76,192 @@ export function HostSystemApp() {
     }, 2200);
   }, []);
 
+  const flushCloudSync = useCallback(
+    async (keepalive = false) => {
+      if (pushTimerRef.current !== null) {
+        window.clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
+      const token = tokenRef.current;
+      if (!token || !dirtyRef.current) return;
+
+      dirtyRef.current = false;
+      setSyncStatus('syncing');
+      const res = await apiPushState(token, latestStateRef.current, { keepalive });
+      if (res.ok) {
+        setSyncStatus('synced');
+      } else if (res.status === 401) {
+        clearToken();
+        tokenRef.current = null;
+        syncReadyRef.current = false;
+        setAuthToken(null);
+        setSyncReady(false);
+        setBootOpen(false);
+        pushToast('密钥已失效，请重新登录', 'warn');
+      } else {
+        dirtyRef.current = true;
+        setSyncStatus('offline');
+      }
+    },
+    [pushToast]
+  );
+
   useEffect(() => {
-    const loaded = backfillLedger(loadHostState());
-    setState(loaded);
-    saveHostState(loaded);
-    SoundFX.enabled = loaded.sound !== false;
-    document.body.setAttribute('data-style', loaded.style);
-    if (loaded.bootDate !== todayStr()) {
-      setBootOpen(true);
-    }
-    setHydrated(true);
+    let cancelled = false;
+    const savedToken = loadSavedToken();
+    const local = backfillLedger(loadHostState());
+    latestStateRef.current = local;
+    setState(local);
+    saveHostState(local);
+    SoundFX.enabled = local.sound !== false;
+    document.body.setAttribute('data-style', local.style);
 
     const initAudio = () => SoundFX.init();
     document.addEventListener('click', initAudio, { once: true });
-    return () => document.removeEventListener('click', initAudio);
-  }, []);
 
-  const updateState = useCallback((updater: (prev: HostState) => HostState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      saveHostState(next);
-      return next;
+    if (!savedToken) {
+      tokenRef.current = null;
+      syncReadyRef.current = false;
+      setAuthToken(null);
+      setAuthChecked(true);
+      setHydrated(true);
+      return () => {
+        cancelled = true;
+        document.removeEventListener('click', initAudio);
+      };
+    }
+
+    tokenRef.current = savedToken;
+    setAuthToken(savedToken);
+    setAuthChecked(true);
+    setHydrated(true);
+    if (local.bootDate !== todayStr()) {
+      setBootOpen(true);
+    }
+
+    setSyncStatus('syncing');
+    apiFetchState(savedToken).then(async (res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        let merged = res.state ? normalizeHostState(res.state) : local;
+        if (bootedTodayLocalRef.current) {
+          merged = { ...merged, booted: true, bootDate: todayStr() };
+          saveHostState(merged);
+          dirtyRef.current = true;
+        } else {
+          saveHostState(merged);
+          if (merged.bootDate === todayStr()) {
+            setBootOpen(false);
+          } else {
+            setBootOpen(true);
+          }
+        }
+        latestStateRef.current = merged;
+        SoundFX.enabled = merged.sound !== false;
+        document.body.setAttribute('data-style', merged.style);
+        setState(merged);
+        syncReadyRef.current = true;
+        setSyncReady(true);
+        if (dirtyRef.current) {
+          await flushCloudSync(false);
+        } else {
+          setSyncStatus('synced');
+        }
+      } else if (res.status === 401) {
+        clearToken();
+        tokenRef.current = null;
+        syncReadyRef.current = false;
+        setAuthToken(null);
+        setSyncReady(false);
+        setBootOpen(false);
+        setSyncStatus('idle');
+        pushToast('密钥无效，请重新登录', 'warn');
+      } else {
+        syncReadyRef.current = true;
+        setSyncReady(true);
+        setSyncStatus('offline');
+      }
     });
-  }, []);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('click', initAudio);
+    };
+  }, [flushCloudSync, pushToast]);
+
+  const updateState = useCallback(
+    (updater: (prev: HostState) => HostState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        saveHostState(next);
+        latestStateRef.current = next;
+        if (tokenRef.current) {
+          dirtyRef.current = true;
+          if (syncReadyRef.current) {
+            if (pushTimerRef.current !== null) {
+              window.clearTimeout(pushTimerRef.current);
+            }
+            pushTimerRef.current = window.setTimeout(() => {
+              void flushCloudSync(false);
+            }, 400);
+          }
+        }
+        return next;
+      });
+    },
+    [flushCloudSync]
+  );
+
+  useEffect(() => {
+    const onHide = () => {
+      if (dirtyRef.current && tokenRef.current) {
+        void flushCloudSync(true);
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        onHide();
+        return;
+      }
+      const token = tokenRef.current;
+      if (!token || !syncReadyRef.current) return;
+      if (dirtyRef.current) {
+        void flushCloudSync(false);
+      } else {
+        void apiFetchState(token).then((res) => {
+          if (!res.ok || !res.state || dirtyRef.current) return;
+          const remote = normalizeHostState(res.state);
+          const merged =
+            bootedTodayLocalRef.current && remote.bootDate !== todayStr()
+              ? { ...remote, booted: true, bootDate: todayStr() }
+              : remote;
+          if (JSON.stringify(merged) !== JSON.stringify(latestStateRef.current)) {
+            latestStateRef.current = merged;
+            saveHostState(merged);
+            SoundFX.enabled = merged.sound !== false;
+            document.body.setAttribute('data-style', merged.style);
+            setState(merged);
+          }
+          setSyncStatus('synced');
+        });
+      }
+    };
+    const onOnline = () => {
+      if (dirtyRef.current && tokenRef.current && syncReadyRef.current) {
+        void flushCloudSync(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [flushCloudSync]);
 
   const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
@@ -161,7 +347,7 @@ export function HostSystemApp() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !authToken || !syncReady) return;
     ensureCurrent();
     const timer = window.setInterval(ensureCurrent, 30000);
     const onFocus = () => ensureCurrent();
@@ -172,7 +358,7 @@ export function HostSystemApp() {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
-  }, [hydrated, ensureCurrent]);
+  }, [hydrated, authToken, syncReady, ensureCurrent]);
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
@@ -320,6 +506,7 @@ export function HostSystemApp() {
     const newId = Math.max(1, state.mistakes.reduce((m, item) => Math.max(m, item.id), 0)) + 1;
     updateState((prev) => ({
       ...prev,
+      mistakesTouched: true,
       mistakes: [{ id: newId, title, cost, todayDate: todayStr(), todayCount: 0, totalCount: 0 }, ...prev.mistakes]
     }));
     SoundFX.ding();
@@ -329,6 +516,7 @@ export function HostSystemApp() {
   const handleEditMistake = (id: number, title: string, cost: number) => {
     updateState((prev) => ({
       ...prev,
+      mistakesTouched: true,
       mistakes: prev.mistakes.map((m) => (m.id === id ? { ...m, title, cost } : m))
     }));
     SoundFX.ding();
@@ -338,6 +526,7 @@ export function HostSystemApp() {
   const handleDeleteMistake = (id: number) => {
     updateState((prev) => ({
       ...prev,
+      mistakesTouched: true,
       mistakes: prev.mistakes.filter((m) => m.id !== id)
     }));
     pushToast('已删除', 'info');
@@ -351,6 +540,7 @@ export function HostSystemApp() {
     const at = nowStamp();
     updateState((prev) => ({
       ...prev,
+      mistakesTouched: true,
       coins: prev.coins - target.cost,
       ledger: [...prev.ledger, { id: entryId, title: target.title, amount: -target.cost, at }],
       mistakes: prev.mistakes.map((m) =>
@@ -427,6 +617,101 @@ export function HostSystemApp() {
     pushToast(`备份已导出：${name}`, 'ok');
   };
 
+  const handleRegister = async (token: string): Promise<string | null> => {
+    const initial = hasLocalHostState() ? backfillLedger(loadHostState()) : createDefaultState();
+    const res = await apiRegister(token, initial);
+    if (!res.ok) return res.error;
+
+    saveToken(token);
+    tokenRef.current = token;
+    dirtyRef.current = false;
+    syncReadyRef.current = true;
+    saveHostState(initial);
+    latestStateRef.current = initial;
+    SoundFX.enabled = initial.sound !== false;
+    document.body.setAttribute('data-style', initial.style);
+    setAuthToken(token);
+    setState(initial);
+    setSyncReady(true);
+    setSyncStatus('synced');
+    if (initial.bootDate !== todayStr()) {
+      setBootOpen(true);
+    }
+    SoundFX.levelUp();
+    pushToast('绑定成功，云端存档已开启', 'ok');
+    return null;
+  };
+
+  const handleLogin = async (token: string): Promise<string | null> => {
+    const res = await apiLogin(token);
+    if (!res.ok) return res.error;
+
+    const next = res.state ? normalizeHostState(res.state) : createDefaultState();
+    saveToken(token);
+    tokenRef.current = token;
+    dirtyRef.current = false;
+    syncReadyRef.current = true;
+    saveHostState(next);
+    latestStateRef.current = next;
+    SoundFX.enabled = next.sound !== false;
+    document.body.setAttribute('data-style', next.style);
+    setAuthToken(token);
+    setState(next);
+    setSyncReady(true);
+    setSyncStatus('synced');
+    if (next.bootDate !== todayStr()) {
+      setBootOpen(true);
+    } else {
+      setBootOpen(false);
+    }
+    SoundFX.levelUp();
+    pushToast('登录成功，已同步云端进度', 'ok');
+    return null;
+  };
+
+  const handleLogout = async () => {
+    if (dirtyRef.current && tokenRef.current) {
+      await flushCloudSync(true);
+    }
+    if (pushTimerRef.current !== null) {
+      window.clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
+    clearToken();
+    tokenRef.current = null;
+    dirtyRef.current = false;
+    syncReadyRef.current = false;
+    bootedTodayLocalRef.current = false;
+    try {
+      localStorage.removeItem(CONFIG.storageKey);
+    } catch {
+      // Ignore storage errors
+    }
+    const fresh = createDefaultState();
+    latestStateRef.current = fresh;
+    SoundFX.enabled = fresh.sound !== false;
+    document.body.setAttribute('data-style', fresh.style);
+    setState(fresh);
+    setSettingsOpen(false);
+    setBootOpen(false);
+    setActiveTab('directive');
+    setAuthToken(null);
+    setSyncReady(false);
+    setSyncStatus('idle');
+    pushToast('已切换账号', 'info');
+  };
+
+  const handleCopyToken = async () => {
+    if (!authToken) return;
+    try {
+      await navigator.clipboard.writeText(authToken);
+      SoundFX.ding();
+      pushToast('密钥已复制', 'ok');
+    } catch {
+      pushToast('复制失败，请手动保存密钥', 'warn');
+    }
+  };
+
   const handleImportFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -438,21 +723,13 @@ export function HostSystemApp() {
           return;
         }
         if (!window.confirm('导入将整体覆盖当前进度与指令库，确认继续？')) return;
-        const base = createDefaultState();
-        const nextState: HostState = {
-          ...base,
-          ...imported,
-          style: imported.style === 'cyber' ? 'cyber' : 'gold',
-          tasks: imported.tasks,
-          mistakes: Array.isArray(imported.mistakes) ? imported.mistakes : []
-        };
+        const nextState = normalizeHostState(imported);
         document.body.setAttribute('data-style', nextState.style);
-        saveHostState(nextState);
-        setState(nextState);
+        updateState(() => nextState);
         setSettingsOpen(false);
         setActiveTab('directive');
         SoundFX.levelUp();
-        pushToast('导入成功，已恢复本机进度', 'ok');
+        pushToast('导入成功，已恢复并同步进度', 'ok');
       } catch {
         pushToast('文件不是合法 JSON，导入失败', 'warn');
       }
@@ -464,15 +741,24 @@ export function HostSystemApp() {
     if (!window.confirm('确认重置所有赏金与指令池为初始状态？')) return;
     const fresh = createDefaultState();
     document.body.setAttribute('data-style', fresh.style);
-    saveHostState(fresh);
-    setState(fresh);
+    updateState(() => fresh);
     setSettingsOpen(false);
     setActiveTab('directive');
     pushToast('系统已重置为初始状态', 'info');
   };
 
-  if (!hydrated) {
+  if (!hydrated || !authChecked) {
     return <div className="min-h-[100dvh] bg-bg-base" />;
+  }
+
+  if (!authToken) {
+    return (
+      <>
+        <BackgroundLayers styleTheme={state.style} />
+        <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
+        <ToastContainer toasts={toasts} />
+      </>
+    );
   }
 
   return (
@@ -556,10 +842,11 @@ export function HostSystemApp() {
       <BootModal
         open={bootOpen}
         onEnter={() => {
+          bootedTodayLocalRef.current = true;
           setBootOpen(false);
           updateState((prev) => ({ ...prev, booted: true, bootDate: todayStr() }));
           SoundFX.ding();
-          pushToast('宿主终端已就位，开始执行当前指令', 'ok');
+          pushToast('宿主终端已就位，开始今日行动', 'ok');
         }}
       />
 
@@ -574,10 +861,14 @@ export function HostSystemApp() {
         hostName={state.name}
         styleTheme={state.style}
         soundEnabled={state.sound}
+        authToken={authToken}
+        syncStatus={syncStatus}
         onClose={() => setSettingsOpen(false)}
         onSaveName={handleSaveName}
         onSetStyle={handleSetStyle}
         onToggleSound={handleToggleSound}
+        onCopyToken={handleCopyToken}
+        onLogout={() => void handleLogout()}
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}
