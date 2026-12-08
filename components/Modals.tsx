@@ -29,25 +29,30 @@ export function BootModal({
             HOST SYSTEM INITIALIZING
           </div>
 
-          <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主终端待接入】</h2>
+          <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主系统已绑定！】</h2>
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
-            每次进来先按一下，接入才下发指令。
+            本系统只干一件事：干掉拖延。每次只下发{' '}
+            <b className="text-text-main">1 条指令</b>，做完赚赏金，没做到就自己记一笔扣掉。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">当前余额</span>
-              <span className="font-hud tabular-hud font-bold text-glow">¥{coins}</span>
+              <span className="text-text-muted">指令来源</span>
+              <span className="font-bold text-glow">宿主亲自录入 · 无限循环</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">系统状态</span>
-              <span className="font-bold text-emerald-300">待接入</span>
+              <span className="text-text-muted">核心机制</span>
+              <span className="font-bold text-emerald-300">计时执行 · 有赏有罚</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">当前余额</span>
+              <span className="font-hud tabular-hud font-bold text-amber-300">¥{coins}</span>
             </div>
           </div>
 
           <button type="button" onClick={onEnter} className="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
-            确认接入
+            立即接入指令终端
           </button>
         </div>
       </div>
