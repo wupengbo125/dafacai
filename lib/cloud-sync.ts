@@ -102,13 +102,20 @@ export function clearToken(): void {
   }
 }
 
-type StateApiResult =
-  | { ok: true; state: unknown; updatedAt: number }
-  | { ok: false; status: number; error: string };
+export interface StateApiResult {
+  ok: boolean;
+  status?: number;
+  error?: string;
+  state?: unknown;
+  updatedAt?: number;
+}
 
-type PushApiResult =
-  | { ok: true; updatedAt: number }
-  | { ok: false; status: number; error: string };
+export interface PushApiResult {
+  ok: boolean;
+  status?: number;
+  error?: string;
+  updatedAt?: number;
+}
 
 async function requestJson(
   url: string,

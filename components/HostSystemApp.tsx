@@ -620,7 +620,7 @@ export function HostSystemApp() {
   const handleRegister = async (token: string): Promise<string | null> => {
     const initial = hasLocalHostState() ? backfillLedger(loadHostState()) : createDefaultState();
     const res = await apiRegister(token, initial);
-    if (!res.ok) return res.error;
+    if (!res.ok) return res.error || '注册失败';
 
     saveToken(token);
     tokenRef.current = token;
@@ -644,7 +644,7 @@ export function HostSystemApp() {
 
   const handleLogin = async (token: string): Promise<string | null> => {
     const res = await apiLogin(token);
-    if (!res.ok) return res.error;
+    if (!res.ok) return res.error || '登录失败';
 
     const next = res.state ? normalizeHostState(res.state) : createDefaultState();
     saveToken(token);
