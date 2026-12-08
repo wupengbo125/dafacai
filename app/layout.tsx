@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: '宿主系统',
   description: '宿主系统 · 每次一条指令 · 做完赚取赏金兑换现实奖励',
   manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: '宿主系统'
+  },
   icons: {
     icon: [
       { url: '/icon-192.png', sizes: '192x192' },
