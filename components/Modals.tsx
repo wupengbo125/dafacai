@@ -269,7 +269,7 @@ export function SettingsModal({
             onClick={() => onSaveName(name.trim() || '宿主')}
             className="btn-hud-primary w-full mt-3 py-2.5 text-xs font-black"
           >
-            保存宿主称谓
+            保存
           </button>
 
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
@@ -304,7 +304,7 @@ export function SettingsModal({
             onClick={onResetAll}
             className="w-full mt-3 py-2 text-xs text-text-muted hover:text-rose-400 transition-colors"
           >
-            重置所有进度与默认指令池
+            重置数据
           </button>
         </div>
       </div>

@@ -29,11 +29,13 @@ export interface DemeritItem {
   at: string; // 记录时间 YYYY-MM-DD HH:mm
 }
 
-export interface RewardItem {
+export interface MistakeItem {
   id: number;
   title: string;
   cost: number;
-  redeemedCount: number;
+  todayDate?: string;
+  todayCount?: number;
+  totalCount?: number;
 }
 
 export interface TimerState {
@@ -59,19 +61,19 @@ export interface HostState {
   lastWindow: WindowKey;
   pending: Record<WindowKey, number | null>;
   tasks: TaskItem[];
-  rewards: RewardItem[];
   demerits: DemeritItem[];
+  mistakes: MistakeItem[];
   ledger: LedgerEntry[];
   timer: TimerState | null;
   booted: boolean;
+  bootDate: string;
 }
 
 export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
   poolVer: 5,
-  rerollMax: 3,
-  rerollCosts: [50, 100, 200]
+  rerollMax: 3
 } as const;
 
 export const DEFAULT_TASKS: TaskItem[] = [
@@ -140,12 +142,6 @@ export const DEFAULT_TASKS: TaskItem[] = [
   }
 ];
 
-export const DEFAULT_REWARDS: RewardItem[] = [
-  { id: 1, title: '无罪恶感娱乐 / 刷剧 1 小时', cost: 150, redeemedCount: 0 },
-  { id: 2, title: '奖励自己一杯喜欢的饮品 / 咖啡', cost: 60, redeemedCount: 0 },
-  { id: 3, title: '周末看一场电影或吃顿大餐', cost: 300, redeemedCount: 0 }
-];
-
 export function createDefaultState(): HostState {
   const tasks = DEFAULT_TASKS.map((t) => ({ ...t }));
   const win = windowNow();
@@ -165,11 +161,12 @@ export function createDefaultState(): HostState {
     lastWindow: win ?? 'evening',
     pending: { morning: null, day: null, evening: null },
     tasks,
-    rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     demerits: [],
+    mistakes: [],
     ledger: [],
     timer: null,
-    booted: false
+    booted: false,
+    bootDate: ''
   };
 }
 
@@ -280,8 +277,9 @@ export function loadHostState(): HostState {
         style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
         coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
         tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks,
-        rewards: Array.isArray(rawV2.rewards) ? rawV2.rewards : base.rewards,
         demerits: Array.isArray(rawV2.demerits) ? rawV2.demerits : [],
+        mistakes: Array.isArray(rawV2.mistakes) ? rawV2.mistakes : [],
+        bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
         ledger: Array.isArray(rawV2.ledger)
           ? rawV2.ledger.map((e: { type?: string; amount: number }) => ({
               id: Number((e as { id?: number }).id ?? Date.now()),

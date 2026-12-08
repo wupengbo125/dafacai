@@ -84,29 +84,20 @@ export function DirectiveTerminal({
 
   return (
     <section className="flex-1 flex flex-col gap-3">
-      {/* 顶部核心指标：宿主执行统计 + 总赏金 */}
+      {/* 顶部核心指标：宿主执行统计 */}
       <div className="hud-frame-wrap">
-        <div className="hud-frame-body px-4 py-3">
+        <div className="hud-frame-body px-4 py-2.5">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[11px] text-text-muted font-bold tracking-wider mb-1">
-                {state.name || '宿主'}
-              </div>
-              <div className="flex items-center gap-3 text-[11px] text-text-muted">
-                <span>
-                  已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
-                </span>
-                <span>
-                  连胜 <b className="font-hud tabular-hud text-emerald-400">{state.streak}</b> 次
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="text-[11px] text-text-muted">总赏金</div>
-              <div className="font-hud tabular-hud text-lg font-black text-glow leading-tight">
-                ¥{state.coins}
-              </div>
+            <span className="text-xs text-text-muted font-bold tracking-wider">
+              {state.name || '宿主'}
+            </span>
+            <div className="flex items-center gap-3 text-[11px] text-text-muted">
+              <span>
+                已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
+              </span>
+              <span>
+                连胜 <b className="font-hud tabular-hud text-emerald-400">{state.streak}</b> 次
+              </span>
             </div>
           </div>
         </div>

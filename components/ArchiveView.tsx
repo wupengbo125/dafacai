@@ -10,12 +10,14 @@ import {
   type TaskItem
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
+import { MistakeView, type LastMistakeUndo } from '@/components/MistakeView';
 
-export type ArchiveSubtab = 'tasks' | 'stats';
+export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
 
 interface ArchiveViewProps {
   state: HostState;
   subtab: ArchiveSubtab;
+  lastMistakeUndo: LastMistakeUndo | null;
   onChangeSubtab: (subtab: ArchiveSubtab) => void;
   onAddTask: (payload: {
     title: string;
@@ -29,7 +31,11 @@ interface ArchiveViewProps {
     patch: { title: string; desc: string; minutes: number; coins: number; slots: Slot[] }
   ) => void;
   onDeleteTask: (id: number) => void;
-  onOpenSettings: () => void;
+  onTriggerMistake: (id: number) => void;
+  onUndoMistake: () => void;
+  onAddMistake: (title: string, cost: number) => void;
+  onEditMistake: (id: number, title: string, cost: number) => void;
+  onDeleteMistake: (id: number) => void;
 }
 
 const SLOT_TEXT: Record<Slot, string> = {
@@ -79,11 +85,16 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
 export function ArchiveView({
   state,
   subtab,
+  lastMistakeUndo,
   onChangeSubtab,
   onAddTask,
   onEditTask,
   onDeleteTask,
-  onOpenSettings
+  onTriggerMistake,
+  onUndoMistake,
+  onAddMistake,
+  onEditMistake,
+  onDeleteMistake
 }: ArchiveViewProps) {
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
@@ -145,7 +156,7 @@ export function ArchiveView({
   return (
     <section className="space-y-3">
       {/* 子视图切换 */}
-      <div className="grid grid-cols-2 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
+      <div className="grid grid-cols-3 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
         <button
           type="button"
           onClick={() => onChangeSubtab('tasks')}
@@ -155,7 +166,18 @@ export function ArchiveView({
               : 'font-bold text-text-sub hover:text-text-main'
           }`}
         >
-          我的指令池 (<span className="font-hud tabular-hud">{state.tasks.length}</span>)
+          指令池 (<span className="font-hud tabular-hud">{state.tasks.length}</span>)
+        </button>
+        <button
+          type="button"
+          onClick={() => onChangeSubtab('mistakes')}
+          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
+            subtab === 'mistakes'
+              ? 'font-black bg-primary text-[#07090e]'
+              : 'font-bold text-text-sub hover:text-text-main'
+          }`}
+        >
+          违纪项 (<span className="font-hud tabular-hud">{state.mistakes.length}</span>)
         </button>
         <button
           type="button"
@@ -172,20 +194,27 @@ export function ArchiveView({
 
       {subtab === 'stats' ? (
         <StatsView state={state} />
+      ) : subtab === 'mistakes' ? (
+        <MistakeView
+          mistakes={state.mistakes}
+          lastUndo={lastMistakeUndo}
+          onTrigger={onTriggerMistake}
+          onUndo={onUndoMistake}
+          onAdd={onAddMistake}
+          onEdit={onEditMistake}
+          onDelete={onDeleteMistake}
+        />
       ) : (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-black text-glow">指令库</h2>
-                <p className="text-[11px] text-text-muted">全部由你录入，完成自动抽下一条</p>
-              </div>
+              <h2 className="text-sm font-black text-glow">指令池</h2>
               <button
                 type="button"
                 onClick={() => setShowTaskForm((p) => !p)}
                 className="btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0"
               >
-                {showTaskForm ? '收起' : '＋ 新增指令'}
+                {showTaskForm ? '收起' : '＋ 新增'}
               </button>
             </div>
 
@@ -252,7 +281,7 @@ export function ArchiveView({
               </form>
             )}
 
-            <div className="space-y-2 max-h-[54vh] overflow-y-auto pr-1">
+            <div className="space-y-2">
               {state.tasks.map((task) => {
                 const isCurrent = task.id === state.currentTaskId;
                 return (
@@ -284,7 +313,7 @@ export function ArchiveView({
                           {task.title}
                         </div>
                         <div className="text-[11px] text-text-muted mt-1 font-hud tabular-hud">
-                          已循环执行 {task.completedCount || 0} 次
+                          完成 {task.completedCount || 0} 次
                         </div>
                       </div>
 
@@ -372,16 +401,6 @@ export function ArchiveView({
                   </div>
                 );
               })}
-            </div>
-
-            <div className="pt-2 border-t border-white/10 flex justify-end">
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="btn-hud-ghost px-3 py-1.5 text-xs font-bold"
-              >
-                ⚙ 系统设置与备份
-              </button>
             </div>
           </div>
         </div>
