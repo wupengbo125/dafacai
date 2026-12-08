@@ -29,11 +29,7 @@ export function BootModal({
             HOST SYSTEM INITIALIZING
           </div>
 
-          <h2 className="text-2xl font-black text-glow mb-2">【叮！宿主终端待接入】</h2>
-
-          <p className="text-[13px] text-text-sub leading-relaxed mb-4">
-            每次进来先按一下，接入才下发指令。
-          </p>
+          <h2 className="text-2xl font-black text-glow mb-4">宿主终端</h2>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
             <div className="flex items-center justify-between">
@@ -41,13 +37,13 @@ export function BootModal({
               <span className="font-hud tabular-hud font-bold text-glow">¥{coins}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">系统状态</span>
+              <span className="text-text-muted">状态</span>
               <span className="font-bold text-emerald-300">待接入</span>
             </div>
           </div>
 
           <button type="button" onClick={onEnter} className="btn-hud-primary w-full py-3.5 text-sm tracking-wider">
-            确认接入
+            接入
           </button>
         </div>
       </div>
@@ -272,7 +268,7 @@ export function SettingsModal({
             onClick={() => onSaveName(name.trim() || '宿主')}
             className="btn-hud-primary w-full mt-3 py-2.5 text-xs font-black"
           >
-            保存宿主称谓
+            保存
           </button>
 
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
@@ -307,7 +303,7 @@ export function SettingsModal({
             onClick={onResetAll}
             className="w-full mt-3 py-2 text-xs text-text-muted hover:text-rose-400 transition-colors"
           >
-            重置所有进度与默认指令池
+            重置数据
           </button>
         </div>
       </div>
