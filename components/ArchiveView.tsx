@@ -11,7 +11,7 @@ import {
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 
-export type ArchiveSubtab = 'tasks' | 'rewards' | 'stats';
+export type ArchiveSubtab = 'tasks' | 'stats';
 
 interface ArchiveViewProps {
   state: HostState;
@@ -29,9 +29,6 @@ interface ArchiveViewProps {
     patch: { title: string; desc: string; minutes: number; coins: number; slots: Slot[] }
   ) => void;
   onDeleteTask: (id: number) => void;
-  onAddReward: (payload: { title: string; cost: number }) => void;
-  onRedeemReward: (id: number) => void;
-  onDeleteReward: (id: number) => void;
   onOpenSettings: () => void;
 }
 
@@ -86,9 +83,6 @@ export function ArchiveView({
   onAddTask,
   onEditTask,
   onDeleteTask,
-  onAddReward,
-  onRedeemReward,
-  onDeleteReward,
   onOpenSettings
 }: ArchiveViewProps) {
   const [showTaskForm, setShowTaskForm] = useState(false);
@@ -147,19 +141,11 @@ export function ArchiveView({
     setEditingId(null);
   };
 
-  const handleRewardSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const title = rewardTitle.trim();
-    if (!title) return;
-    onAddReward({ title, cost: toInt(rewardCost, 1, 9999, 50) });
-    setRewardTitle('');
-    setShowRewardForm(false);
-  };
 
   return (
     <section className="space-y-3">
       {/* 子视图切换 */}
-      <div className="grid grid-cols-3 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
+      <div className="grid grid-cols-2 gap-2 bg-black/50 p-1 rounded-xl border border-white/10">
         <button
           type="button"
           onClick={() => onChangeSubtab('tasks')}
@@ -170,17 +156,6 @@ export function ArchiveView({
           }`}
         >
           我的指令池 (<span className="font-hud tabular-hud">{state.tasks.length}</span>)
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeSubtab('rewards')}
-          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
-            subtab === 'rewards'
-              ? 'font-black bg-primary text-[#07090e]'
-              : 'font-bold text-text-sub hover:text-text-main'
-          }`}
-        >
-          现实奖励店 (<span className="font-hud tabular-hud">¥{state.coins}</span>)
         </button>
         <button
           type="button"
@@ -197,7 +172,7 @@ export function ArchiveView({
 
       {subtab === 'stats' ? (
         <StatsView state={state} />
-      ) : subtab === 'tasks' ? (
+      ) : (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -407,103 +382,6 @@ export function ArchiveView({
               >
                 ⚙ 系统设置与备份
               </button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="hud-frame-wrap">
-          <div className="hud-frame-body p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-black text-glow">现实奖励兑换商店</h2>
-                <p className="text-[11px] text-text-muted">用赏金兑换，花的是自己挣来的时间</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowRewardForm((p) => !p)}
-                className="btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0"
-              >
-                {showRewardForm ? '收起' : '＋ 新增奖励'}
-              </button>
-            </div>
-
-            {showRewardForm && (
-              <form
-                onSubmit={handleRewardSubmit}
-                className="p-3 rounded-xl bg-black/50 border border-primary/40 space-y-2.5"
-              >
-                <input
-                  type="text"
-                  required
-                  maxLength={32}
-                  value={rewardTitle}
-                  onChange={(e) => setRewardTitle(e.target.value)}
-                  placeholder="现实奖励（如：打游戏 1 小时 / 吃顿火锅）"
-                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
-                />
-                <label className="block">
-                  <span className="text-[11px] text-text-muted block mb-1">兑换价（元）</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={9999}
-                    value={rewardCost}
-                    onChange={(e) => setRewardCost(e.target.value)}
-                    placeholder="50"
-                    className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                  />
-                </label>
-                <button type="submit" className="btn-hud-primary w-full py-2 text-xs">
-                  上架到奖励商店
-                </button>
-              </form>
-            )}
-
-            <div className="space-y-2 max-h-[54vh] overflow-y-auto pr-1">
-              {!state.rewards.length ? (
-                <div className="text-center text-xs text-text-muted py-8">
-                  暂无奖励，点右上角添加
-                </div>
-              ) : (
-                state.rewards.map((item) => {
-                  const canAfford = state.coins >= item.cost;
-                  return (
-                    <div
-                      key={item.id}
-                      className="hud-subcard p-3 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-text-main truncate">{item.title}</div>
-                        <div className="text-[11px] text-text-muted mt-1 font-hud tabular-hud">
-                          ¥<span className="text-glow font-bold">{item.cost}</span> · 已兑换{' '}
-                          {item.redeemedCount} 次
-                        </div>
-                      </div>
-                      <div className="shrink-0 flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onRedeemReward(item.id)}
-                          className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-black transition-all ${
-                            canAfford
-                              ? 'bg-primary text-[#07090e] hover:brightness-105 active:scale-95'
-                              : 'bg-white/5 border border-white/10 text-text-muted cursor-not-allowed'
-                          }`}
-                        >
-                          兑换
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteReward(item.id)}
-                          className="min-h-[34px] px-2.5 py-1 text-[11px] rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20"
-                        >
-                          删
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
             </div>
           </div>
         </div>

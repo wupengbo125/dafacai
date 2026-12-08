@@ -14,7 +14,6 @@ import {
   todayStr,
   windowNow,
   type HostState,
-  type RewardItem,
   type StyleTheme,
   type Slot,
   type TaskItem
@@ -317,56 +316,8 @@ export function HostSystemApp() {
     pushToast('指令已移除', 'info');
   };
 
-  const handleAddReward = (payload: { title: string; cost: number }) => {
-    const newId = Math.max(10, state.rewards.reduce((m, r) => Math.max(m, r.id), 0)) + 1;
-    const newReward: RewardItem = {
-      id: newId,
-      title: payload.title,
-      cost: payload.cost,
-      redeemedCount: 0
-    };
-    updateState((prev) => ({
-      ...prev,
-      rewards: [newReward, ...prev.rewards]
-    }));
-    SoundFX.ding();
-    pushToast('新现实奖励已上架', 'ok');
-  };
 
-  const handleRedeemReward = (id: number) => {
-    const item = state.rewards.find((r) => r.id === id);
-    if (!item) return;
-    if (state.coins < item.cost) {
-      pushToast(`赏金不足，还差 ¥${item.cost - state.coins}`, 'warn');
-      return;
-    }
-    updateState((prev) => ({
-      ...prev,
-      coins: prev.coins - item.cost,
-      rewards: prev.rewards.map((r) =>
-        r.id === id ? { ...r, redeemedCount: r.redeemedCount + 1 } : r
-      ),
-      ledger: [
-        ...prev.ledger,
-        {
-          id: Date.now(),
-          title: item.title,
-          amount: -item.cost,
-          at: nowStamp()
-        }
-      ]
-    }));
-    SoundFX.levelUp();
-    pushToast(`已兑换「${item.title}」`, 'ok');
-  };
 
-  const handleDeleteReward = (id: number) => {
-    updateState((prev) => ({
-      ...prev,
-      rewards: prev.rewards.filter((r) => r.id !== id)
-    }));
-    pushToast('奖励已下架', 'info');
-  };
 
   const handleSaveName = (name: string) => {
     updateState((prev) => ({ ...prev, name }));
@@ -500,9 +451,6 @@ export function HostSystemApp() {
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
-            onAddReward={handleAddReward}
-            onRedeemReward={handleRedeemReward}
-            onDeleteReward={handleDeleteReward}
             onOpenSettings={() => {
               setSettingsOpen(true);
               SoundFX.ding();
