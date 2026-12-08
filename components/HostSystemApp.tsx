@@ -474,7 +474,6 @@ export function HostSystemApp() {
 
       <BootModal
         open={bootOpen}
-        coins={state.coins}
         onEnter={() => {
           setBootOpen(false);
           updateState((prev) => ({ ...prev, booted: true }));

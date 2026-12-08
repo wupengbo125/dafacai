@@ -9,15 +9,7 @@ export interface ToastItem {
   type: 'ok' | 'warn' | 'info';
 }
 
-export function BootModal({
-  open,
-  coins,
-  onEnter
-}: {
-  open: boolean;
-  coins: number;
-  onEnter: () => void;
-}) {
+export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => void }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-lg">
@@ -33,7 +25,7 @@ export function BootModal({
 
           <p className="text-[13px] text-text-sub leading-relaxed mb-4">
             本系统只干一件事：干掉拖延。每次只下发{' '}
-            <b className="text-text-main">1 条指令</b>，做完赚赏金，没做到就自己记一笔扣掉。
+            <b className="text-text-main">1 条指令</b>，做完赚赏金，没做到就自己记过扣掉。
           </p>
 
           <div className="rounded-xl bg-black/50 border border-white/10 p-3.5 mb-5 text-left space-y-2 text-xs">
@@ -46,8 +38,8 @@ export function BootModal({
               <span className="font-bold text-emerald-300">计时执行 · 有赏有罚</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-text-muted">当前余额</span>
-              <span className="font-hud tabular-hud font-bold text-amber-300">¥{coins}</span>
+              <span className="text-text-muted">奖赏方式</span>
+              <span className="font-bold text-amber-300">赏金兑换现实奖励</span>
             </div>
           </div>
 
