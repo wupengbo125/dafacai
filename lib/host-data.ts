@@ -1,25 +1,53 @@
-export type StyleTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'oat' | 'mist' | 'mauve';
+export type ThemeMode = 'system' | 'dark' | 'light';
+export type ResolvedThemeMode = 'dark' | 'light';
+export type AccentTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'mist' | 'mauve';
+export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
-  key: StyleTheme;
+  key: AccentTheme;
   label: string;
-  group: 'dark' | 'light';
   swatch: string;
-  bg: string;
 }
 
-export const THEME_OPTIONS: ThemeOption[] = [
-  { key: 'gold', label: '黑金', group: 'dark', swatch: '#C9A24B', bg: '#0A0B0E' },
-  { key: 'cyber', label: '青石', group: 'dark', swatch: '#4FACB8', bg: '#090D12' },
-  { key: 'moss', label: '松烟', group: 'dark', swatch: '#7A9E87', bg: '#0A0E0C' },
-  { key: 'clay', label: '陶土', group: 'dark', swatch: '#C48470', bg: '#0F0C0B' },
-  { key: 'oat', label: '燕麦', group: 'light', swatch: '#8C6B4A', bg: '#F4F1EA' },
-  { key: 'mist', label: '雾蓝', group: 'light', swatch: '#5B7A96', bg: '#EFF2F5' },
-  { key: 'mauve', label: '藕灰', group: 'light', swatch: '#8A7385', bg: '#F3F0F2' }
+export const MODE_OPTIONS: { key: ThemeMode; label: string }[] = [
+  { key: 'system', label: '跟随系统' },
+  { key: 'dark', label: '深色' },
+  { key: 'light', label: '浅色' }
 ];
 
-export function normalizeStyleTheme(raw: unknown): StyleTheme {
-  return THEME_OPTIONS.some((t) => t.key === raw) ? (raw as StyleTheme) : 'gold';
+export const MODE_BG: Record<ResolvedThemeMode, string> = {
+  dark: '#0B0C0F',
+  light: '#F6F6F7'
+};
+
+export const ACCENT_OPTIONS: ThemeOption[] = [
+  { key: 'gold', label: '曜金', swatch: '#C9A24B' },
+  { key: 'cyber', label: '青石', swatch: '#4FACB8' },
+  { key: 'moss', label: '松烟', swatch: '#78A388' },
+  { key: 'clay', label: '陶土', swatch: '#C78672' },
+  { key: 'mist', label: '雾蓝', swatch: '#7296BA' },
+  { key: 'mauve', label: '藕灰', swatch: '#A88AA2' }
+];
+
+export const THEME_OPTIONS = ACCENT_OPTIONS;
+
+const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
+const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
+
+export function normalizeStyleTheme(raw: unknown): AccentTheme {
+  if (raw === 'oat') return 'gold';
+  return ACCENT_OPTIONS.some((t) => t.key === raw) ? (raw as AccentTheme) : 'gold';
+}
+
+export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): ThemeMode {
+  if (rawMode === 'system' || rawMode === 'dark' || rawMode === 'light') {
+    return rawMode;
+  }
+  if (typeof rawLegacyStyle === 'string') {
+    if (LEGACY_LIGHT_STYLES.has(rawLegacyStyle)) return 'light';
+    if (LEGACY_DARK_STYLES.has(rawLegacyStyle)) return 'dark';
+  }
+  return 'system';
 }
 
 export type Slot = 'morning' | 'day' | 'evening';
@@ -69,6 +97,7 @@ export interface TimerState {
 
 export interface HostState {
   name: string;
+  themeMode: ThemeMode;
   style: StyleTheme;
   sound: boolean;
   coins: number;
@@ -175,6 +204,7 @@ export function createDefaultState(): HostState {
   const win = windowNow();
   return {
     name: '宿主',
+    themeMode: 'system',
     style: 'gold',
     sound: true,
     coins: 0,
@@ -310,6 +340,7 @@ export function normalizeHostState(raw: unknown): HostState {
   const merged: HostState = {
     ...base,
     ...(rawV2 as Partial<HostState>),
+    themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
     style: normalizeStyleTheme(rawV2.style),
     coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
     tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? (rawV2.tasks as TaskItem[]) : base.tasks,
@@ -436,6 +467,7 @@ export function loadHostState(): HostState {
       return {
         ...base,
         name: rawV1.name || base.name,
+        themeMode: normalizeThemeMode(undefined, rawV1.style),
         style: normalizeStyleTheme(rawV1.style),
         sound: rawV1.sound !== false,
         tasks: base.tasks.concat(customV1)

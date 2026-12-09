@@ -24,13 +24,18 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#07090E'
+  themeColor: '#0B0C0F'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN">
-      <body data-style="gold" className="font-sans antialiased" suppressHydrationWarning>
+    <html lang="zh-CN" data-mode="dark" data-accent="gold" suppressHydrationWarning>
+      <body
+        data-mode="dark"
+        data-accent="gold"
+        className="font-sans antialiased"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>

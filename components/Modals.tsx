@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { THEME_OPTIONS, type StyleTheme, type TaskItem } from '@/lib/host-data';
+import {
+  ACCENT_OPTIONS,
+  MODE_OPTIONS,
+  type StyleTheme,
+  type TaskItem,
+  type ThemeMode
+} from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { IconClose, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
 
@@ -207,12 +213,14 @@ export function ManualEntryModal({
 export function SettingsModal({
   open,
   hostName,
+  themeMode,
   styleTheme,
   soundEnabled,
   authToken,
   syncStatus,
   onClose,
   onSaveName,
+  onSetThemeMode,
   onSetStyle,
   onToggleSound,
   onCopyToken,
@@ -224,12 +232,14 @@ export function SettingsModal({
 }: {
   open: boolean;
   hostName: string;
+  themeMode: ThemeMode;
   styleTheme: StyleTheme;
   soundEnabled: boolean;
   authToken?: string | null;
   syncStatus?: SyncStatus;
   onClose: () => void;
   onSaveName: (name: string) => void;
+  onSetThemeMode: (mode: ThemeMode) => void;
   onSetStyle: (style: StyleTheme) => void;
   onToggleSound: () => void;
   onCopyToken?: () => void;
@@ -247,9 +257,6 @@ export function SettingsModal({
   }, [open, hostName]);
 
   if (!open) return null;
-
-  const darkThemes = THEME_OPTIONS.filter((t) => t.group === 'dark');
-  const lightThemes = THEME_OPTIONS.filter((t) => t.group === 'light');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
@@ -290,30 +297,24 @@ export function SettingsModal({
           </button>
 
           <div className="mt-4 pt-3 border-t border-line space-y-3">
-            <div className="space-y-2">
-              <span className="text-[13px] font-medium text-text-sub block">视觉风格</span>
-
+            <div className="space-y-3">
               <div>
-                <span className="text-[11px] text-text-muted block mb-1.5">深色</span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {darkThemes.map((opt) => {
-                    const active = styleTheme === opt.key;
+                <span className="text-[13px] font-medium text-text-sub block mb-1.5">外观模式</span>
+                <div className="grid grid-cols-3 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
+                  {MODE_OPTIONS.map((opt) => {
+                    const active = themeMode === opt.key;
                     return (
                       <button
                         key={opt.key}
                         type="button"
-                        onClick={() => onSetStyle(opt.key)}
-                        className={`min-h-[36px] px-2 py-1.5 rounded-xl text-xs border transition-colors flex items-center justify-center gap-1.5 ${
+                        onClick={() => onSetThemeMode(opt.key)}
+                        className={`min-h-[36px] py-1.5 rounded-lg text-xs transition-colors ${
                           active
-                            ? 'border-primary bg-primary/15 text-glow font-bold'
-                            : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
+                            ? 'bg-primary text-btn-ink font-bold'
+                            : 'text-text-sub hover:text-text-main font-medium'
                         }`}
                       >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
-                          style={{ backgroundColor: opt.swatch }}
-                        />
-                        <span>{opt.label}</span>
+                        {opt.label}
                       </button>
                     );
                   })}
@@ -321,9 +322,9 @@ export function SettingsModal({
               </div>
 
               <div>
-                <span className="text-[11px] text-text-muted block mb-1.5">浅色莫兰迪</span>
+                <span className="text-[13px] font-medium text-text-sub block mb-1.5">主题色</span>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {lightThemes.map((opt) => {
+                  {ACCENT_OPTIONS.map((opt) => {
                     const active = styleTheme === opt.key;
                     return (
                       <button

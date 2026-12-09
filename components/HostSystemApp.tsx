@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
-  THEME_OPTIONS,
+  MODE_BG,
   nowStamp,
   createDefaultState,
   hasLocalHostState,
@@ -17,9 +17,11 @@ import {
   todayStr,
   windowNow,
   type HostState,
+  type ResolvedThemeMode,
   type StyleTheme,
   type Slot,
-  type TaskItem
+  type TaskItem,
+  type ThemeMode
 } from '@/lib/host-data';
 import {
   apiFetchState,
@@ -47,12 +49,24 @@ import {
   type ToastItem
 } from '@/components/Modals';
 
-function applyStyleTheme(style: StyleTheme): void {
-  document.documentElement.setAttribute('data-style', style);
-  document.body.setAttribute('data-style', style);
-  const bg = THEME_OPTIONS.find((t) => t.key === style)?.bg || '#0A0B0E';
+function resolveThemeMode(mode: ThemeMode): ResolvedThemeMode {
+  if (mode === 'dark' || mode === 'light') return mode;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'dark';
+}
+
+function applyAppearance(mode: ThemeMode, accent: StyleTheme): void {
+  const resolved = resolveThemeMode(mode);
+  document.documentElement.setAttribute('data-mode', resolved);
+  document.documentElement.setAttribute('data-accent', accent);
+  document.documentElement.removeAttribute('data-style');
+  document.body.setAttribute('data-mode', resolved);
+  document.body.setAttribute('data-accent', accent);
+  document.body.removeAttribute('data-style');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', bg);
+  if (meta) meta.setAttribute('content', MODE_BG[resolved]);
 }
 
 export function HostSystemApp() {
@@ -124,7 +138,7 @@ export function HostSystemApp() {
     setState(local);
     saveHostState(local);
     SoundFX.enabled = local.sound !== false;
-    applyStyleTheme(local.style);
+    applyAppearance(local.themeMode, local.style);
 
     const initAudio = () => SoundFX.init();
     document.addEventListener('click', initAudio, { once: true });
@@ -168,7 +182,7 @@ export function HostSystemApp() {
         }
         latestStateRef.current = merged;
         SoundFX.enabled = merged.sound !== false;
-        applyStyleTheme(merged.style);
+        applyAppearance(merged.themeMode, merged.style);
         setState(merged);
         syncReadyRef.current = true;
         setSyncReady(true);
@@ -253,7 +267,7 @@ export function HostSystemApp() {
           latestStateRef.current = merged;
           saveHostState(merged);
           SoundFX.enabled = merged.sound !== false;
-          applyStyleTheme(merged.style);
+          applyAppearance(merged.themeMode, merged.style);
           setState(merged);
           if (addedLedger > 0) {
             pushToast(
@@ -293,10 +307,25 @@ export function HostSystemApp() {
     };
   }, [flushCloudSync, pushToast]);
 
+  useEffect(() => {
+    applyAppearance(state.themeMode, state.style);
+    if (state.themeMode !== 'system' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyAppearance('system', state.style);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [state.themeMode, state.style]);
+
   const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
+  const handleSetThemeMode = (themeMode: ThemeMode) => {
+    applyAppearance(themeMode, state.style);
+    updateState((prev) => ({ ...prev, themeMode }));
+    SoundFX.ding();
+  };
+
   const handleSetStyle = (style: StyleTheme) => {
-    applyStyleTheme(style);
+    applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
     SoundFX.ding();
   };
@@ -659,7 +688,7 @@ export function HostSystemApp() {
     saveHostState(initial);
     latestStateRef.current = initial;
     SoundFX.enabled = initial.sound !== false;
-    applyStyleTheme(initial.style);
+    applyAppearance(initial.themeMode, initial.style);
     setAuthToken(token);
     setState(initial);
     setSyncReady(true);
@@ -684,7 +713,7 @@ export function HostSystemApp() {
     saveHostState(next);
     latestStateRef.current = next;
     SoundFX.enabled = next.sound !== false;
-    applyStyleTheme(next.style);
+    applyAppearance(next.themeMode, next.style);
     setAuthToken(token);
     setState(next);
     setSyncReady(true);
@@ -720,7 +749,7 @@ export function HostSystemApp() {
     const fresh = createDefaultState();
     latestStateRef.current = fresh;
     SoundFX.enabled = fresh.sound !== false;
-    applyStyleTheme(fresh.style);
+    applyAppearance(fresh.themeMode, fresh.style);
     setState(fresh);
     setSettingsOpen(false);
     setBootOpen(false);
@@ -784,7 +813,7 @@ export function HostSystemApp() {
         }
         if (!window.confirm('导入将整体覆盖当前进度与指令库，确认继续？')) return;
         const nextState = normalizeHostState(imported);
-        applyStyleTheme(nextState.style);
+        applyAppearance(nextState.themeMode, nextState.style);
         updateState(() => nextState);
         setSettingsOpen(false);
         setActiveTab('directive');
@@ -800,7 +829,7 @@ export function HostSystemApp() {
   const handleResetAll = () => {
     if (!window.confirm('确认重置所有赏金与指令池为初始状态？')) return;
     const fresh = createDefaultState();
-    applyStyleTheme(fresh.style);
+    applyAppearance(fresh.themeMode, fresh.style);
     updateState(() => fresh);
     setSettingsOpen(false);
     setActiveTab('directive');
@@ -929,12 +958,14 @@ export function HostSystemApp() {
       <SettingsModal
         open={settingsOpen}
         hostName={state.name}
+        themeMode={state.themeMode}
         styleTheme={state.style}
         soundEnabled={state.sound}
         authToken={authToken}
         syncStatus={syncStatus}
         onClose={() => setSettingsOpen(false)}
         onSaveName={handleSaveName}
+        onSetThemeMode={handleSetThemeMode}
         onSetStyle={handleSetStyle}
         onToggleSound={handleToggleSound}
         onCopyToken={handleCopyToken}

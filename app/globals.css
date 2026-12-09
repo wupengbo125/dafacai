@@ -3,10 +3,18 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   1. 七套视觉风格语义令牌 (4 深夜间仪器 + 3 浅白天莫兰迪)
+   1. 外观模式（纯中性深/浅底座）与 6 种主题强调色（仅作用于按钮与重点文字）
    ========================================================================== */
-:root {
-  --btn-ink: #0a0b0e;
+:root,
+html[data-mode="dark"],
+body[data-mode="dark"] {
+  --bg-base: #0b0c0f;
+  --panel-bg: #12141a;
+  --panel-sub-bg: #191c24;
+  --text-main: #f3f4f6;
+  --text-sub: #b4bcc8;
+  --text-muted: #7b8391;
+  --btn-ink: #0b0c0f;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --positive: #34d399;
@@ -15,209 +23,168 @@
   --negative-bg: rgba(244, 63, 94, 0.14);
   --negative-border: rgba(251, 113, 133, 0.32);
   --overlay-bg: rgba(0, 0, 0, 0.78);
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.36);
   --shadow-dock: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(var(--primary-rgb), 0.14);
+  --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --float-floor: rgba(0, 0, 0, 0.5);
   --ghost-bg: rgba(255, 255, 255, 0.04);
-  --toast-bg: rgba(17, 19, 24, 0.94);
+  --toast-bg: rgba(18, 20, 26, 0.95);
+  --grid-color: rgba(255, 255, 255, 0.025);
+  --accent-health: #34d399;
+  --accent-life: #94a3b8;
   color-scheme: dark;
 }
 
-/* 1. 黑金 (Brushed Gold) */
+html[data-mode="light"],
+body[data-mode="light"] {
+  --bg-base: #f6f6f7;
+  --panel-bg: #ffffff;
+  --panel-sub-bg: #eef0f3;
+  --text-main: #181a1f;
+  --text-sub: #4b525e;
+  --text-muted: #7d8592;
+  --btn-ink: #ffffff;
+  --border-subtle: rgba(24, 26, 31, 0.08);
+  --border-strong: rgba(24, 26, 31, 0.16);
+  --positive: #1f8a65;
+  --positive-bg: rgba(31, 138, 101, 0.11);
+  --negative: #c94655;
+  --negative-bg: rgba(201, 70, 85, 0.10);
+  --negative-border: rgba(201, 70, 85, 0.28);
+  --overlay-bg: rgba(17, 19, 24, 0.42);
+  --shadow-card: 0 8px 24px rgba(17, 24, 39, 0.07);
+  --shadow-dock: 0 8px 24px rgba(17, 24, 39, 0.10);
+  --shadow-float: 0 20px 42px -12px rgba(17, 24, 39, 0.14), 0 4px 12px rgba(17, 24, 39, 0.05);
+  --float-floor: rgba(17, 24, 39, 0.12);
+  --ghost-bg: rgba(0, 0, 0, 0.03);
+  --toast-bg: rgba(255, 255, 255, 0.96);
+  --grid-color: rgba(24, 26, 31, 0.03);
+  --accent-health: #1f8a65;
+  --accent-life: #6b7280;
+  color-scheme: light;
+}
+
+/* 强调色（深色与默认基准） */
 :root,
-html[data-style="gold"],
-body[data-style="gold"] {
+html[data-accent="gold"],
+body[data-accent="gold"] {
   --primary: #c9a24b;
   --primary-bright: #dfc078;
   --primary-rgb: 201, 162, 75;
   --secondary: #8c6d2e;
   --secondary-rgb: 140, 109, 46;
-  --bg-base: #0a0b0e;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(201, 162, 75, 0.08), transparent 65%);
-  --panel-bg: #111318;
-  --panel-sub-bg: #171a21;
-  --text-main: #f4f5f7;
-  --text-sub: #b8c0cc;
-  --text-muted: #7c8594;
   --accent-wealth: #c9a24b;
-  --accent-health: #34d399;
-  --accent-life: #94a3b8;
-  --grid-color: rgba(201, 162, 75, 0.03);
 }
 
-/* 2. 青石 (Slate Teal) */
-html[data-style="cyber"],
-body[data-style="cyber"] {
+html[data-accent="cyber"],
+body[data-accent="cyber"] {
   --primary: #4facb8;
   --primary-bright: #82cbd4;
   --primary-rgb: 79, 172, 184;
   --secondary: #3a7a8c;
   --secondary-rgb: 58, 122, 140;
-  --bg-base: #090d12;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(79, 172, 184, 0.08), transparent 65%);
-  --panel-bg: #10161e;
-  --panel-sub-bg: #161f2a;
-  --text-main: #f1f5f8;
-  --text-sub: #aec1d1;
-  --text-muted: #6f8599;
   --accent-wealth: #4facb8;
-  --accent-health: #34d399;
-  --accent-life: #849bb0;
-  --grid-color: rgba(79, 172, 184, 0.035);
 }
 
-/* 3. 松烟 (Deep Morandi Sage) */
-html[data-style="moss"],
-body[data-style="moss"] {
-  --primary: #7a9e87;
-  --primary-bright: #9ebea9;
-  --primary-rgb: 122, 158, 135;
+html[data-accent="moss"],
+body[data-accent="moss"] {
+  --primary: #78a388;
+  --primary-bright: #9ec3ac;
+  --primary-rgb: 120, 163, 136;
   --secondary: #53715e;
   --secondary-rgb: 83, 113, 94;
-  --bg-base: #0a0e0c;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(122, 158, 135, 0.08), transparent 65%);
-  --panel-bg: #111714;
-  --panel-sub-bg: #18211c;
-  --text-main: #f2f5f3;
-  --text-sub: #b5c2ba;
-  --text-muted: #7b8c82;
-  --accent-wealth: #7a9e87;
-  --accent-health: #34d399;
-  --accent-life: #8ea196;
-  --grid-color: rgba(122, 158, 135, 0.032);
+  --accent-wealth: #78a388;
 }
 
-/* 4. 陶土 (Deep Morandi Terracotta) */
-html[data-style="clay"],
-body[data-style="clay"] {
-  --primary: #c48470;
-  --primary-bright: #daa493;
-  --primary-rgb: 196, 132, 112;
+html[data-accent="clay"],
+body[data-accent="clay"] {
+  --primary: #c78672;
+  --primary-bright: #dfa795;
+  --primary-rgb: 199, 134, 114;
   --secondary: #8a5748;
   --secondary-rgb: 138, 87, 72;
-  --bg-base: #0f0c0b;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(196, 132, 112, 0.08), transparent 65%);
-  --panel-bg: #181311;
-  --panel-sub-bg: #221b18;
-  --text-main: #f6f3f1;
-  --text-sub: #c9bcb6;
-  --text-muted: #8f807a;
-  --accent-wealth: #c48470;
-  --accent-health: #34d399;
-  --accent-life: #a6958e;
-  --grid-color: rgba(196, 132, 112, 0.032);
+  --accent-wealth: #c78672;
 }
 
-/* 5. 燕麦 (Light Morandi Oat Paper) */
-html[data-style="oat"],
-body[data-style="oat"] {
-  --primary: #8c6b4a;
-  --primary-bright: #6f5236;
-  --primary-rgb: 140, 107, 74;
-  --secondary: #a68b6d;
-  --secondary-rgb: 166, 139, 109;
-  --bg-base: #f4f1ea;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(140, 107, 74, 0.07), transparent 65%);
-  --panel-bg: #fcfbf8;
-  --panel-sub-bg: #ece7dd;
-  --text-main: #2a2520;
-  --text-sub: #5c5349;
-  --text-muted: #8a7f73;
-  --btn-ink: #ffffff;
-  --border-subtle: rgba(42, 37, 32, 0.09);
-  --border-strong: rgba(42, 37, 32, 0.17);
-  --positive: #2d7a5c;
-  --positive-bg: rgba(45, 122, 92, 0.12);
-  --negative: #b54d58;
-  --negative-bg: rgba(181, 77, 88, 0.11);
-  --negative-border: rgba(181, 77, 88, 0.28);
-  --overlay-bg: rgba(24, 24, 28, 0.42);
-  --shadow-card: 0 8px 24px rgba(42, 37, 32, 0.08);
-  --shadow-dock: 0 8px 24px rgba(42, 37, 32, 0.12);
-  --shadow-float: 0 20px 42px -12px rgba(42, 37, 32, 0.16), 0 4px 12px rgba(42, 37, 32, 0.06);
-  --float-floor: rgba(42, 37, 32, 0.14);
-  --ghost-bg: rgba(0, 0, 0, 0.035);
-  --toast-bg: rgba(255, 255, 255, 0.96);
-  --accent-wealth: #8c6b4a;
-  --accent-health: #2d7a5c;
-  --accent-life: #7a7066;
-  --grid-color: rgba(42, 37, 32, 0.035);
-  color-scheme: light;
+html[data-accent="mist"],
+body[data-accent="mist"] {
+  --primary: #7296ba;
+  --primary-bright: #9bb8d6;
+  --primary-rgb: 114, 150, 186;
+  --secondary: #506e8c;
+  --secondary-rgb: 80, 110, 140;
+  --accent-wealth: #7296ba;
 }
 
-/* 6. 雾蓝 (Light Morandi Mist Blue) */
-html[data-style="mist"],
-body[data-style="mist"] {
-  --primary: #5b7a96;
-  --primary-bright: #435e77;
-  --primary-rgb: 91, 122, 150;
-  --secondary: #7b96ad;
-  --secondary-rgb: 123, 150, 173;
-  --bg-base: #eff2f5;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(91, 122, 150, 0.07), transparent 65%);
-  --panel-bg: #fafbfc;
-  --panel-sub-bg: #e4e9ef;
-  --text-main: #1f2933;
-  --text-sub: #4f5d6b;
-  --text-muted: #7a8794;
-  --btn-ink: #ffffff;
-  --border-subtle: rgba(31, 41, 51, 0.09);
-  --border-strong: rgba(31, 41, 51, 0.17);
-  --positive: #287a5f;
-  --positive-bg: rgba(40, 122, 95, 0.12);
-  --negative: #b34d5b;
-  --negative-bg: rgba(179, 77, 91, 0.11);
-  --negative-border: rgba(179, 77, 91, 0.28);
-  --overlay-bg: rgba(24, 24, 28, 0.42);
-  --shadow-card: 0 8px 24px rgba(31, 41, 51, 0.08);
-  --shadow-dock: 0 8px 24px rgba(31, 41, 51, 0.12);
-  --shadow-float: 0 20px 42px -12px rgba(31, 41, 51, 0.16), 0 4px 12px rgba(31, 41, 51, 0.06);
-  --float-floor: rgba(31, 41, 51, 0.14);
-  --ghost-bg: rgba(0, 0, 0, 0.035);
-  --toast-bg: rgba(255, 255, 255, 0.96);
-  --accent-wealth: #5b7a96;
-  --accent-health: #287a5f;
-  --accent-life: #6b7b8c;
-  --grid-color: rgba(31, 41, 51, 0.035);
-  color-scheme: light;
+html[data-accent="mauve"],
+body[data-accent="mauve"] {
+  --primary: #a88aa2;
+  --primary-bright: #c5adc0;
+  --primary-rgb: 168, 138, 162;
+  --secondary: #7c6277;
+  --secondary-rgb: 124, 98, 119;
+  --accent-wealth: #a88aa2;
 }
 
-/* 7. 藕灰 (Light Morandi Mauve Gray) */
-html[data-style="mauve"],
-body[data-style="mauve"] {
-  --primary: #8a7385;
-  --primary-bright: #6e5869;
-  --primary-rgb: 138, 115, 133;
-  --secondary: #a38f9f;
-  --secondary-rgb: 163, 143, 159;
-  --bg-base: #f3f0f2;
-  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(138, 115, 133, 0.07), transparent 65%);
-  --panel-bg: #fbf9fa;
-  --panel-sub-bg: #eae4e8;
-  --text-main: #2b242a;
-  --text-sub: #5d525b;
-  --text-muted: #8a7d87;
-  --btn-ink: #ffffff;
-  --border-subtle: rgba(43, 36, 42, 0.09);
-  --border-strong: rgba(43, 36, 42, 0.17);
-  --positive: #2e7b5e;
-  --positive-bg: rgba(46, 123, 94, 0.12);
-  --negative: #b44b5c;
-  --negative-bg: rgba(180, 75, 92, 0.11);
-  --negative-border: rgba(180, 75, 92, 0.28);
-  --overlay-bg: rgba(24, 24, 28, 0.42);
-  --shadow-card: 0 8px 24px rgba(43, 36, 42, 0.08);
-  --shadow-dock: 0 8px 24px rgba(43, 36, 42, 0.12);
-  --shadow-float: 0 20px 42px -12px rgba(43, 36, 42, 0.16), 0 4px 12px rgba(43, 36, 42, 0.06);
-  --float-floor: rgba(43, 36, 42, 0.14);
-  --ghost-bg: rgba(0, 0, 0, 0.035);
-  --toast-bg: rgba(255, 255, 255, 0.96);
-  --accent-wealth: #8a7385;
-  --accent-health: #2e7b5e;
-  --accent-life: #7d6f7a;
-  --grid-color: rgba(43, 36, 42, 0.035);
-  color-scheme: light;
+/* 浅色模式下的高对比度强调色覆写 */
+html[data-mode="light"][data-accent="gold"],
+body[data-mode="light"][data-accent="gold"] {
+  --primary: #9c7429;
+  --primary-bright: #7d5b1d;
+  --primary-rgb: 156, 116, 41;
+  --secondary: #b59252;
+  --secondary-rgb: 181, 146, 82;
+  --accent-wealth: #9c7429;
+}
+
+html[data-mode="light"][data-accent="cyber"],
+body[data-mode="light"][data-accent="cyber"] {
+  --primary: #2d7f8c;
+  --primary-bright: #21646f;
+  --primary-rgb: 45, 127, 140;
+  --secondary: #569ca7;
+  --secondary-rgb: 86, 156, 167;
+  --accent-wealth: #2d7f8c;
+}
+
+html[data-mode="light"][data-accent="moss"],
+body[data-mode="light"][data-accent="moss"] {
+  --primary: #4a785c;
+  --primary-bright: #396048;
+  --primary-rgb: 74, 120, 92;
+  --secondary: #6d967d;
+  --secondary-rgb: 109, 150, 125;
+  --accent-wealth: #4a785c;
+}
+
+html[data-mode="light"][data-accent="clay"],
+body[data-mode="light"][data-accent="clay"] {
+  --primary: #a65f4b;
+  --primary-bright: #874b3a;
+  --primary-rgb: 166, 95, 75;
+  --secondary: #c2806d;
+  --secondary-rgb: 194, 128, 109;
+  --accent-wealth: #a65f4b;
+}
+
+html[data-mode="light"][data-accent="mist"],
+body[data-mode="light"][data-accent="mist"] {
+  --primary: #4b7094;
+  --primary-bright: #3a5978;
+  --primary-rgb: 75, 112, 148;
+  --secondary: #7091b0;
+  --secondary-rgb: 112, 145, 176;
+  --accent-wealth: #4b7094;
+}
+
+html[data-mode="light"][data-accent="mauve"],
+body[data-mode="light"][data-accent="mauve"] {
+  --primary: #7e5f78;
+  --primary-bright: #64495f;
+  --primary-rgb: 126, 95, 120;
+  --secondary: #9d8097;
+  --secondary-rgb: 157, 128, 151;
+  --accent-wealth: #7e5f78;
 }
 
 /* ==========================================================================
@@ -236,7 +203,6 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--bg-base);
-  background-image: var(--bg-halo);
   color: var(--text-main);
   overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.2s ease;
