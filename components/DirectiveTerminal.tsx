@@ -8,6 +8,7 @@ import {
   type TaskItem,
   type TimerState
 } from '@/lib/host-data';
+import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 
 interface DirectiveTerminalProps {
   state: HostState;
@@ -81,17 +82,16 @@ export function DirectiveTerminal({
     onTimerChange({ ...timer, remaining: secondsLeft, endsAt: null });
   };
 
-
   return (
     <section className="flex-1 flex flex-col gap-3">
       {/* 顶部核心指标：宿主执行统计 */}
       <div className="hud-frame-wrap">
-        <div className="hud-frame-body px-4 py-2.5">
+        <div className="hud-frame-body px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-text-muted font-bold tracking-wider">
+            <span className="text-xs text-text-sub font-semibold tracking-wider">
               {state.name || '宿主'}
             </span>
-            <div className="flex items-center gap-3 text-[11px] text-text-muted">
+            <div className="flex items-center gap-4 text-xs text-text-muted">
               <span>
                 已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
               </span>
@@ -106,14 +106,14 @@ export function DirectiveTerminal({
       {/* 中央指令台 */}
       {task ? (
         <div className="hud-frame-wrap hud-frame-strong flex-1 flex flex-col">
-          <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative overflow-hidden">
+          <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative">
             <div className="holo-scanner" aria-hidden="true" />
 
             <div>
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08]">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary-bright animate-ping" />
-                  <span className="text-xs font-black tracking-[0.18em] text-glow">系统指令</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  <span className="text-xs font-bold tracking-[0.16em] text-glow">系统指令</span>
                 </div>
                 <span className="font-hud tabular-hud text-[11px] tracking-widest text-text-muted">
                   DIRECTIVE #{String(state.directiveSeq).padStart(3, '0')}
@@ -121,35 +121,45 @@ export function DirectiveTerminal({
               </div>
 
               <div key={`${task.id}-${state.directiveSeq}`} className="animate-directive-in">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-3.5 gap-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border border-primary/45 bg-primary/15 text-glow font-hud tabular-hud">
-                      {task.minutes > 0 ? `⏱ ${task.minutes} 分钟` : '⚡ 即时确认'}
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow font-hud tabular-hud">
+                      {task.minutes > 0 ? (
+                        <>
+                          <IconClock className="w-3.5 h-3.5" />
+                          <span>{task.minutes} 分钟</span>
+                        </>
+                      ) : (
+                        <>
+                          <IconBolt className="w-3.5 h-3.5" />
+                          <span>即时确认</span>
+                        </>
+                      )}
                     </span>
-                    <span className="px-2 py-1 rounded-md text-[11px] font-bold border border-white/15 bg-white/5 text-text-sub">
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white/[0.06] text-text-sub">
                       {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
                     </span>
                   </span>
-                  <span className="font-hud tabular-hud text-[11px] font-bold text-emerald-400">
+                  <span className="font-hud tabular-hud text-xs font-semibold text-emerald-400 shrink-0">
                     赏金 ¥{task.coins}
                   </span>
                 </div>
 
-                <h2 className="text-xl font-black leading-snug tracking-wide text-text-main mb-2.5">
+                <h2 className="text-[22px] font-bold leading-snug tracking-tight text-text-main mb-2.5">
                   {task.title}
                 </h2>
 
-                <p className="text-[13px] text-text-sub leading-relaxed mb-4">{task.desc}</p>
+                <p className="text-sm text-text-sub leading-relaxed mb-5">{task.desc}</p>
 
                 {/* 内置执行计时器 */}
                 {task.minutes > 0 && (
-                  <div className="rounded-xl bg-black/50 border border-white/10 px-4 py-3 mb-4 flex items-center justify-between gap-3">
+                  <div className="rounded-xl bg-black/30 border border-white/[0.07] px-4 py-3.5 mb-5 flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-[11px] text-text-muted mb-0.5">
-                        执行倒计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
+                      <div className="text-xs text-text-muted mb-0.5">
+                        计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
                       </div>
                       <div
-                        className={`font-hud tabular-hud text-2xl font-black ${
+                        className={`font-hud tabular-hud text-3xl font-bold leading-none ${
                           secondsLeft === 0 ? 'text-emerald-400' : 'text-glow'
                         }`}
                       >
@@ -167,7 +177,7 @@ export function DirectiveTerminal({
                             startTimer(secondsLeft);
                           }
                         }}
-                        className="btn-hud-ghost px-3.5 py-1.5 text-xs font-bold"
+                        className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
                       >
                         {running
                           ? '暂停'
@@ -183,7 +193,7 @@ export function DirectiveTerminal({
                           onClick={() => {
                             onTimerChange(null);
                           }}
-                          className="btn-hud-ghost px-2.5 py-1.5 text-xs"
+                          className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
                         >
                           重置
                         </button>
@@ -198,26 +208,25 @@ export function DirectiveTerminal({
               <button
                 type="button"
                 onClick={onComplete}
-                className="btn-hud-primary w-full py-3.5 px-4 text-sm sm:text-[15px] tracking-wider flex items-center justify-center gap-2"
+                className="btn-hud-primary w-full py-3 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
               >
-                <span>⚡</span>
+                <IconBolt className="w-4 h-4" />
                 <span>确认完成 · 入账 ¥{task.coins}</span>
               </button>
 
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={onReroll}
-                  disabled={rerollUsed}
-                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
-                    rerollUsed
-                      ? 'border-white/10 text-text-muted cursor-not-allowed'
-                      : 'border-amber-400/40 text-amber-300 hover:bg-amber-500/10'
-                  }`}
-                >
-                  {rerollUsed ? '本条已换过' : '换一条'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={onReroll}
+                disabled={rerollUsed}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
+                  rerollUsed
+                    ? 'border-white/[0.07] text-text-muted cursor-not-allowed'
+                    : 'border-white/15 text-text-sub hover:border-primary/45 hover:text-text-main'
+                }`}
+              >
+                <IconRefresh className="w-3.5 h-3.5" />
+                <span>{rerollUsed ? '本条已换过' : '换一条'}</span>
+              </button>
             </div>
           </div>
         </div>

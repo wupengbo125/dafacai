@@ -11,6 +11,7 @@ import {
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
+import { IconCheck, IconPlus } from '@/components/Icons';
 
 export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
 
@@ -56,7 +57,7 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
   };
   return (
     <div>
-      <span className="text-[11px] text-text-muted block mb-1">执行时段（可多选）</span>
+      <span className="text-xs text-text-muted block mb-1.5">执行时段（可多选）</span>
       <div className="grid grid-cols-3 gap-1.5">
         {ALL_SLOTS.map((slot) => {
           const on = value.includes(slot);
@@ -65,19 +66,19 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
               key={slot}
               type="button"
               onClick={() => toggle(slot)}
-              className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition-colors ${
+              className={`min-h-[38px] py-2 px-1.5 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
                 on
-                  ? 'border-primary bg-primary/15 text-glow'
-                  : 'border-white/15 bg-black/65 text-text-muted hover:text-text-main'
+                  ? 'border-primary/60 bg-primary/15 text-glow'
+                  : 'border-white/12 bg-black/40 text-text-muted hover:text-text-main'
               }`}
             >
-              {on ? '✓ ' : ''}
-              {SLOT_TEXT[slot]}
+              {on && <IconCheck className="w-3.5 h-3.5 shrink-0" />}
+              <span>{SLOT_TEXT[slot]}</span>
             </button>
           );
         })}
       </div>
-      {value.length === 0 && <p className="text-[10px] text-rose-400 mt-1">至少勾选一个时段</p>}
+      {value.length === 0 && <p className="text-xs text-rose-400 mt-1">至少勾选一个时段</p>}
     </div>
   );
 }
@@ -109,10 +110,6 @@ export function ArchiveView({
   const [editMinutes, setEditMinutes] = useState('0');
   const [editCoins, setEditCoins] = useState('50');
   const [editSlots, setEditSlots] = useState<Slot[]>([...ALL_SLOTS]);
-
-  const [showRewardForm, setShowRewardForm] = useState(false);
-  const [rewardTitle, setRewardTitle] = useState('');
-  const [rewardCost, setRewardCost] = useState('50');
 
   const startEdit = (task: TaskItem) => {
     setEditingId(task.id);
@@ -151,18 +148,17 @@ export function ArchiveView({
     setEditingId(null);
   };
 
-
   return (
     <section className="space-y-3">
       {/* 子视图切换 */}
-      <div className="grid grid-cols-3 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+      <div className="grid grid-cols-3 gap-1.5 bg-panel-bg p-1 rounded-xl border border-white/10">
         <button
           type="button"
           onClick={() => onChangeSubtab('tasks')}
-          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
+          className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'tasks'
-              ? 'font-black bg-primary text-[#07090e]'
-              : 'font-bold text-text-sub hover:text-text-main'
+              ? 'font-bold bg-primary text-[#0a0b0e]'
+              : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
           指令池 (<span className="font-hud tabular-hud">{state.tasks.length}</span>)
@@ -170,10 +166,10 @@ export function ArchiveView({
         <button
           type="button"
           onClick={() => onChangeSubtab('mistakes')}
-          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
+          className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'mistakes'
-              ? 'font-black bg-primary text-[#07090e]'
-              : 'font-bold text-text-sub hover:text-text-main'
+              ? 'font-bold bg-primary text-[#0a0b0e]'
+              : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
           违纪项 (<span className="font-hud tabular-hud">{state.mistakes.length}</span>)
@@ -181,10 +177,10 @@ export function ArchiveView({
         <button
           type="button"
           onClick={() => onChangeSubtab('stats')}
-          className={`min-h-[38px] py-2 rounded-lg text-xs transition-all ${
+          className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'stats'
-              ? 'font-black bg-primary text-[#07090e]'
-              : 'font-bold text-text-sub hover:text-text-main'
+              ? 'font-bold bg-primary text-[#0a0b0e]'
+              : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
           周月报
@@ -208,15 +204,15 @@ export function ArchiveView({
       ) : (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-glow">指令池</h2>
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <h2 className="text-sm font-bold text-glow">指令池</h2>
               <button
                 type="button"
                 onClick={() => {
                   setManagingTasks((p) => !p);
                   setEditingId(null);
                 }}
-                className={`btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0 ${
+                className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
                   managingTasks ? 'border-primary text-glow' : ''
                 }`}
               >
@@ -224,38 +220,38 @@ export function ArchiveView({
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.07]">
               {state.tasks.map((task) => {
                 const isCurrent = task.id === state.currentTaskId;
                 return (
-                  <div key={task.id} className="hud-subcard p-3">
-                    <div className="flex items-start justify-between gap-2.5">
+                  <div key={task.id} className="py-3 first:pt-1 last:pb-1">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className="text-[11px] px-1.5 py-0.5 rounded border border-primary/35 bg-primary/10 text-glow font-hud tabular-hud">
+                        <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud font-medium">
                             {task.minutes > 0 ? `${task.minutes}m` : '即时'}
                           </span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded border border-white/15 bg-white/5 text-text-sub">
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.06] text-text-sub">
                             {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
                           </span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 font-hud tabular-hud">
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-300 font-hud tabular-hud font-medium">
                             ¥{task.coins}
                           </span>
                           {isCurrent && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 font-bold">
-                              当前指令
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-primary/20 text-glow font-semibold">
+                              当前
                             </span>
                           )}
                           {task.doneDate === todayStr() && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">
                               今日已完成
                             </span>
                           )}
                         </div>
-                        <div className="text-xs font-bold text-text-main leading-snug line-clamp-2">
+                        <div className="text-sm font-semibold text-text-main leading-snug line-clamp-2">
                           {task.title}
                         </div>
-                        <div className="text-[11px] text-text-muted mt-1 font-hud tabular-hud">
+                        <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
                           完成 {task.completedCount || 0} 次
                         </div>
                       </div>
@@ -267,14 +263,14 @@ export function ArchiveView({
                             onClick={() =>
                               editingId === task.id ? setEditingId(null) : startEdit(task)
                             }
-                            className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px]"
+                            className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs"
                           >
                             {editingId === task.id ? '收起' : '编辑'}
                           </button>
                           <button
                             type="button"
                             onClick={() => onDeleteTask(task.id)}
-                            className="min-h-[30px] px-2.5 py-1 text-[11px] rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                            className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-rose-500/10 border border-rose-400/30 text-rose-300 hover:bg-rose-500/20 transition-colors"
                           >
                             删除
                           </button>
@@ -285,7 +281,7 @@ export function ArchiveView({
                     {managingTasks && editingId === task.id && (
                       <form
                         onSubmit={handleEditSubmit}
-                        className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2"
+                        className="mt-3 pt-3 border-t border-white/[0.07] space-y-2.5"
                       >
                         <input
                           type="text"
@@ -293,7 +289,7 @@ export function ArchiveView({
                           maxLength={36}
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                         />
                         <input
                           type="text"
@@ -301,11 +297,11 @@ export function ArchiveView({
                           value={editDesc}
                           onChange={(e) => setEditDesc(e.target.value)}
                           placeholder="具体要求（选填）"
-                          className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                         />
                         <div className="grid grid-cols-2 gap-2">
                           <label className="block">
-                            <span className="text-[10px] text-text-muted block mb-1">计时分钟</span>
+                            <span className="text-xs text-text-muted block mb-1">计时分钟</span>
                             <input
                               type="number"
                               inputMode="numeric"
@@ -314,11 +310,11 @@ export function ArchiveView({
                               value={editMinutes}
                               onChange={(e) => setEditMinutes(e.target.value)}
                               placeholder="0"
-                              className="w-full bg-black/65 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                              className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                             />
                           </label>
                           <label className="block">
-                            <span className="text-[10px] text-text-muted block mb-1">赏金（元）</span>
+                            <span className="text-xs text-text-muted block mb-1">赏金（元）</span>
                             <input
                               type="number"
                               inputMode="numeric"
@@ -327,7 +323,7 @@ export function ArchiveView({
                               value={editCoins}
                               onChange={(e) => setEditCoins(e.target.value)}
                               placeholder="1"
-                              className="w-full bg-black/65 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                              className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                             />
                           </label>
                         </div>
@@ -335,7 +331,7 @@ export function ArchiveView({
                         <button
                           type="submit"
                           disabled={editSlots.length === 0}
-                          className={`btn-hud-primary w-full py-2 text-xs font-black ${
+                          className={`btn-hud-primary w-full py-2.5 text-xs ${
                             editSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
                           }`}
                         >
@@ -351,7 +347,7 @@ export function ArchiveView({
             {managingTasks && (
               <form
                 onSubmit={handleTaskSubmit}
-                className="p-3 rounded-xl bg-black/50 border border-primary/40 space-y-2.5"
+                className="pt-3 border-t border-white/[0.08] space-y-2.5"
               >
                 <input
                   type="text"
@@ -360,7 +356,7 @@ export function ArchiveView({
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   placeholder="新增指令名称"
-                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                  className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                 />
                 <input
                   type="text"
@@ -368,11 +364,11 @@ export function ArchiveView({
                   value={taskDesc}
                   onChange={(e) => setTaskDesc(e.target.value)}
                   placeholder="具体要求（选填）"
-                  className="w-full bg-black/65 border border-white/15 rounded-lg px-3 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                  className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="text-[11px] text-text-muted block mb-1">计时分钟（0=不计时）</span>
+                    <span className="text-xs text-text-muted block mb-1">计时分钟（0=不计时）</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -381,11 +377,11 @@ export function ArchiveView({
                       value={taskMinutes}
                       onChange={(e) => setTaskMinutes(e.target.value)}
                       placeholder="0"
-                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                      className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                     />
                   </label>
                   <label className="block">
-                    <span className="text-[11px] text-text-muted block mb-1">赏金（元）</span>
+                    <span className="text-xs text-text-muted block mb-1">赏金（元）</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -394,7 +390,7 @@ export function ArchiveView({
                       value={taskCoins}
                       onChange={(e) => setTaskCoins(e.target.value)}
                       placeholder="1"
-                      className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                      className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                     />
                   </label>
                 </div>
@@ -402,11 +398,12 @@ export function ArchiveView({
                 <button
                   type="submit"
                   disabled={taskSlots.length === 0}
-                  className={`btn-hud-primary w-full py-2 text-xs ${
+                  className={`btn-hud-primary w-full py-2.5 text-xs flex items-center justify-center gap-1.5 ${
                     taskSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
                   }`}
                 >
-                  ＋ 添加指令
+                  <IconPlus className="w-4 h-4" />
+                  <span>添加指令</span>
                 </button>
               </form>
             )}

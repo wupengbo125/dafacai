@@ -1,65 +1,78 @@
-# DESIGN.md — 宿主系统 (Host System HUD)
+---
+name: 宿主系统 (Host System)
+colors:
+  primary: "#c9a24b"
+  primaryBright: "#dfc078"
+  secondary: "#8c6d2e"
+  background: "#0a0b0e"
+  surface: "#111318"
+  surfaceSub: "#171a21"
+  onSurface: "#f4f5f7"
+  onSurfaceSecondary: "#b8c0cc"
+  onSurfaceMuted: "#7c8594"
+  success: "#34a87d"
+  danger: "#fb7185"
+---
+
+# Design System: 宿主系统 (Host System)
 
 ## 1. Visual Theme & Atmosphere
-- **Vibe:** Precision Tactical HUD & Personal Telemetry Terminal ("现实逆袭宿主系统"). High-focus, zero-distraction, mobile-first (`max-width: 460px` centered shell on desktop).
-- **Density:** Daily App Balanced (5/10) — structured dark surfaces with clear breathing room and single-focus directive execution.
-- **Dual-Theme Architecture:**
-  - **Gold HUD (`data-style="gold"` — Default):** Obsidian surfaces paired with warm champagne-gold accents and crisp hairline borders.
-  - **Cyber Holo (`data-style="cyber"`):** Deep slate-navy surfaces paired with electric cyan accents and subtle violet secondary highlights.
+- **Mood:** Precision mechanical watch & disciplined personal telemetry terminal. Quiet, dark obsidian surfaces anchored by restrained brushed champagne gold (`#c9a24b`) or deep slate teal (`#4facb8`). No neon glare, no decorative particle canvas, no scanlines.
+- **Density & Motion:** Daily App Balanced (`5/10`) with fluid CSS easing (`0.18s–0.24s`). All animations animate only `transform` and `opacity` and obey `prefers-reduced-motion: reduce`.
+- **Theme Switch:** Two curated dark themes (`gold` default: Brushed Gold on Obsidian; `cyber`: Slate Teal on Deep Slate) controlled via `body[data-style]`.
 
-## 2. Color Palette & Semantic Tokens
-Never use pure `#000000`. All surfaces use deep obsidian or slate-navy bases with subtle translucent elevation.
+## 2. Color Palette & Roles
+Pure `#000000` and oversaturated purple/blue neon accents are banned.
 
-### Gold HUD Theme (`gold`)
-- **Canvas Background:** Deep Obsidian (`#07090E`) with subtle radial top halo (`rgba(212, 167, 44, 0.10)`).
-- **Card Surface (Elevated):** Carbon Slate (`#0E121B` at 88% opacity, `backdrop-filter: blur(12px)`).
-- **Sub-Card Surface:** Charcoal Ink (`#151B28` at 72% opacity).
-- **Primary Accent:** Champagne Gold (`#EAB308`) / Bright Highlight (`#FDE047`).
-- **Secondary Accent:** Warm Amber Bronze (`#B45309`).
-- **Text Primary:** Crisp Alabaster (`#F8FAFC`).
-- **Text Secondary:** Cool Silver (`#CBD5E1`).
-- **Text Muted:** Slate Gray (`#94A3B8`) — never below 4.5:1 contrast on dark surfaces.
+### Primary Foundation (Gold Default / Slate Teal Alt)
+- **Obsidian Base** (`#0a0b0e` / alt `#090d12`) — Root HTML, body, and fixed top bar solid background (`--bg-base`).
+- **Carbon Slate Panel** (`#111318` / alt `#10161e`) — Primary card and dock fill (`--panel-bg`), framed by `1px solid rgba(255, 255, 255, 0.08)`.
+- **Recessed Surface** (`#171a21` / alt `#161f2a`) — Secondary inset container fill (`--panel-sub-bg`).
 
-### Cyber Holo Theme (`cyber`)
-- **Canvas Background:** Deep Abyssal Navy (`#050914`) with subtle cyan-violet halo (`rgba(6, 182, 212, 0.12)`).
-- **Card Surface (Elevated):** Midnight Navy (`#0B1426` at 88% opacity).
-- **Sub-Card Surface:** Deep Indigo Slate (`#111F38` at 72% opacity).
-- **Primary Accent:** Electric Cyan (`#06B6D4`) / Bright Highlight (`#67E8F9`).
-- **Secondary Accent:** Muted Violet (`#8B5CF6`).
-- **Text Primary:** Ice White (`#F0F9FF`).
-- **Text Secondary:** Pale Sky (`#BAE6FD`).
-- **Text Muted:** Muted Cyan Slate (`#7DD3FC`).
+### Accent & Interactive
+- **Brushed Champagne Gold** (`#c9a24b` / alt Slate Teal `#4facb8`) — Single primary accent for active CTAs, active tabs, and focus borders (`--primary`).
+- **Warm Gold Highlight** (`#dfc078` / alt Pale Teal `#82cbd4`) — Emphasized numeric readouts, active labels, and button hover state (`--primary-bright`).
+- **Deep Bronze** (`#8c6d2e` / alt Muted Slate `#3a7a8c`) — Supporting gradient/tonal anchor (`--secondary`).
 
-### Semantic & Category Tokens (Theme-Aware)
-- **Wealth / Project Breakthrough (`wealth`):** `#F59E0B` (Gold) / `#38BDF8` (Cyber)
-- **Health / Physical (`health`):** `#10B981` (Emerald)
-- **Life / Order (`life`):** `#A78BFA` (Violet)
-- **Danger / Delete:** `#FB7185` (Rose)
+### Typography & Text Hierarchy
+- **Alabaster Ink** (`#f4f5f7` / alt `#f1f5f8`) — Primary headings, task titles, and body copy (`--text-main`).
+- **Cool Silver** (`#b8c0cc` / alt `#aec1d1`) — Descriptions, inactive tabs, secondary labels (`--text-sub`).
+- **Slate Muted** (`#7c8594` / alt `#6f8599`) — Timestamps, counters, helper captions (`--text-muted`).
 
-## 3. Typography & Hierarchy
-- **Primary UI Font:** `"Noto Sans SC", system-ui, -apple-system, sans-serif`
-- **Numeric / HUD Telemetry Font:** `"Orbitron", ui-monospace, monospace` with `font-variant-numeric: tabular-nums` on all counters, EXP, levels, and percentages.
+### Functional States
+- **Emerald Green** (`#34a87d` / Tailwind `emerald-300`/`400`) — Completed directives, positive ledger income, active streak, synced status.
+- **Muted Rose** (`#fb7185` / Tailwind `rose-300`/`400`) — Mistake deductions, negative net balance, delete/revoke actions.
+
+## 3. Typography Rules
+- **Primary Sans:** `"PingFang SC"`, `"Hiragino Sans GB"`, `"Microsoft YaHei"`, `"Noto Sans SC"`, `system-ui`, `sans-serif`.
+- **Telemetry Mono:** `ui-monospace`, `SFMono-Regular`, `Menlo`, `Monaco`, `Consolas`, `monospace` with `font-variant-numeric: tabular-nums` (`tabular-hud`) on all currency amounts, countdown timers, and counters.
 - **Scale:**
-  - Page / Directive Hero Title: `20px` (`text-xl`), `font-bold` / `font-black`, `leading-snug`.
-  - Section Headers: `12px`–`13px`, `tracking-[0.14em]`, uppercase HUD tags.
-  - Body / Descriptions: `13px`–`14px`, `leading-relaxed`, readable contrast.
-  - Micro Labels / Badges: minimum `11px` (`text-[11px]`), avoid unreadable sub-10px text.
+  - Hero Directive / Modal Titles: `22px` (`text-[22px]`), `font-bold`, `leading-snug`, `tracking-tight`.
+  - Section Headings & List Titles: `14px` (`text-sm`), `font-semibold` / `font-bold`.
+  - Body & Descriptions: `13px–14px` (`text-[13px]`–`text-sm`), `leading-relaxed`.
+  - Metadata / Tags / Timestamps: `11px–12px` (`text-[11px]`–`text-xs`). Sub-11px body/label text is avoided.
 
-## 4. Layout & Navigation Architecture
-- **Shell:** Single-column mobile-first container (`max-w-[460px]`, `min-h-[100dvh]`, `px-3.5 pt-3 pb-28`).
-- **Top System Bar:** Compact status indicator + app title + theme switcher (`黑金HUD` / `赛博霓虹`) + replay boot ritual (`⚡`) + sound toggle (`🔊`/`🔇`).
-- **Bottom Fixed Tab Bar:** 3-tab floating dock (`宿主面板` / `当前指令` / `任务库与等级`) with `padding-bottom: max(12px, env(safe-area-inset-bottom))` for full-screen mobile devices.
-- **3 Core Views:**
-  1. **Host Panel (`宿主面板`):** Level badge + editable host name + EXP bar → Main Goal Telemetry card (with quick `+step` increment & edit) + Life Order progress bar → 5-Dimension Attribute Allocation panel (`心性 / 学识 / 秩序 / 精力 / 执行`).
-  2. **Current Directive (`当前指令`):** Single locked directive hero card with category badge, directive sequence `#001`, bold title, action description, System Analysis callout, reward chips, primary CTA (`确认完成 · 领取奖励`), and secondary refresh action (`请求系统刷新指令`).
-  3. **Task Pool & Levels (`任务库与等级`):** Segmented toggle (`任务库管理` / `十阶逆袭等级体系`), collapsible new-task form, 4-category filter pills, scrollable task cards with `锁定` / `删除`, and settings trigger.
-
-## 5. Component Stylings & Motion
-- **HUD Frames:** 1px gradient hairline border (`rgba(var(--primary-rgb), 0.38)` to `rgba(255,255,255,0.08)`), subtle chamfered corners (`clip-path` 12px/10px) or crisp `rounded-2xl` inner cards with restrained glow.
+## 4. Component Stylings
+- **Containers:** Unified `16px` (`rounded-2xl`) outer panel radius and `12px` (`rounded-xl`) inner inset radius. Lists inside panels (`指令池`, `违纪项`, `周月报`) use `1px` horizontal hairline dividers (`divide-y divide-white/[0.07]`) instead of nested bordered cards.
 - **Buttons:**
-  - Primary CTA: High-contrast gradient fill (`var(--primary-bright)` → `var(--primary)`), dark ink text (`#07090E`), `min-h-[44px]`, tactile `active:scale-[0.98]`.
-  - Ghost / Secondary: Translucent surface (`rgba(var(--primary-rgb), 0.08)`), 1px border (`rgba(var(--primary-rgb), 0.3)`), `min-h-[36px]`.
-- **Modals:** Boot ritual modal, Task Completion reward modal, and Settings modal with `backdrop-blur-md` and smooth pop-in animation (`0.28s cubic-bezier(0.22, 1, 0.36, 1)`).
-- **Motion & Performance:**
-  - Lightweight CSS ambient grid; optional subtle particle canvas paused when tab is hidden or `prefers-reduced-motion: reduce` is active.
-  - All animations strictly respect `@media (prefers-reduced-motion: reduce)`.
+  - Primary CTA (`.btn-hud-primary`): Solid `--primary` fill, `#0a0b0e` text, `min-h-[46px]`, `rounded-xl`, crisp hover brighten to `--primary-bright` and `translateY(1px) scale(0.99)` active press. Zero outer neon shadow.
+  - Ghost / Secondary (`.btn-hud-ghost`): `rgba(255, 255, 255, 0.04)` surface, `1px` `rgba(255, 255, 255, 0.12)` hairline border, `rounded-[10px]`.
+- **Icons:** Uniform `1.65px` stroke monochrome inline SVG icons in `components/Icons.tsx` (`IconBolt`, `IconLayers`, `IconClock`, `IconPlusMinus`, `IconSettings`, `IconVolumeOn`, `IconVolumeOff`, `IconClose`, `IconPlus`, `IconCheck`, `IconRefresh`).
+- **Management Mode:** Lists remain clean by default; a single `管理` / `完成` button in the section header toggles inline edit/delete actions and bottom creation inputs.
+
+## 5. Layout Principles
+- **Shell:** Mobile-first single column (`max-w-[460px]`, `min-h-[100dvh]`), single outer page scroll (no nested scrollable inner containers).
+- **Fixed Top Bar:** Full-width solid `--bg-base` header at `top: 0` with `calc(env(safe-area-inset-top, 0px) + 8px)` top padding so iOS standalone PWAs do not trigger top scroll-edge blur, holding brand title + balance pill + `±` quick ledger + `⚙` settings (`w-10 h-10` touch targets).
+- **Bottom Dock:** Floating 2-tab navigation (`指令终端` | `系统档案`) with `min-h-[44px]` buttons and `max(12px, env(safe-area-inset-bottom))` clearance.
+- **Core Views:**
+  1. **Cloud Binding (`AuthScreen`):** Single 20–60 char alphanumeric token login/registration persisted in `localStorage` + long-lived cookie and backed by Cloudflare D1 (`host_accounts`).
+  2. **Directive Terminal (`DirectiveTerminal`):** Daily `BootModal` ritual on first open each day; single time-slot directive hero card with optional live countdown timer and `确认完成` / `换一条`.
+  3. **System Archive (`ArchiveView`):** 3 segmented views — `指令池` (custom tasks), `违纪项` (default `晚睡`, `刷短视频`, button-only deduction), and `周月报` (asymmetric net-balance telemetry block + 2-column income/expense split + per-item summary + editable/revocable ledger rows).
+
+## 6. Anti-Patterns (Banned)
+- No emojis in UI labels, buttons, or navigation.
+- No pure black (`#000000`) backgrounds or `h-screen` viewport locks.
+- No oversaturated purple/blue neon glows, scanline overlays, or continuous particle `<canvas>` loops.
+- No mixed chamfered `clip-path` + `rounded-xl` border clashes or card-in-card nesting inside lists.
+- No banned 3-column equal stat card grids (`grid-cols-3` metric boxes) or sub-11px UI text.
+- Never include the literal string `"执行指令"` in rendered source (reserved CI smoke-test guard).

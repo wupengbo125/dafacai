@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { todayStr, type MistakeItem } from '@/lib/host-data';
+import { IconPlus } from '@/components/Icons';
 
 interface MistakeViewProps {
   mistakes: MistakeItem[];
@@ -67,10 +68,10 @@ export function MistakeView({
   return (
     <div className="hud-frame-wrap">
       <div className="hud-frame-body p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 pb-1">
           <div>
-            <h2 className="text-sm font-black text-glow">违纪项</h2>
-            <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
+            <h2 className="text-sm font-bold text-glow">违纪项</h2>
+            <div className="text-xs text-text-muted font-hud tabular-hud mt-0.5">
               今日 {todayHits} 次 · −¥{todayCost}
             </div>
           </div>
@@ -80,7 +81,7 @@ export function MistakeView({
               setManaging((v) => !v);
               setEditingId(null);
             }}
-            className={`btn-hud-ghost px-3 py-1.5 text-xs font-bold shrink-0 ${
+            className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
               managing ? 'border-primary text-glow' : ''
             }`}
           >
@@ -89,21 +90,21 @@ export function MistakeView({
         </div>
 
         {!mistakes.length && !managing ? (
-          <div className="text-center text-xs text-text-muted py-10">
+          <div className="text-center text-sm text-text-muted py-10">
             暂无违纪项，点右上角「管理」添加
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-white/[0.07]">
             {mistakes.map((item) => {
               const countToday = item.todayDate === today ? item.todayCount || 0 : 0;
               const total = item.totalCount || 0;
               return (
-                <div key={item.id} className="hud-subcard p-3">
+                <div key={item.id} className="py-3 first:pt-1 last:pb-1">
                   {managing ? (
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-text-main truncate">{item.title}</div>
-                        <div className="text-[11px] text-rose-300 font-hud tabular-hud mt-0.5">
+                        <div className="text-sm font-semibold text-text-main truncate">{item.title}</div>
+                        <div className="text-xs text-rose-300 font-hud tabular-hud mt-0.5">
                           −¥{item.cost} · 累计 {total} 次
                         </div>
                       </div>
@@ -113,14 +114,14 @@ export function MistakeView({
                           onClick={() =>
                             editingId === item.id ? setEditingId(null) : startEdit(item)
                           }
-                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px]"
+                          className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs"
                         >
                           {editingId === item.id ? '收起' : '编辑'}
                         </button>
                         <button
                           type="button"
                           onClick={() => onDelete(item.id)}
-                          className="min-h-[30px] px-2.5 py-1 text-[11px] rounded-lg bg-rose-500/10 border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                          className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-rose-500/10 border border-rose-400/30 text-rose-300 hover:bg-rose-500/20 transition-colors"
                         >
                           删除
                         </button>
@@ -129,15 +130,15 @@ export function MistakeView({
                   ) : (
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-text-main truncate">{item.title}</div>
-                        <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
+                        <div className="text-sm font-semibold text-text-main truncate">{item.title}</div>
+                        <div className="text-xs text-text-muted font-hud tabular-hud mt-0.5">
                           今日 {countToday} 次 · 累计 {total} 次
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => onTrigger(item.id)}
-                        className="shrink-0 px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-300 hover:bg-rose-500/30 active:scale-95 transition-all font-hud tabular-hud text-xs font-black"
+                        className="shrink-0 min-h-[40px] px-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 active:scale-[0.98] transition-all font-hud tabular-hud text-sm font-bold"
                       >
                         −¥{item.cost}
                       </button>
@@ -147,7 +148,7 @@ export function MistakeView({
                   {managing && editingId === item.id && (
                     <form
                       onSubmit={handleEditSubmit}
-                      className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2"
+                      className="mt-3 pt-3 border-t border-white/[0.07] space-y-2.5"
                     >
                       <input
                         type="text"
@@ -155,11 +156,11 @@ export function MistakeView({
                         maxLength={30}
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="w-full bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+                        className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                       />
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 flex items-center gap-1.5 bg-black/65 border border-white/15 rounded-lg px-2.5 py-1.5 focus-within:border-primary">
-                          <span className="text-rose-300 font-black text-xs shrink-0">−¥</span>
+                        <div className="flex-1 flex items-center gap-1.5 bg-black/40 border border-white/15 rounded-xl px-3 py-2 focus-within:border-primary">
+                          <span className="text-rose-300 font-bold text-sm shrink-0">−¥</span>
                           <input
                             type="number"
                             inputMode="numeric"
@@ -167,12 +168,12 @@ export function MistakeView({
                             max={5000}
                             value={editCost}
                             onChange={(e) => setEditCost(e.target.value)}
-                            className="w-full bg-transparent text-xs font-hud tabular-hud text-text-main focus:outline-none"
+                            className="w-full bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
                           />
                         </div>
                         <button
                           type="submit"
-                          className="btn-hud-primary px-4 py-1.5 text-xs font-black shrink-0"
+                          className="btn-hud-primary min-h-[40px] px-4 py-2 text-xs shrink-0"
                         >
                           保存
                         </button>
@@ -188,7 +189,7 @@ export function MistakeView({
         {managing && (
           <form
             onSubmit={handleAddSubmit}
-            className="pt-2 border-t border-white/10 flex items-center gap-1.5"
+            className="pt-3 border-t border-white/[0.08] flex items-center gap-2"
           >
             <input
               type="text"
@@ -197,10 +198,10 @@ export function MistakeView({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="新增违纪项（如：刷短剧）"
-              className="flex-1 min-w-0 bg-black/65 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-text-main focus:outline-none focus:border-primary"
+              className="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
             />
-            <div className="w-20 shrink-0 flex items-center gap-1 bg-black/65 border border-white/15 rounded-lg px-2 py-2 focus-within:border-primary">
-              <span className="text-rose-300 font-black text-[11px]">−¥</span>
+            <div className="w-24 shrink-0 flex items-center gap-1 bg-black/40 border border-white/15 rounded-xl px-2.5 py-2.5 focus-within:border-primary">
+              <span className="text-rose-300 font-bold text-xs">−¥</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -208,14 +209,15 @@ export function MistakeView({
                 max={5000}
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
-                className="w-full min-w-0 bg-transparent text-xs font-hud tabular-hud text-text-main focus:outline-none"
+                className="w-full min-w-0 bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="btn-hud-primary px-3 py-2 text-xs font-black shrink-0"
+              aria-label="添加违纪项"
+              className="btn-hud-primary min-h-[42px] px-3.5 flex items-center justify-center shrink-0"
             >
-              ＋
+              <IconPlus className="w-4 h-4" />
             </button>
           </form>
         )}

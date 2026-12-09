@@ -3,55 +3,49 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   1. 双视觉风格语义令牌 (Gold HUD / Cyber Holo)
+   1. 双视觉风格语义令牌 (Brushed Gold / Deep Slate Teal)
    ========================================================================== */
 :root,
 body[data-style="gold"] {
-  --primary: #eab308;
-  --primary-bright: #fde047;
-  --primary-rgb: 234, 179, 8;
-  --secondary: #b45309;
-  --secondary-rgb: 180, 83, 9;
-  --bg-base: #07090e;
-  --bg-halo: radial-gradient(ellipse 75% 55% at 50% 28%, rgba(212, 167, 44, 0.11), rgba(7, 9, 14, 0.99) 74%);
-  --panel-bg: rgba(14, 18, 27, 0.88);
-  --panel-sub-bg: rgba(21, 27, 40, 0.72);
-  --text-main: #f8fafc;
-  --text-sub: #cbd5e1;
-  --text-muted: #94a3b8;
-  --accent-wealth: #f59e0b;
-  --accent-health: #10b981;
-  --accent-life: #a78bfa;
-  --grid-color: rgba(234, 179, 8, 0.045);
-  --scanline-opacity: 0.25;
-  --particle-color: #facc15;
-  --frame-clip: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  --primary: #c9a24b;
+  --primary-bright: #dfc078;
+  --primary-rgb: 201, 162, 75;
+  --secondary: #8c6d2e;
+  --secondary-rgb: 140, 109, 46;
+  --bg-base: #0a0b0e;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(201, 162, 75, 0.08), transparent 65%);
+  --panel-bg: #111318;
+  --panel-sub-bg: #171a21;
+  --text-main: #f4f5f7;
+  --text-sub: #b8c0cc;
+  --text-muted: #7c8594;
+  --accent-wealth: #c9a24b;
+  --accent-health: #34a87d;
+  --accent-life: #94a3b8;
+  --grid-color: rgba(201, 162, 75, 0.03);
 }
 
 body[data-style="cyber"] {
-  --primary: #06b6d4;
-  --primary-bright: #67e8f9;
-  --primary-rgb: 6, 182, 212;
-  --secondary: #8b5cf6;
-  --secondary-rgb: 139, 92, 246;
-  --bg-base: #050914;
-  --bg-halo: radial-gradient(ellipse 78% 58% at 50% 28%, rgba(6, 182, 212, 0.13), rgba(139, 92, 246, 0.07) 45%, rgba(5, 9, 20, 0.99) 78%);
-  --panel-bg: rgba(11, 20, 38, 0.88);
-  --panel-sub-bg: rgba(17, 31, 56, 0.72);
-  --text-main: #f0f9ff;
-  --text-sub: #bae6fd;
-  --text-muted: #7dd3fc;
-  --accent-wealth: #38bdf8;
-  --accent-health: #10b981;
-  --accent-life: #a78bfa;
-  --grid-color: rgba(6, 182, 212, 0.065);
-  --scanline-opacity: 0.32;
-  --particle-color: #22d3ee;
-  --frame-clip: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  --primary: #4facb8;
+  --primary-bright: #82cbd4;
+  --primary-rgb: 79, 172, 184;
+  --secondary: #3a7a8c;
+  --secondary-rgb: 58, 122, 140;
+  --bg-base: #090d12;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(79, 172, 184, 0.08), transparent 65%);
+  --panel-bg: #10161e;
+  --panel-sub-bg: #161f2a;
+  --text-main: #f1f5f8;
+  --text-sub: #aec1d1;
+  --text-muted: #6f8599;
+  --accent-wealth: #4facb8;
+  --accent-health: #34a87d;
+  --accent-life: #849bb0;
+  --grid-color: rgba(79, 172, 184, 0.035);
 }
 
 /* ==========================================================================
-   2. 基础布局与全息环境层
+   2. 基础布局与网格背景
    ========================================================================== */
 * {
   box-sizing: border-box;
@@ -69,7 +63,7 @@ body {
   background-image: var(--bg-halo);
   color: var(--text-main);
   overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.2s ease;
 }
 
 .tabular-hud {
@@ -85,23 +79,8 @@ body {
     linear-gradient(var(--grid-color) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
   background-size: 32px 32px;
-  mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 86%);
-  -webkit-mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 86%);
-}
-
-.hud-scanlines {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.16) 0px,
-    rgba(0, 0, 0, 0.16) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  opacity: var(--scanline-opacity);
+  mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 82%);
+  -webkit-mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 82%);
 }
 
 .app-shell {
@@ -111,7 +90,7 @@ body {
   max-width: 460px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: calc(66px + env(safe-area-inset-top, 0px)) 14px calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: calc(68px + env(safe-area-inset-top, 0px)) 14px calc(92px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -119,150 +98,108 @@ body {
 
 @media (min-width: 640px) {
   .app-shell {
-    padding: calc(72px + env(safe-area-inset-top, 0px)) 16px 100px;
-  }
-  .app-shell::before {
-    content: "";
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 520px;
-    height: 840px;
-    background: radial-gradient(circle, rgba(var(--primary-rgb), 0.11) 0%, rgba(var(--secondary-rgb), 0.05) 45%, transparent 72%);
-    filter: blur(44px);
-    pointer-events: none;
-    z-index: -1;
+    padding: calc(74px + env(safe-area-inset-top, 0px)) 16px 100px;
   }
 }
 
 /* ==========================================================================
-   3. 切角全息框架 & 按钮交互
+   3. 统一表面容器 & 按钮交互
    ========================================================================== */
 .hud-frame-wrap {
   position: relative;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    rgba(var(--primary-rgb), 0.45),
-    rgba(255, 255, 255, 0.1) 48%,
-    rgba(var(--secondary-rgb), 0.4)
-  );
-  clip-path: var(--frame-clip);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hud-frame-strong {
-  background: linear-gradient(
-    135deg,
-    var(--primary-bright),
-    rgba(255, 255, 255, 0.22) 40%,
-    rgba(var(--secondary-rgb), 0.65) 70%,
-    var(--primary)
-  );
+  border-color: rgba(var(--primary-rgb), 0.36);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .hud-frame-body {
   position: relative;
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  clip-path: var(--frame-clip);
-  box-shadow: inset 0 0 20px rgba(var(--primary-rgb), 0.06);
-}
-
-body[data-style="cyber"] .hud-frame-body::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1px solid rgba(var(--primary-rgb), 0.14);
-  pointer-events: none;
+  background: transparent;
 }
 
 .hud-subcard {
   background: var(--panel-sub-bg);
-  border: 1px solid rgba(var(--primary-rgb), 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 12px;
 }
 
 .text-glow {
   color: var(--primary-bright);
-  text-shadow: 0 0 10px rgba(var(--primary-rgb), 0.45);
-}
-
-@keyframes sweepLine {
-  0% { transform: translateY(-100%); opacity: 0; }
-  15% { opacity: 0.75; }
-  85% { opacity: 0.75; }
-  100% { transform: translateY(360px); opacity: 0; }
 }
 
 .holo-scanner {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--primary-bright), transparent);
-  box-shadow: 0 0 10px var(--primary);
-  animation: sweepLine 4.2s linear infinite;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb), 0.65), transparent);
   pointer-events: none;
-  z-index: 3;
 }
 
 .btn-hud-primary {
-  background: linear-gradient(135deg, var(--primary-bright), var(--primary) 60%, var(--secondary));
-  color: #07090e;
-  font-weight: 900;
-  min-height: 44px;
+  background: var(--primary);
+  color: #0a0b0e;
+  font-weight: 700;
+  min-height: 46px;
   border: none;
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
-  box-shadow: 0 4px 16px rgba(var(--primary-rgb), 0.28);
-  transition: transform 0.15s ease, filter 0.2s ease;
+  border-radius: 12px;
+  transition: background-color 0.18s ease, transform 0.14s ease;
   cursor: pointer;
 }
-.btn-hud-primary:hover { filter: brightness(1.06); }
-.btn-hud-primary:active { transform: scale(0.98); }
+.btn-hud-primary:hover {
+  background: var(--primary-bright);
+}
+.btn-hud-primary:active {
+  transform: translateY(1px) scale(0.99);
+}
 
 .btn-hud-ghost {
-  background: rgba(var(--primary-rgb), 0.08);
-  border: 1px solid rgba(var(--primary-rgb), 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-sub);
   border-radius: 10px;
   min-height: 36px;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
   cursor: pointer;
 }
 .btn-hud-ghost:hover {
-  background: rgba(var(--primary-rgb), 0.16);
-  border-color: var(--primary-bright);
+  background: rgba(var(--primary-rgb), 0.1);
+  border-color: rgba(var(--primary-rgb), 0.45);
   color: var(--text-main);
 }
-.btn-hud-ghost:active { transform: scale(0.98); }
+.btn-hud-ghost:active {
+  transform: translateY(1px) scale(0.99);
+}
 
 /* ==========================================================================
    4. 动效 & 减弱动态偏好降级
    ========================================================================== */
 @keyframes modalPopIn {
-  0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+  0% { opacity: 0; transform: scale(0.96) translateY(6px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 .animate-modal-pop {
-  animation: modalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes directiveIn {
-  0% { opacity: 0; transform: translateY(6px); }
+  0% { opacity: 0; transform: translateY(4px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 .animate-directive-in {
-  animation: directiveIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: directiveIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holo-scanner,
   .animate-pulse,
-  .animate-ping,
   .animate-modal-pop,
   .animate-directive-in {
     animation: none !important;
@@ -274,4 +211,4 @@ body[data-style="cyber"] .hud-frame-body::after {
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.35); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.3); border-radius: 99px; }

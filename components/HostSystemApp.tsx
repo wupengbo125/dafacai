@@ -781,13 +781,13 @@ export function HostSystemApp() {
         {activeTab === 'directive' && !currentTask && (
           <section className="hud-frame-wrap flex-1">
             <div className="hud-frame-body p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[300px]">
-              <div className="font-hud text-[11px] tracking-[0.2em] px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-glow">
+              <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
                 SYSTEM STANDBY
               </div>
-              <h2 className="text-lg font-black text-glow">
+              <h2 className="text-xl font-bold text-glow">
                 {offSlot ? '系统待机' : '本时段指令已全部完成'}
               </h2>
-              <p className="text-xs text-text-muted leading-relaxed">
+              <p className="text-sm text-text-muted leading-relaxed">
                 当前无待办指令，到点自动派发
               </p>
             </div>
