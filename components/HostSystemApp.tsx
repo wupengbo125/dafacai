@@ -141,8 +141,9 @@ export function HostSystemApp() {
     SoundFX.enabled = local.sound !== false;
     applyAppearance(local.themeMode, local.style);
 
-    const initAudio = () => SoundFX.init();
-    document.addEventListener('click', initAudio, { once: true });
+    const unlockAudio = () => SoundFX.unlock();
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+    document.addEventListener('touchstart', unlockAudio, { passive: true });
 
     if (!savedToken) {
       tokenRef.current = null;
@@ -152,7 +153,8 @@ export function HostSystemApp() {
       setHydrated(true);
       return () => {
         cancelled = true;
-        document.removeEventListener('click', initAudio);
+        document.removeEventListener('pointerdown', unlockAudio);
+        document.removeEventListener('touchstart', unlockAudio);
       };
     }
 
@@ -210,7 +212,8 @@ export function HostSystemApp() {
 
     return () => {
       cancelled = true;
-      document.removeEventListener('click', initAudio);
+      document.removeEventListener('pointerdown', unlockAudio);
+      document.removeEventListener('touchstart', unlockAudio);
     };
   }, [flushCloudSync, pushToast]);
 
@@ -285,6 +288,7 @@ export function HostSystemApp() {
         onHide();
         return;
       }
+      SoundFX.resumeIfNeeded();
       pullCloudIfClean();
     };
     const onFocus = () => {
