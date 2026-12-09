@@ -216,6 +216,7 @@ export function SettingsModal({
   onSetStyle,
   onToggleSound,
   onCopyToken,
+  onCopyApiGuide,
   onLogout,
   onExportData,
   onImportFile,
@@ -232,6 +233,7 @@ export function SettingsModal({
   onSetStyle: (style: StyleTheme) => void;
   onToggleSound: () => void;
   onCopyToken?: () => void;
+  onCopyApiGuide?: () => void;
   onLogout?: () => void;
   onExportData: () => void;
   onImportFile: (file: File) => void;
@@ -421,6 +423,15 @@ export function SettingsModal({
                   )}
                 </div>
               </div>
+              {onCopyApiGuide && (
+                <button
+                  type="button"
+                  onClick={onCopyApiGuide}
+                  className="btn-hud-ghost w-full min-h-[38px] px-3 py-1.5 text-xs font-semibold"
+                >
+                  复制 AI 接入模板
+                </button>
+              )}
             </div>
           )}
 

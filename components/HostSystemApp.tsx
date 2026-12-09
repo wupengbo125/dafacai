@@ -76,6 +76,7 @@ export function HostSystemApp() {
   const pushTimerRef = useRef<number | null>(null);
   const syncReadyRef = useRef(false);
   const bootedTodayLocalRef = useRef(false);
+  const lastPullAtRef = useRef(0);
 
   const pushToast = useCallback((msg: string, type: ToastItem['type'] = 'info') => {
     const id = ++toastSeq.current;
@@ -228,33 +229,51 @@ export function HostSystemApp() {
         void flushCloudSync(true);
       }
     };
+    const pullCloudIfClean = () => {
+      const nowTs = Date.now();
+      if (nowTs - lastPullAtRef.current < 2000) return;
+      lastPullAtRef.current = nowTs;
+      const token = tokenRef.current;
+      if (!token || !syncReadyRef.current) return;
+      if (dirtyRef.current) {
+        void flushCloudSync(false);
+        return;
+      }
+      void apiFetchState(token).then((res) => {
+        if (!res.ok || !res.state || dirtyRef.current) return;
+        const remote = normalizeHostState(res.state);
+        const merged =
+          bootedTodayLocalRef.current && remote.bootDate !== todayStr()
+            ? { ...remote, booted: true, bootDate: todayStr() }
+            : remote;
+        const prevState = latestStateRef.current;
+        if (JSON.stringify(merged) !== JSON.stringify(prevState)) {
+          const addedLedger = merged.ledger.length - prevState.ledger.length;
+          const coinsDelta = Math.round((merged.coins - prevState.coins) * 100) / 100;
+          latestStateRef.current = merged;
+          saveHostState(merged);
+          SoundFX.enabled = merged.sound !== false;
+          applyStyleTheme(merged.style);
+          setState(merged);
+          if (addedLedger > 0) {
+            pushToast(
+              `云端同步：新增 ${addedLedger} 笔账目（${coinsDelta >= 0 ? '+' : '-'}¥${Math.abs(coinsDelta)}）`,
+              coinsDelta >= 0 ? 'ok' : 'warn'
+            );
+          }
+        }
+        setSyncStatus('synced');
+      });
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         onHide();
         return;
       }
-      const token = tokenRef.current;
-      if (!token || !syncReadyRef.current) return;
-      if (dirtyRef.current) {
-        void flushCloudSync(false);
-      } else {
-        void apiFetchState(token).then((res) => {
-          if (!res.ok || !res.state || dirtyRef.current) return;
-          const remote = normalizeHostState(res.state);
-          const merged =
-            bootedTodayLocalRef.current && remote.bootDate !== todayStr()
-              ? { ...remote, booted: true, bootDate: todayStr() }
-              : remote;
-          if (JSON.stringify(merged) !== JSON.stringify(latestStateRef.current)) {
-            latestStateRef.current = merged;
-            saveHostState(merged);
-            SoundFX.enabled = merged.sound !== false;
-            applyStyleTheme(merged.style);
-            setState(merged);
-          }
-          setSyncStatus('synced');
-        });
-      }
+      pullCloudIfClean();
+    };
+    const onFocus = () => {
+      pullCloudIfClean();
     };
     const onOnline = () => {
       if (dirtyRef.current && tokenRef.current && syncReadyRef.current) {
@@ -263,14 +282,16 @@ export function HostSystemApp() {
     };
 
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
     window.addEventListener('pagehide', onHide);
     window.addEventListener('online', onOnline);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('online', onOnline);
     };
-  }, [flushCloudSync]);
+  }, [flushCloudSync, pushToast]);
 
   const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
@@ -721,6 +742,36 @@ export function HostSystemApp() {
     }
   };
 
+  const handleCopyApiGuide = async () => {
+    if (!authToken) return;
+    const base = window.location.origin;
+    const guide = [
+      '宿主系统 AI 记账接口说明：',
+      `Base URL: ${base}`,
+      `Token: ${authToken}`,
+      `认证头: Authorization: Bearer ${authToken}`,
+      '',
+      '1) 直接记账/扣钱（负数扣款，正数加款）:',
+      `curl -X POST "${base}/api/ledger" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"title":"骂AI","amount":-20}'`,
+      '',
+      '2) 触发预设违纪项扣款:',
+      `curl -X POST "${base}/api/mistakes/trigger" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"title":"晚睡"}'`,
+      '',
+      '3) 查询余额、汇总与近期账单:',
+      `curl -H "Authorization: Bearer ${authToken}" "${base}/api/summary"`,
+      '',
+      '4) 撤销指定账目:',
+      `curl -X DELETE -H "Authorization: Bearer ${authToken}" "${base}/api/ledger/<ID>"`
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(guide);
+      SoundFX.ding();
+      pushToast('AI 接入模板已复制', 'ok');
+    } catch {
+      pushToast('复制失败，请手动复制密钥', 'warn');
+    }
+  };
+
   const handleImportFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -887,6 +938,7 @@ export function HostSystemApp() {
         onSetStyle={handleSetStyle}
         onToggleSound={handleToggleSound}
         onCopyToken={handleCopyToken}
+        onCopyApiGuide={handleCopyApiGuide}
         onLogout={() => void handleLogout()}
         onExportData={handleExportData}
         onImportFile={handleImportFile}
