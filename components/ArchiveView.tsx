@@ -223,41 +223,37 @@ export function ArchiveView({
             <div className="divide-y divide-white/[0.07]">
               {state.tasks.map((task) => {
                 const isCurrent = task.id === state.currentTaskId;
+                const slotText = slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS);
+                const durText = task.minutes > 0 ? `${task.minutes}m` : '即时';
                 return (
                   <div key={task.id} className="py-3 first:pt-1 last:pb-1">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud font-medium">
-                            {task.minutes > 0 ? `${task.minutes}m` : '即时'}
-                          </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.06] text-text-sub">
-                            {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
-                          </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-300 font-hud tabular-hud font-medium">
-                            ¥{task.coins}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-semibold text-text-main leading-snug">
+                            {task.title}
                           </span>
                           {isCurrent && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-primary/20 text-glow font-semibold">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
                               当前
                             </span>
                           )}
                           {task.doneDate === todayStr() && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">
                               今日已完成
                             </span>
                           )}
                         </div>
-                        <div className="text-sm font-semibold text-text-main leading-snug line-clamp-2">
-                          {task.title}
-                        </div>
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
-                          完成 {task.completedCount || 0} 次
+                          {slotText} · {durText} · 完成 {task.completedCount || 0} 次
+                          {managingTasks && (
+                            <span className="text-emerald-300"> · +¥{task.coins}</span>
+                          )}
                         </div>
                       </div>
 
-                      {managingTasks && (
-                        <div className="shrink-0 flex flex-col gap-1.5">
+                      {managingTasks ? (
+                        <div className="shrink-0 flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() =>
@@ -275,6 +271,10 @@ export function ArchiveView({
                             删除
                           </button>
                         </div>
+                      ) : (
+                        <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-emerald-300">
+                          +¥{task.coins}
+                        </span>
                       )}
                     </div>
 

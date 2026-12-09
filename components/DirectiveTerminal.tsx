@@ -83,40 +83,25 @@ export function DirectiveTerminal({
   };
 
   return (
-    <section className="flex-1 flex flex-col gap-3">
-      {/* 顶部核心指标：宿主执行统计 */}
-      <div className="hud-frame-wrap">
-        <div className="hud-frame-body px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-text-sub font-semibold tracking-wider">
-              {state.name || '宿主'}
-            </span>
-            <div className="flex items-center gap-4 text-xs text-text-muted">
-              <span>
-                已执行 <b className="font-hud tabular-hud text-text-main">{state.completed}</b> 次
-              </span>
-              <span>
-                连胜 <b className="font-hud tabular-hud text-emerald-400">{state.streak}</b> 次
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 中央指令台 */}
+    <section className="flex flex-col gap-3">
+      {/* 单卡聚合指令台 */}
       {task ? (
-        <div className="hud-frame-wrap hud-frame-strong flex-1 flex flex-col">
-          <div className="hud-frame-body flex-1 p-5 flex flex-col justify-between relative">
+        <div className="hud-frame-wrap hud-frame-strong">
+          <div className="hud-frame-body p-5 space-y-5 relative">
             <div className="holo-scanner" aria-hidden="true" />
 
             <div>
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08]">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                   <span className="text-xs font-bold tracking-[0.16em] text-glow">系统指令</span>
+                  <span className="font-hud tabular-hud text-[11px] text-text-muted">
+                    #{String(state.directiveSeq).padStart(3, '0')}
+                  </span>
                 </div>
-                <span className="font-hud tabular-hud text-[11px] tracking-widest text-text-muted">
-                  DIRECTIVE #{String(state.directiveSeq).padStart(3, '0')}
+                <span className="text-xs text-text-muted font-hud tabular-hud shrink-0">
+                  已执行 <b className="text-text-main">{state.completed}</b> · 连胜{' '}
+                  <b className="text-emerald-400">{state.streak}</b>
                 </span>
               </div>
 
@@ -149,11 +134,11 @@ export function DirectiveTerminal({
                   {task.title}
                 </h2>
 
-                <p className="text-sm text-text-sub leading-relaxed mb-5">{task.desc}</p>
+                <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
 
                 {/* 内置执行计时器 */}
                 {task.minutes > 0 && (
-                  <div className="rounded-xl bg-black/30 border border-white/[0.07] px-4 py-3.5 mb-5 flex items-center justify-between gap-3">
+                  <div className="mt-5 rounded-xl bg-black/30 border border-white/[0.07] px-4 py-3.5 flex items-center justify-between gap-3">
                     <div>
                       <div className="text-xs text-text-muted mb-0.5">
                         计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
@@ -204,7 +189,7 @@ export function DirectiveTerminal({
               </div>
             </div>
 
-            <div className="space-y-2.5 pt-2">
+            <div className="space-y-2.5">
               <button
                 type="button"
                 onClick={onComplete}
