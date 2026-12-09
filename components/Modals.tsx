@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ACCENT_OPTIONS,
   MODE_OPTIONS,
+  WEEKDAY_OPTIONS,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -215,6 +216,7 @@ export function SettingsModal({
   hostName,
   themeMode,
   styleTheme,
+  holidayDays,
   soundEnabled,
   authToken,
   syncStatus,
@@ -222,7 +224,29 @@ export function SettingsModal({
   onSaveName,
   onSetThemeMode,
   onSetStyle,
+  onSetHolidayDays,
   onToggleSound,
+  onCopyToken,
+  onCopyApiGuide,
+  onLogout,
+  onExportData,
+  onImportFile,
+  onResetAll
+}: {
+  open: boolean;
+  hostName: string;
+  themeMode: ThemeMode;
+  styleTheme: StyleTheme;
+  holidayDays: number[];
+  soundEnabled: boolean;
+  authToken?: string | null;
+  syncStatus?: SyncStatus;
+  onClose: () => void;
+  onSaveName: (name: string) => void;
+  onSetThemeMode: (mode: ThemeMode) => void;
+  onSetStyle: (style: StyleTheme) => void;
+  onSetHolidayDays: (days: number[]) => void;
+  onToggleSound: () => void;
   onCopyToken,
   onCopyApiGuide,
   onLogout,
@@ -346,6 +370,41 @@ export function SettingsModal({
                     );
                   })}
                 </div>
+              </div>
+            </div>
+
+            <div className="pt-1 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-text-sub">休息日（按周）</span>
+                <span className="text-[11px] text-text-muted font-hud tabular-hud">
+                  {holidayDays.length === 0 ? '未设' : `每周 ${holidayDays.length} 天`}
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {WEEKDAY_OPTIONS.map((w) => {
+                  const active = holidayDays.includes(w.day);
+                  return (
+                    <button
+                      key={w.day}
+                      type="button"
+                      onClick={() => {
+                        const next = active
+                          ? holidayDays.filter((d) => d !== w.day)
+                          : [...holidayDays, w.day];
+                        onSetHolidayDays(
+                          WEEKDAY_OPTIONS.map((o) => o.day).filter((d) => next.includes(d))
+                        );
+                      }}
+                      className={`min-h-[34px] rounded-lg text-xs border transition-colors ${
+                        active
+                          ? 'border-primary bg-primary/15 text-glow font-bold'
+                          : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
+                      }`}
+                    >
+                      {w.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

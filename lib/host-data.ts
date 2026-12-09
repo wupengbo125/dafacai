@@ -54,6 +54,32 @@ export type Slot = 'morning' | 'day' | 'evening';
 export type WindowKey = Slot;
 export const ALL_SLOTS: Slot[] = ['morning', 'day', 'evening'];
 
+export const WEEKDAY_OPTIONS: { day: number; label: string }[] = [
+  { day: 1, label: '一' },
+  { day: 2, label: '二' },
+  { day: 3, label: '三' },
+  { day: 4, label: '四' },
+  { day: 5, label: '五' },
+  { day: 6, label: '六' },
+  { day: 0, label: '日' }
+];
+
+export const DEFAULT_HOLIDAY_DAYS: number[] = [0, 6];
+
+export function normalizeHolidayDays(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_HOLIDAY_DAYS];
+  const valid = new Set<number>();
+  for (const item of raw) {
+    const n = Number(item);
+    if (Number.isInteger(n) && n >= 0 && n <= 6) valid.add(n);
+  }
+  return WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => valid.has(d));
+}
+
+export function isHolidayToday(holidayDays: number[], d: Date = new Date()): boolean {
+  return Array.isArray(holidayDays) && holidayDays.includes(d.getDay());
+}
+
 export interface TaskItem {
   id: number;
   title: string;
@@ -61,6 +87,7 @@ export interface TaskItem {
   minutes: number;
   coins: number;
   slots: Slot[];
+  holidayOnly?: boolean;
   doneDate?: string;
   completedCount?: number;
 }
@@ -99,6 +126,7 @@ export interface HostState {
   name: string;
   themeMode: ThemeMode;
   style: StyleTheme;
+  holidayDays: number[];
   sound: boolean;
   coins: number;
   completed: number;
@@ -212,6 +240,7 @@ export function createDefaultState(): HostState {
     name: '宿主',
     themeMode: 'system',
     style: 'mist',
+    holidayDays: [...DEFAULT_HOLIDAY_DAYS],
     sound: true,
     coins: 0,
     completed: 0,
@@ -255,18 +284,28 @@ export function slotsLabel(slots: Slot[]): string {
     .join('·');
 }
 
-export function taskInWindow(t: TaskItem, win: Slot | null): boolean {
+export function taskInWindow(
+  t: TaskItem,
+  win: Slot | null,
+  holidayDays: number[] = DEFAULT_HOLIDAY_DAYS
+): boolean {
   if (!win) return false;
+  if (t.holidayOnly && !isHolidayToday(holidayDays)) return false;
   const slots = t.slots && t.slots.length ? t.slots : ALL_SLOTS;
   return slots.includes(win);
 }
 
-// 抽下一条：本时段 + 今天没做过；没有可抽返回 0（待机）
-export function pickNextTask(tasks: TaskItem[], win: Slot | null, excludeId: number): number {
+// 抽下一条：本时段 + 今天没做过 + 符合休息日限制；没有可抽返回 0（待机）
+export function pickNextTask(
+  tasks: TaskItem[],
+  win: Slot | null,
+  excludeId: number,
+  holidayDays: number[] = DEFAULT_HOLIDAY_DAYS
+): number {
   if (!win) return 0;
   const today = todayStr();
   const pool = tasks.filter(
-    (t) => t.id !== excludeId && taskInWindow(t, win) && t.doneDate !== today
+    (t) => t.id !== excludeId && taskInWindow(t, win, holidayDays) && t.doneDate !== today
   );
   if (!pool.length) return 0;
   return pool[Math.floor(Math.random() * pool.length)].id;
@@ -534,6 +573,7 @@ export function normalizeHostState(raw: unknown): HostState {
     ...(rawV2 as Partial<HostState>),
     themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
     style: normalizeStyleTheme(rawV2.style),
+    holidayDays: normalizeHolidayDays(rawV2.holidayDays),
     coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
     tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? (rawV2.tasks as TaskItem[]) : base.tasks,
     demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],

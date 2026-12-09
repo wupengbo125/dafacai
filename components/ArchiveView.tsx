@@ -25,10 +25,18 @@ interface ArchiveViewProps {
     minutes: number;
     coins: number;
     slots: Slot[];
+    holidayOnly?: boolean;
   }) => void;
   onEditTask: (
     id: number,
-    patch: { title: string; desc: string; minutes: number; coins: number; slots: Slot[] }
+    patch: {
+      title: string;
+      desc: string;
+      minutes: number;
+      coins: number;
+      slots: Slot[];
+      holidayOnly?: boolean;
+    }
   ) => void;
   onDeleteTask: (id: number) => void;
   onTriggerMistake: (id: number) => void;
@@ -103,6 +111,7 @@ export function ArchiveView({
   const [taskMinutes, setTaskMinutes] = useState('15');
   const [taskCoins, setTaskCoins] = useState('20');
   const [taskSlots, setTaskSlots] = useState<Slot[]>([...ALL_SLOTS]);
+  const [taskHolidayOnly, setTaskHolidayOnly] = useState(false);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -110,6 +119,7 @@ export function ArchiveView({
   const [editMinutes, setEditMinutes] = useState('0');
   const [editCoins, setEditCoins] = useState('50');
   const [editSlots, setEditSlots] = useState<Slot[]>([...ALL_SLOTS]);
+  const [editHolidayOnly, setEditHolidayOnly] = useState(false);
 
   const startEdit = (task: TaskItem) => {
     setEditingId(task.id);
@@ -118,6 +128,7 @@ export function ArchiveView({
     setEditMinutes(String(task.minutes));
     setEditCoins(String(task.coins));
     setEditSlots(task.slots && task.slots.length ? [...task.slots] : [...ALL_SLOTS]);
+    setEditHolidayOnly(Boolean(task.holidayOnly));
   };
 
   const handleTaskSubmit = (e: FormEvent) => {
@@ -129,10 +140,12 @@ export function ArchiveView({
       desc: taskDesc.trim(),
       minutes: toInt(taskMinutes, 0, 180, 0),
       coins: toInt(taskCoins, 1, 5000, 1),
-      slots: ALL_SLOTS.filter((s) => taskSlots.includes(s))
+      slots: ALL_SLOTS.filter((s) => taskSlots.includes(s)),
+      holidayOnly: taskHolidayOnly
     });
     setTaskTitle('');
     setTaskDesc('');
+    setTaskHolidayOnly(false);
   };
 
   const handleEditSubmit = (e: FormEvent) => {
@@ -143,7 +156,8 @@ export function ArchiveView({
       desc: editDesc.trim(),
       minutes: toInt(editMinutes, 0, 180, 0),
       coins: toInt(editCoins, 1, 5000, 1),
-      slots: ALL_SLOTS.filter((s) => editSlots.includes(s))
+      slots: ALL_SLOTS.filter((s) => editSlots.includes(s)),
+      holidayOnly: editHolidayOnly
     });
     setEditingId(null);
   };
@@ -245,7 +259,9 @@ export function ArchiveView({
                           )}
                         </div>
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
-                          {slotText} · {durText} · 完成 {task.completedCount || 0} 次
+                          {slotText}
+                          {task.holidayOnly ? ' · 休息日' : ''} · {durText} · 完成{' '}
+                          {task.completedCount || 0} 次
                           {managingTasks && (
                             <span className="text-positive"> · +¥{task.coins}</span>
                           )}
@@ -329,6 +345,18 @@ export function ArchiveView({
                         </div>
                         <SlotPicker value={editSlots} onChange={setEditSlots} />
                         <button
+                          type="button"
+                          onClick={() => setEditHolidayOnly((v) => !v)}
+                          className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-between ${
+                            editHolidayOnly
+                              ? 'border-primary/60 bg-primary/15 text-glow'
+                              : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
+                          }`}
+                        >
+                          <span>仅休息日派发</span>
+                          <span>{editHolidayOnly ? '已开启' : '每天可派发'}</span>
+                        </button>
+                        <button
                           type="submit"
                           disabled={editSlots.length === 0}
                           className={`btn-hud-primary w-full py-2.5 text-xs ${
@@ -395,6 +423,18 @@ export function ArchiveView({
                   </label>
                 </div>
                 <SlotPicker value={taskSlots} onChange={setTaskSlots} />
+                <button
+                  type="button"
+                  onClick={() => setTaskHolidayOnly((v) => !v)}
+                  className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-between ${
+                    taskHolidayOnly
+                      ? 'border-primary/60 bg-primary/15 text-glow'
+                      : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
+                  }`}
+                >
+                  <span>仅休息日派发</span>
+                  <span>{taskHolidayOnly ? '已开启' : '每天可派发'}</span>
+                </button>
                 <button
                   type="submit"
                   disabled={taskSlots.length === 0}

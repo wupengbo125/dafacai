@@ -334,6 +334,12 @@ export function HostSystemApp() {
     SoundFX.ding();
   };
 
+  const handleSetHolidayDays = (holidayDays: number[]) => {
+    updateState((prev) => ({ ...prev, holidayDays }));
+    SoundFX.ding();
+    setTimeout(ensureCurrent, 0);
+  };
+
   const handleToggleSound = () => {
     const nextEnabled = !state.sound;
     SoundFX.enabled = nextEnabled;
@@ -358,15 +364,15 @@ export function HostSystemApp() {
       }
 
       const belongs = (t: TaskItem | undefined | null) =>
-        !!t && taskInWindow(t, win) && t.doneDate !== today;
+        !!t && taskInWindow(t, win, prev.holidayDays) && t.doneDate !== today;
       const restore = (pending: Record<string, number | null>) => {
         const savedId = pending[win];
         const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
-        return belongs(saved) ? saved!.id : pickNextTask(prev.tasks, win, 0);
+        return belongs(saved) ? saved!.id : pickNextTask(prev.tasks, win, 0, prev.holidayDays);
       };
 
       const windowChanged = prev.lastWindow !== win;
-      const curMismatch = !!cur && !taskInWindow(cur, win);
+      const curMismatch = !!cur && !taskInWindow(cur, win, prev.holidayDays);
 
       if (!windowChanged && !curMismatch && cur) return prev;
 
@@ -454,7 +460,7 @@ export function HostSystemApp() {
     setCompletedTask(null);
     updateState((prev) => {
       const win = windowNow();
-      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
+      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId, prev.holidayDays);
       const pending = win ? { ...prev.pending, [win]: nextId || null } : prev.pending;
       return {
         ...prev,
@@ -489,6 +495,7 @@ export function HostSystemApp() {
     minutes: number;
     coins: number;
     slots: Slot[];
+    holidayOnly?: boolean;
   }) => {
     const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
     const newTask: TaskItem = {
@@ -498,6 +505,7 @@ export function HostSystemApp() {
       minutes: payload.minutes,
       coins: payload.coins,
       slots: payload.slots,
+      holidayOnly: Boolean(payload.holidayOnly),
       completedCount: 0
     };
     updateState((prev) => ({
@@ -511,7 +519,14 @@ export function HostSystemApp() {
 
   const handleEditTask = (
     id: number,
-    patch: { title: string; desc: string; minutes: number; coins: number; slots: Slot[] }
+    patch: {
+      title: string;
+      desc: string;
+      minutes: number;
+      coins: number;
+      slots: Slot[];
+      holidayOnly?: boolean;
+    }
   ) => {
     updateState((prev) => ({
       ...prev,
@@ -532,7 +547,7 @@ export function HostSystemApp() {
       pushToast(`今日换签已达上限（${CONFIG.rerollMax}/${CONFIG.rerollMax}）`, 'warn');
       return;
     }
-    const candidateId = pickNextTask(state.tasks, win, state.currentTaskId);
+    const candidateId = pickNextTask(state.tasks, win, state.currentTaskId, state.holidayDays);
     if (!candidateId) {
       pushToast('本时段没有别的指令可换', 'warn');
       return;
@@ -542,7 +557,7 @@ export function HostSystemApp() {
       const prevToday = todayStr();
       const prevUsed = prev.rerollDate === prevToday ? prev.rerollCount : 0;
       if (prevUsed >= CONFIG.rerollMax) return prev;
-      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
+      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId, prev.holidayDays);
       if (!nextId) return prev;
       const stepCost = rerollCost(prevUsed);
       return {
@@ -578,7 +593,7 @@ export function HostSystemApp() {
         if (pending[k] === id) pending[k] = null;
       });
       const currentTaskId =
-        prev.currentTaskId === id ? pickNextTask(remaining, win, 0) : prev.currentTaskId;
+        prev.currentTaskId === id ? pickNextTask(remaining, win, 0, prev.holidayDays) : prev.currentTaskId;
       return { ...prev, tasks: remaining, pending, currentTaskId };
     });
     pushToast('指令已移除', 'info');
@@ -984,6 +999,7 @@ export function HostSystemApp() {
         hostName={state.name}
         themeMode={state.themeMode}
         styleTheme={state.style}
+        holidayDays={state.holidayDays}
         soundEnabled={state.sound}
         authToken={authToken}
         syncStatus={syncStatus}
@@ -991,6 +1007,7 @@ export function HostSystemApp() {
         onSaveName={handleSaveName}
         onSetThemeMode={handleSetThemeMode}
         onSetStyle={handleSetStyle}
+        onSetHolidayDays={handleSetHolidayDays}
         onToggleSound={handleToggleSound}
         onCopyToken={handleCopyToken}
         onCopyApiGuide={handleCopyApiGuide}

@@ -143,6 +143,11 @@ export function DirectiveTerminal({
                       <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub">
                         {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
                       </span>
+                      {task.holidayOnly && (
+                        <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
+                          休息日
+                        </span>
+                      )}
                     </span>
                     <span className="font-hud tabular-hud text-sm font-bold text-positive shrink-0">
                       +¥{task.coins}
