@@ -788,18 +788,28 @@ export function HostSystemApp() {
 
 
         {activeTab === 'directive' && !currentTask && (
-          <section className="hud-frame-wrap flex-1">
-            <div className="hud-frame-body p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[300px]">
-              <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
-                SYSTEM STANDBY
+          <section className="flex-1 flex flex-col justify-center py-4 pb-6">
+            <div className="hud-float-stage">
+              <div className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop">
+                <div className="hud-frame-body px-6 py-10 flex flex-col items-center justify-center text-center gap-3 relative">
+                  <div className="holo-scanner" aria-hidden="true" />
+                  <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+                  <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+                  <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+                  <span className="hud-corner hud-corner-br" aria-hidden="true" />
+                  <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
+                    SYSTEM STANDBY
+                  </div>
+                  <h2 className="text-xl font-bold text-glow">
+                    {offSlot ? '系统待机' : '本时段指令已全部完成'}
+                  </h2>
+                  <p className="text-sm text-text-muted leading-relaxed">
+                    当前无待办指令，到点自动派发
+                  </p>
+                </div>
               </div>
-              <h2 className="text-xl font-bold text-glow">
-                {offSlot ? '系统待机' : '本时段指令已全部完成'}
-              </h2>
-              <p className="text-sm text-text-muted leading-relaxed">
-                当前无待办指令，到点自动派发
-              </p>
             </div>
+            <div className="hud-float-shadow" aria-hidden="true" />
           </section>
         )}
 

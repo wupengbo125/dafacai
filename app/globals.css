@@ -17,6 +17,8 @@
   --overlay-bg: rgba(0, 0, 0, 0.78);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
   --shadow-dock: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(var(--primary-rgb), 0.14);
+  --float-floor: rgba(0, 0, 0, 0.5);
   --ghost-bg: rgba(255, 255, 255, 0.04);
   --toast-bg: rgba(17, 19, 24, 0.94);
   color-scheme: dark;
@@ -133,6 +135,8 @@ body[data-style="oat"] {
   --overlay-bg: rgba(24, 24, 28, 0.42);
   --shadow-card: 0 8px 24px rgba(42, 37, 32, 0.08);
   --shadow-dock: 0 8px 24px rgba(42, 37, 32, 0.12);
+  --shadow-float: 0 20px 42px -12px rgba(42, 37, 32, 0.16), 0 4px 12px rgba(42, 37, 32, 0.06);
+  --float-floor: rgba(42, 37, 32, 0.14);
   --ghost-bg: rgba(0, 0, 0, 0.035);
   --toast-bg: rgba(255, 255, 255, 0.96);
   --accent-wealth: #8c6b4a;
@@ -168,6 +172,8 @@ body[data-style="mist"] {
   --overlay-bg: rgba(24, 24, 28, 0.42);
   --shadow-card: 0 8px 24px rgba(31, 41, 51, 0.08);
   --shadow-dock: 0 8px 24px rgba(31, 41, 51, 0.12);
+  --shadow-float: 0 20px 42px -12px rgba(31, 41, 51, 0.16), 0 4px 12px rgba(31, 41, 51, 0.06);
+  --float-floor: rgba(31, 41, 51, 0.14);
   --ghost-bg: rgba(0, 0, 0, 0.035);
   --toast-bg: rgba(255, 255, 255, 0.96);
   --accent-wealth: #5b7a96;
@@ -203,6 +209,8 @@ body[data-style="mauve"] {
   --overlay-bg: rgba(24, 24, 28, 0.42);
   --shadow-card: 0 8px 24px rgba(43, 36, 42, 0.08);
   --shadow-dock: 0 8px 24px rgba(43, 36, 42, 0.12);
+  --shadow-float: 0 20px 42px -12px rgba(43, 36, 42, 0.16), 0 4px 12px rgba(43, 36, 42, 0.06);
+  --float-floor: rgba(43, 36, 42, 0.14);
   --ghost-bg: rgba(0, 0, 0, 0.035);
   --toast-bg: rgba(255, 255, 255, 0.96);
   --accent-wealth: #8a7385;
@@ -312,6 +320,36 @@ body {
   pointer-events: none;
 }
 
+.hud-floating-panel {
+  box-shadow: var(--shadow-float);
+}
+
+.hud-corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 2;
+  border-color: rgba(var(--primary-rgb), 0.52);
+  border-style: solid;
+  border-width: 0;
+}
+.hud-corner-tl { top: 8px; left: 8px; border-top-width: 1px; border-left-width: 1px; border-top-left-radius: 3px; }
+.hud-corner-tr { top: 8px; right: 8px; border-top-width: 1px; border-right-width: 1px; border-top-right-radius: 3px; }
+.hud-corner-bl { bottom: 8px; left: 8px; border-bottom-width: 1px; border-left-width: 1px; border-bottom-left-radius: 3px; }
+.hud-corner-br { bottom: 8px; right: 8px; border-bottom-width: 1px; border-right-width: 1px; border-bottom-right-radius: 3px; }
+
+.hud-float-shadow {
+  width: 56%;
+  height: 8px;
+  margin: 14px auto 0;
+  border-radius: 9999px;
+  background: var(--float-floor);
+  filter: blur(8px);
+  pointer-events: none;
+  animation: hudShadowPulse 5.5s ease-in-out infinite;
+}
+
 .btn-hud-primary {
   background: var(--primary);
   color: var(--btn-ink);
@@ -366,10 +404,35 @@ body {
   animation: directiveIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes hudFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+.hud-float-stage {
+  animation: hudFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hudShadowPulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.72; }
+  50% { transform: scaleX(0.92); opacity: 0.45; }
+}
+
+@keyframes dispatchPop {
+  0% { opacity: 0; transform: scale(0.96) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-dispatch-pop {
+  animation: dispatchPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
   .animate-modal-pop,
-  .animate-directive-in {
+  .animate-directive-in,
+  .hud-float-stage,
+  .hud-float-shadow,
+  .animate-dispatch-pop {
     animation: none !important;
   }
   * {
