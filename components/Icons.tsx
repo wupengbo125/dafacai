@@ -116,3 +116,19 @@ export function IconRefresh({ className = 'w-4 h-4', ...props }: IconProps) {
     </svg>
   );
 }
+
+export function IconChevronLeft({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
+export function IconChevronRight({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}

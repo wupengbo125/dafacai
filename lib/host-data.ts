@@ -280,36 +280,222 @@ export function backfillLedger(state: HostState): HostState {
   };
 }
 
+export type ReportPeriod = 'week' | 'month' | 'year' | 'all';
+
+export interface ReportBucket {
+  key: string;
+  label: string;
+  income: number;
+  outcome: number;
+  net: number;
+}
+
 export interface PeriodSummary {
+  period: ReportPeriod;
+  offset: number;
+  label: string;
+  prevLabel: string | null;
   income: number;
   incomeCount: number;
   outcome: number;
   net: number;
+  prevNet: number | null;
+  netDelta: number | null;
+  buckets: ReportBucket[];
   entries: LedgerEntry[];
 }
 
-// from 为 'week'(本周一 00:00 起) 或 'month'(本月 1 日 00:00 起)
-export function summarize(ledger: LedgerEntry[], from: 'week' | 'month'): PeriodSummary {
-  const d = new Date();
-  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (from === 'week') {
-    const day = start.getDay() === 0 ? 6 : start.getDay() - 1; // 周一为起点
-    start.setDate(start.getDate() - day);
-  } else {
-    start.setDate(1);
-  }
-  const p = (n: number) => String(n).padStart(2, '0');
-  const startKey = `${start.getFullYear()}-${p(start.getMonth() + 1)}-${p(start.getDate())}`;
-  const entries = ledger
-    .filter((e) => e.at.slice(0, 10) >= startKey)
-    .sort((a, b) => (a.at < b.at ? 1 : -1));
-  const income = entries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0);
-  const outcome = -entries.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0);
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function toDateKey(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function entryDateKey(at: string): string {
+  const raw = (at || '').slice(0, 10);
+  const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return raw;
+  return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+}
+
+function sortEntriesDesc(list: LedgerEntry[]): LedgerEntry[] {
+  return [...list].sort((a, b) => {
+    const ka = `${entryDateKey(a.at)}${(a.at || '').slice(10)}`;
+    const kb = `${entryDateKey(b.at)}${(b.at || '').slice(10)}`;
+    if (ka !== kb) return ka < kb ? 1 : -1;
+    return b.id - a.id;
+  });
+}
+
+function calcLedgerTotals(entries: LedgerEntry[]) {
+  const income = round2(entries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0));
+  const outcome = round2(-entries.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0));
   return {
     income,
     incomeCount: entries.filter((e) => e.amount > 0).length,
     outcome,
-    net: income - outcome,
+    net: round2(income - outcome)
+  };
+}
+
+function weekRange(now: Date, offset: number): { start: Date; end: Date; startKey: string; endKey: string } {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = today.getDay() === 0 ? 6 : today.getDay() - 1;
+  const start = new Date(today);
+  start.setDate(today.getDate() - day + offset * 7);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return { start, end, startKey: toDateKey(start), endKey: toDateKey(end) };
+}
+
+function monthRange(now: Date, offset: number): { y: number; m: number; lastDay: number; startKey: string; endKey: string } {
+  const target = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const y = target.getFullYear();
+  const m = target.getMonth();
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  return {
+    y,
+    m,
+    lastDay,
+    startKey: `${y}-${pad2(m + 1)}-01`,
+    endKey: `${y}-${pad2(m + 1)}-${pad2(lastDay)}`
+  };
+}
+
+// 支持按周/月/年/全部与历史偏移统计，含上期对比及趋势分桶
+export function summarize(
+  ledger: LedgerEntry[],
+  period: ReportPeriod = 'month',
+  offset = 0
+): PeriodSummary {
+  const safeOffset = Math.min(0, Math.trunc(offset));
+  const now = new Date();
+  const indexed = ledger.map((entry) => ({ entry, dk: entryDateKey(entry.at) }));
+
+  if (period === 'all') {
+    const entries = sortEntriesDesc(ledger);
+    const totals = calcLedgerTotals(entries);
+    const monthMap = new Map<string, { income: number; outcome: number }>();
+    for (const item of indexed) {
+      const ym = item.dk.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) continue;
+      const cur = monthMap.get(ym) || { income: 0, outcome: 0 };
+      if (item.entry.amount > 0) cur.income += item.entry.amount;
+      else cur.outcome += -item.entry.amount;
+      monthMap.set(ym, cur);
+    }
+    const keys = Array.from(monthMap.keys()).sort().slice(-12);
+    const buckets: ReportBucket[] = keys.map((ym) => {
+      const v = monthMap.get(ym)!;
+      const inc = round2(v.income);
+      const out = round2(v.outcome);
+      return {
+        key: ym,
+        label: `${Number(ym.slice(5))}月`,
+        income: inc,
+        outcome: out,
+        net: round2(inc - out)
+      };
+    });
+    return {
+      period,
+      offset: 0,
+      label: '全部记录',
+      prevLabel: null,
+      ...totals,
+      prevNet: null,
+      netDelta: null,
+      buckets,
+      entries
+    };
+  }
+
+  let startKey = '';
+  let endKey = '';
+  let prevStartKey = '';
+  let prevEndKey = '';
+  let label = '';
+  let prevLabel = '';
+  const buckets: ReportBucket[] = [];
+
+  if (period === 'week') {
+    const cur = weekRange(now, safeOffset);
+    const prev = weekRange(now, safeOffset - 1);
+    startKey = cur.startKey;
+    endKey = cur.endKey;
+    prevStartKey = prev.startKey;
+    prevEndKey = prev.endKey;
+    const yrPrefix = cur.start.getFullYear() !== now.getFullYear() ? `${cur.start.getFullYear()}.` : '';
+    const rangeStr = `${yrPrefix}${cur.start.getMonth() + 1}.${pad2(cur.start.getDate())}–${cur.end.getMonth() + 1}.${pad2(cur.end.getDate())}`;
+    label = safeOffset === 0 ? `本周 · ${rangeStr}` : safeOffset === -1 ? `上周 · ${rangeStr}` : rangeStr;
+    prevLabel = '较上周';
+
+    const weekDays = ['一', '二', '三', '四', '五', '六', '日'];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(cur.start);
+      d.setDate(cur.start.getDate() + i);
+      const dk = toDateKey(d);
+      const dayItems = indexed.filter((x) => x.dk === dk).map((x) => x.entry);
+      const t = calcLedgerTotals(dayItems);
+      buckets.push({ key: dk, label: weekDays[i], income: t.income, outcome: t.outcome, net: t.net });
+    }
+  } else if (period === 'month') {
+    const cur = monthRange(now, safeOffset);
+    const prev = monthRange(now, safeOffset - 1);
+    startKey = cur.startKey;
+    endKey = cur.endKey;
+    prevStartKey = prev.startKey;
+    prevEndKey = prev.endKey;
+    label = `${cur.y}年${cur.m + 1}月`;
+    prevLabel = '较上月';
+
+    for (let day = 1; day <= cur.lastDay; day++) {
+      const dk = `${cur.y}-${pad2(cur.m + 1)}-${pad2(day)}`;
+      const dayItems = indexed.filter((x) => x.dk === dk).map((x) => x.entry);
+      const t = calcLedgerTotals(dayItems);
+      buckets.push({ key: dk, label: String(day), income: t.income, outcome: t.outcome, net: t.net });
+    }
+  } else {
+    const y = now.getFullYear() + safeOffset;
+    startKey = `${y}-01-01`;
+    endKey = `${y}-12-31`;
+    prevStartKey = `${y - 1}-01-01`;
+    prevEndKey = `${y - 1}-12-31`;
+    label = `${y}年`;
+    prevLabel = '较上年';
+
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${y}-${pad2(m)}`;
+      const mItems = indexed.filter((x) => x.dk.slice(0, 7) === ym).map((x) => x.entry);
+      const t = calcLedgerTotals(mItems);
+      buckets.push({ key: ym, label: `${m}月`, income: t.income, outcome: t.outcome, net: t.net });
+    }
+  }
+
+  const entries = sortEntriesDesc(
+    indexed.filter((x) => x.dk >= startKey && x.dk <= endKey).map((x) => x.entry)
+  );
+  const totals = calcLedgerTotals(entries);
+  const prevEntries = indexed
+    .filter((x) => x.dk >= prevStartKey && x.dk <= prevEndKey)
+    .map((x) => x.entry);
+  const prevTotals = calcLedgerTotals(prevEntries);
+
+  return {
+    period,
+    offset: safeOffset,
+    label,
+    prevLabel,
+    ...totals,
+    prevNet: prevTotals.net,
+    netDelta: round2(totals.net - prevTotals.net),
+    buckets,
     entries
   };
 }
