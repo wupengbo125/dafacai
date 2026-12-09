@@ -29,10 +29,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" data-mode="dark" data-accent="gold" suppressHydrationWarning>
+    <html lang="zh-CN" data-mode="dark" data-accent="mist" suppressHydrationWarning>
       <body
         data-mode="dark"
-        data-accent="gold"
+        data-accent="mist"
         className="font-sans antialiased"
         suppressHydrationWarning
       >

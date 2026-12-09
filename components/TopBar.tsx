@@ -16,7 +16,7 @@ export function TopBar({
   onOpenManualEntry,
   onOpenSettings,
 }: TopBarProps) {
-  const themeLabel = THEME_OPTIONS.find((t) => t.key === styleTheme)?.label || '黑金';
+  const themeLabel = THEME_OPTIONS.find((t) => t.key === styleTheme)?.label || '雾蓝';
 
   return (
     <header

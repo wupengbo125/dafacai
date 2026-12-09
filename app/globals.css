@@ -65,7 +65,6 @@ body[data-mode="light"] {
 }
 
 /* 强调色（深色与默认基准） */
-:root,
 html[data-accent="gold"],
 body[data-accent="gold"] {
   --primary: #c9a24b;
@@ -106,6 +105,7 @@ body[data-accent="clay"] {
   --accent-wealth: #c78672;
 }
 
+:root,
 html[data-accent="mist"],
 body[data-accent="mist"] {
   --primary: #7296ba;

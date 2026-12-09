@@ -36,7 +36,7 @@ const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
 
 export function normalizeStyleTheme(raw: unknown): AccentTheme {
   if (raw === 'oat') return 'gold';
-  return ACCENT_OPTIONS.some((t) => t.key === raw) ? (raw as AccentTheme) : 'gold';
+  return ACCENT_OPTIONS.some((t) => t.key === raw) ? (raw as AccentTheme) : 'mist';
 }
 
 export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): ThemeMode {
@@ -205,7 +205,7 @@ export function createDefaultState(): HostState {
   return {
     name: '宿主',
     themeMode: 'system',
-    style: 'gold',
+    style: 'mist',
     sound: true,
     coins: 0,
     completed: 0,
