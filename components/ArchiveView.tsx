@@ -59,14 +59,24 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
   return Math.max(min, Math.min(max, n));
 }
 
-function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[]) => void }) {
+function SlotPicker({
+  value,
+  onChange,
+  holidayOnly,
+  onToggleHolidayOnly
+}: {
+  value: Slot[];
+  onChange: (next: Slot[]) => void;
+  holidayOnly: boolean;
+  onToggleHolidayOnly: () => void;
+}) {
   const toggle = (slot: Slot) => {
     onChange(value.includes(slot) ? value.filter((s) => s !== slot) : [...value, slot]);
   };
   return (
     <div>
-      <span className="text-xs text-text-muted block mb-1.5">执行时段（可多选）</span>
-      <div className="grid grid-cols-3 gap-1.5">
+      <span className="text-xs text-text-muted block mb-1.5">执行条件（可多选）</span>
+      <div className="grid grid-cols-2 gap-1.5">
         {ALL_SLOTS.map((slot) => {
           const on = value.includes(slot);
           return (
@@ -74,7 +84,7 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
               key={slot}
               type="button"
               onClick={() => toggle(slot)}
-              className={`min-h-[38px] py-2 px-1.5 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
+              className={`min-h-[38px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
                 on
                   ? 'border-primary/60 bg-primary/15 text-glow'
                   : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
@@ -85,6 +95,18 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={onToggleHolidayOnly}
+          className={`min-h-[38px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
+            holidayOnly
+              ? 'border-primary/60 bg-primary/15 text-glow'
+              : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
+          }`}
+        >
+          {holidayOnly && <IconCheck className="w-3.5 h-3.5 shrink-0" />}
+          <span>仅休息日</span>
+        </button>
       </div>
       {value.length === 0 && <p className="text-xs text-negative mt-1">至少勾选一个时段</p>}
     </div>
@@ -343,19 +365,12 @@ export function ArchiveView({
                             />
                           </label>
                         </div>
-                        <SlotPicker value={editSlots} onChange={setEditSlots} />
-                        <button
-                          type="button"
-                          onClick={() => setEditHolidayOnly((v) => !v)}
-                          className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-between ${
-                            editHolidayOnly
-                              ? 'border-primary/60 bg-primary/15 text-glow'
-                              : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
-                          }`}
-                        >
-                          <span>仅休息日派发</span>
-                          <span>{editHolidayOnly ? '已开启' : '每天可派发'}</span>
-                        </button>
+                        <SlotPicker
+                          value={editSlots}
+                          onChange={setEditSlots}
+                          holidayOnly={editHolidayOnly}
+                          onToggleHolidayOnly={() => setEditHolidayOnly((v) => !v)}
+                        />
                         <button
                           type="submit"
                           disabled={editSlots.length === 0}
@@ -422,19 +437,12 @@ export function ArchiveView({
                     />
                   </label>
                 </div>
-                <SlotPicker value={taskSlots} onChange={setTaskSlots} />
-                <button
-                  type="button"
-                  onClick={() => setTaskHolidayOnly((v) => !v)}
-                  className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-between ${
-                    taskHolidayOnly
-                      ? 'border-primary/60 bg-primary/15 text-glow'
-                      : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
-                  }`}
-                >
-                  <span>仅休息日派发</span>
-                  <span>{taskHolidayOnly ? '已开启' : '每天可派发'}</span>
-                </button>
+                <SlotPicker
+                  value={taskSlots}
+                  onChange={setTaskSlots}
+                  holidayOnly={taskHolidayOnly}
+                  onToggleHolidayOnly={() => setTaskHolidayOnly((v) => !v)}
+                />
                 <button
                   type="submit"
                   disabled={taskSlots.length === 0}
