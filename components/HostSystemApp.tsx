@@ -288,7 +288,6 @@ export function HostSystemApp() {
         onHide();
         return;
       }
-      SoundFX.resumeIfNeeded();
       pullCloudIfClean();
     };
     const onFocus = () => {

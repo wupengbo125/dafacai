@@ -1,32 +1,61 @@
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
-  private unlocked = false;
+  private iosAudioUnlocked = false;
   public enabled = true;
 
-  private ensureAudioSession(): void {
-    if (typeof navigator === 'undefined') return;
-    try {
-      const nav = navigator as unknown as { audioSession?: { type: string } };
-      if (nav.audioSession && nav.audioSession.type !== 'playback') {
-        nav.audioSession.type = 'playback';
-      }
-    } catch {
-      // Ignore unsupported audioSession
+  constructor() {
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.iosAudioUnlocked = false;
+          if (this.ctx) {
+            try {
+              void this.ctx.close();
+            } catch {
+              // Ignore close errors
+            }
+            this.ctx = null;
+          }
+        }
+      });
     }
   }
 
-  private ensureContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (this.ctx && (this.ctx.state as string) !== 'closed') {
-      return this.ctx;
-    }
+  private unlockIosAudioOnce(): void {
+    if (this.iosAudioUnlocked || typeof window === 'undefined') return;
+    this.iosAudioUnlocked = true;
     try {
-      const Ctx =
+      const a = new Audio(SILENT_WAV);
+      a.play().catch(() => {});
+    } catch {
+      // Ignore silent play errors
+    }
+  }
+
+  private getAudioContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const Ctor =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return null;
-      this.ctx = new Ctx();
-      this.unlocked = false;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      if (
+        this.ctx &&
+        ((this.ctx.state as string) === 'interrupted' || (this.ctx.state as string) === 'closed')
+      ) {
+        try {
+          void this.ctx.close();
+        } catch {
+          // Ignore close errors
+        }
+        this.ctx = null;
+      }
+      if (!this.ctx) {
+        this.ctx = new Ctor();
+      }
       return this.ctx;
     } catch {
       this.ctx = null;
@@ -34,158 +63,73 @@ class SoundEngine {
     }
   }
 
-  private playSilentPulse(ctx: AudioContext): void {
-    try {
-      const buf = ctx.createBuffer(1, 1, 22050);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-      src.start(0);
-    } catch {
-      // Ignore silent pulse failures
-    }
-  }
-
   init(): void {
-    this.ensureAudioSession();
-    this.ensureContext();
+    this.getAudioContext();
   }
 
   unlock(): void {
     if (!this.enabled) return;
-    this.ensureAudioSession();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    if ((ctx.state as string) !== 'running') {
-      this.unlocked = false;
-      void ctx
-        .resume()
-        .then(() => {
-          if (!this.unlocked) {
-            this.playSilentPulse(ctx);
-            this.unlocked = true;
-          }
-        })
-        .catch(() => {
-          // Ignore unlock errors outside gesture
-        });
-      return;
+    this.unlockIosAudioOnce();
+    const ac = this.getAudioContext();
+    if (ac && ac.state === 'suspended') {
+      ac.resume().catch(() => {});
     }
-
-    if (!this.unlocked) {
-      this.playSilentPulse(ctx);
-      this.unlocked = true;
-    }
-  }
-
-  resumeIfNeeded(): void {
-    if (!this.enabled || !this.ctx) return;
-    this.ensureAudioSession();
-    if ((this.ctx.state as string) !== 'running') {
-      this.unlocked = false;
-      void this.ctx.resume().catch(() => {
-        // Will recover on next user gesture
-      });
-    }
-  }
-
-  private async ensureReady(): Promise<AudioContext | null> {
-    this.ensureAudioSession();
-    let ctx = this.ensureContext();
-    if (!ctx) return null;
-
-    if ((ctx.state as string) === 'running') {
-      return ctx;
-    }
-
-    try {
-      await Promise.race([
-        ctx.resume(),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 250))
-      ]);
-    } catch {
-      // Ignore resume error and recreate below
-    }
-
-    if ((ctx.state as string) !== 'running') {
-      try {
-        await ctx.close();
-      } catch {
-        // Ignore close error
-      }
-      this.ctx = null;
-      ctx = this.ensureContext();
-      if (!ctx) return null;
-      try {
-        await Promise.race([
-          ctx.resume(),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 250))
-        ]);
-      } catch {
-        return null;
-      }
-    }
-
-    if ((ctx.state as string) === 'running' && !this.unlocked) {
-      this.playSilentPulse(ctx);
-      this.unlocked = true;
-    }
-    return (ctx.state as string) === 'running' ? ctx : null;
-  }
-
-  private runWithReady(play: (ctx: AudioContext) => void): void {
-    if (!this.enabled) return;
-    this.ensureAudioSession();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    if ((ctx.state as string) === 'running') {
-      play(ctx);
-      return;
-    }
-
-    void this.ensureReady().then((readyCtx) => {
-      if (readyCtx && this.enabled) {
-        play(readyCtx);
-      }
-    });
   }
 
   ding(): void {
-    this.runWithReady((ctx) => {
-      const now = ctx.currentTime;
+    if (!this.enabled) return;
+    try {
+      this.unlockIosAudioOnce();
+      const ac = this.getAudioContext();
+      if (!ac) return;
+      if (ac.state === 'suspended') {
+        ac.resume().catch(() => {});
+      }
+
+      const now = ac.currentTime;
       [1318.5, 1975.5].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + i * 0.04);
         gain.gain.setValueAtTime(0.0001, now + i * 0.04);
         gain.gain.exponentialRampToValueAtTime(0.42 / (i + 1), now + i * 0.04 + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.04 + 0.55);
-        osc.connect(gain).connect(ctx.destination);
+        osc.connect(gain).connect(ac.destination);
         osc.start(now + i * 0.04);
         osc.stop(now + i * 0.04 + 0.6);
       });
-    });
+    } catch {
+      // Never block UI actions
+    }
   }
 
   levelUp(): void {
-    this.runWithReady((ctx) => {
-      const now = ctx.currentTime;
+    if (!this.enabled) return;
+    try {
+      this.unlockIosAudioOnce();
+      const ac = this.getAudioContext();
+      if (!ac) return;
+      if (ac.state === 'suspended') {
+        ac.resume().catch(() => {});
+      }
+
+      const now = ac.currentTime;
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now + i * 0.09);
         gain.gain.setValueAtTime(0.0001, now + i * 0.09);
         gain.gain.exponentialRampToValueAtTime(0.3, now + i * 0.09 + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.4);
-        osc.connect(gain).connect(ctx.destination);
+        osc.connect(gain).connect(ac.destination);
         osc.start(now + i * 0.09);
         osc.stop(now + i * 0.09 + 0.45);
       });
-    });
+    } catch {
+      // Never block UI actions
+    }
   }
 }
 
