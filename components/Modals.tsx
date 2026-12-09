@@ -247,25 +247,6 @@ export function SettingsModal({
   onSetStyle: (style: StyleTheme) => void;
   onSetHolidayDays: (days: number[]) => void;
   onToggleSound: () => void;
-  onCopyToken,
-  onCopyApiGuide,
-  onLogout,
-  onExportData,
-  onImportFile,
-  onResetAll
-}: {
-  open: boolean;
-  hostName: string;
-  themeMode: ThemeMode;
-  styleTheme: StyleTheme;
-  soundEnabled: boolean;
-  authToken?: string | null;
-  syncStatus?: SyncStatus;
-  onClose: () => void;
-  onSaveName: (name: string) => void;
-  onSetThemeMode: (mode: ThemeMode) => void;
-  onSetStyle: (style: StyleTheme) => void;
-  onToggleSound: () => void;
   onCopyToken?: () => void;
   onCopyApiGuide?: () => void;
   onLogout?: () => void;
