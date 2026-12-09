@@ -3,9 +3,28 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   1. 双视觉风格语义令牌 (Brushed Gold / Deep Slate Teal)
+   1. 七套视觉风格语义令牌 (4 深夜间仪器 + 3 浅白天莫兰迪)
    ========================================================================== */
+:root {
+  --btn-ink: #0a0b0e;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --positive: #34d399;
+  --positive-bg: rgba(16, 185, 129, 0.14);
+  --negative: #fb7185;
+  --negative-bg: rgba(244, 63, 94, 0.14);
+  --negative-border: rgba(251, 113, 133, 0.32);
+  --overlay-bg: rgba(0, 0, 0, 0.78);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-dock: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --ghost-bg: rgba(255, 255, 255, 0.04);
+  --toast-bg: rgba(17, 19, 24, 0.94);
+  color-scheme: dark;
+}
+
+/* 1. 黑金 (Brushed Gold) */
 :root,
+html[data-style="gold"],
 body[data-style="gold"] {
   --primary: #c9a24b;
   --primary-bright: #dfc078;
@@ -20,11 +39,13 @@ body[data-style="gold"] {
   --text-sub: #b8c0cc;
   --text-muted: #7c8594;
   --accent-wealth: #c9a24b;
-  --accent-health: #34a87d;
+  --accent-health: #34d399;
   --accent-life: #94a3b8;
   --grid-color: rgba(201, 162, 75, 0.03);
 }
 
+/* 2. 青石 (Slate Teal) */
+html[data-style="cyber"],
 body[data-style="cyber"] {
   --primary: #4facb8;
   --primary-bright: #82cbd4;
@@ -39,9 +60,156 @@ body[data-style="cyber"] {
   --text-sub: #aec1d1;
   --text-muted: #6f8599;
   --accent-wealth: #4facb8;
-  --accent-health: #34a87d;
+  --accent-health: #34d399;
   --accent-life: #849bb0;
   --grid-color: rgba(79, 172, 184, 0.035);
+}
+
+/* 3. 松烟 (Deep Morandi Sage) */
+html[data-style="moss"],
+body[data-style="moss"] {
+  --primary: #7a9e87;
+  --primary-bright: #9ebea9;
+  --primary-rgb: 122, 158, 135;
+  --secondary: #53715e;
+  --secondary-rgb: 83, 113, 94;
+  --bg-base: #0a0e0c;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(122, 158, 135, 0.08), transparent 65%);
+  --panel-bg: #111714;
+  --panel-sub-bg: #18211c;
+  --text-main: #f2f5f3;
+  --text-sub: #b5c2ba;
+  --text-muted: #7b8c82;
+  --accent-wealth: #7a9e87;
+  --accent-health: #34d399;
+  --accent-life: #8ea196;
+  --grid-color: rgba(122, 158, 135, 0.032);
+}
+
+/* 4. 陶土 (Deep Morandi Terracotta) */
+html[data-style="clay"],
+body[data-style="clay"] {
+  --primary: #c48470;
+  --primary-bright: #daa493;
+  --primary-rgb: 196, 132, 112;
+  --secondary: #8a5748;
+  --secondary-rgb: 138, 87, 72;
+  --bg-base: #0f0c0b;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(196, 132, 112, 0.08), transparent 65%);
+  --panel-bg: #181311;
+  --panel-sub-bg: #221b18;
+  --text-main: #f6f3f1;
+  --text-sub: #c9bcb6;
+  --text-muted: #8f807a;
+  --accent-wealth: #c48470;
+  --accent-health: #34d399;
+  --accent-life: #a6958e;
+  --grid-color: rgba(196, 132, 112, 0.032);
+}
+
+/* 5. 燕麦 (Light Morandi Oat Paper) */
+html[data-style="oat"],
+body[data-style="oat"] {
+  --primary: #8c6b4a;
+  --primary-bright: #6f5236;
+  --primary-rgb: 140, 107, 74;
+  --secondary: #a68b6d;
+  --secondary-rgb: 166, 139, 109;
+  --bg-base: #f4f1ea;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(140, 107, 74, 0.07), transparent 65%);
+  --panel-bg: #fcfbf8;
+  --panel-sub-bg: #ece7dd;
+  --text-main: #2a2520;
+  --text-sub: #5c5349;
+  --text-muted: #8a7f73;
+  --btn-ink: #ffffff;
+  --border-subtle: rgba(42, 37, 32, 0.09);
+  --border-strong: rgba(42, 37, 32, 0.17);
+  --positive: #2d7a5c;
+  --positive-bg: rgba(45, 122, 92, 0.12);
+  --negative: #b54d58;
+  --negative-bg: rgba(181, 77, 88, 0.11);
+  --negative-border: rgba(181, 77, 88, 0.28);
+  --overlay-bg: rgba(24, 24, 28, 0.42);
+  --shadow-card: 0 8px 24px rgba(42, 37, 32, 0.08);
+  --shadow-dock: 0 8px 24px rgba(42, 37, 32, 0.12);
+  --ghost-bg: rgba(0, 0, 0, 0.035);
+  --toast-bg: rgba(255, 255, 255, 0.96);
+  --accent-wealth: #8c6b4a;
+  --accent-health: #2d7a5c;
+  --accent-life: #7a7066;
+  --grid-color: rgba(42, 37, 32, 0.035);
+  color-scheme: light;
+}
+
+/* 6. 雾蓝 (Light Morandi Mist Blue) */
+html[data-style="mist"],
+body[data-style="mist"] {
+  --primary: #5b7a96;
+  --primary-bright: #435e77;
+  --primary-rgb: 91, 122, 150;
+  --secondary: #7b96ad;
+  --secondary-rgb: 123, 150, 173;
+  --bg-base: #eff2f5;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(91, 122, 150, 0.07), transparent 65%);
+  --panel-bg: #fafbfc;
+  --panel-sub-bg: #e4e9ef;
+  --text-main: #1f2933;
+  --text-sub: #4f5d6b;
+  --text-muted: #7a8794;
+  --btn-ink: #ffffff;
+  --border-subtle: rgba(31, 41, 51, 0.09);
+  --border-strong: rgba(31, 41, 51, 0.17);
+  --positive: #287a5f;
+  --positive-bg: rgba(40, 122, 95, 0.12);
+  --negative: #b34d5b;
+  --negative-bg: rgba(179, 77, 91, 0.11);
+  --negative-border: rgba(179, 77, 91, 0.28);
+  --overlay-bg: rgba(24, 24, 28, 0.42);
+  --shadow-card: 0 8px 24px rgba(31, 41, 51, 0.08);
+  --shadow-dock: 0 8px 24px rgba(31, 41, 51, 0.12);
+  --ghost-bg: rgba(0, 0, 0, 0.035);
+  --toast-bg: rgba(255, 255, 255, 0.96);
+  --accent-wealth: #5b7a96;
+  --accent-health: #287a5f;
+  --accent-life: #6b7b8c;
+  --grid-color: rgba(31, 41, 51, 0.035);
+  color-scheme: light;
+}
+
+/* 7. 藕灰 (Light Morandi Mauve Gray) */
+html[data-style="mauve"],
+body[data-style="mauve"] {
+  --primary: #8a7385;
+  --primary-bright: #6e5869;
+  --primary-rgb: 138, 115, 133;
+  --secondary: #a38f9f;
+  --secondary-rgb: 163, 143, 159;
+  --bg-base: #f3f0f2;
+  --bg-halo: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(138, 115, 133, 0.07), transparent 65%);
+  --panel-bg: #fbf9fa;
+  --panel-sub-bg: #eae4e8;
+  --text-main: #2b242a;
+  --text-sub: #5d525b;
+  --text-muted: #8a7d87;
+  --btn-ink: #ffffff;
+  --border-subtle: rgba(43, 36, 42, 0.09);
+  --border-strong: rgba(43, 36, 42, 0.17);
+  --positive: #2e7b5e;
+  --positive-bg: rgba(46, 123, 94, 0.12);
+  --negative: #b44b5c;
+  --negative-bg: rgba(180, 75, 92, 0.11);
+  --negative-border: rgba(180, 75, 92, 0.28);
+  --overlay-bg: rgba(24, 24, 28, 0.42);
+  --shadow-card: 0 8px 24px rgba(43, 36, 42, 0.08);
+  --shadow-dock: 0 8px 24px rgba(43, 36, 42, 0.12);
+  --ghost-bg: rgba(0, 0, 0, 0.035);
+  --toast-bg: rgba(255, 255, 255, 0.96);
+  --accent-wealth: #8a7385;
+  --accent-health: #2e7b5e;
+  --accent-life: #7d6f7a;
+  --grid-color: rgba(43, 36, 42, 0.035);
+  color-scheme: light;
 }
 
 /* ==========================================================================
@@ -108,15 +276,15 @@ body {
 .hud-frame-wrap {
   position: relative;
   background: var(--panel-bg);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
   overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
 }
 
 .hud-frame-strong {
   border-color: rgba(var(--primary-rgb), 0.36);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-card);
 }
 
 .hud-frame-body {
@@ -126,7 +294,7 @@ body {
 
 .hud-subcard {
   background: var(--panel-sub-bg);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
 }
 
@@ -146,7 +314,7 @@ body {
 
 .btn-hud-primary {
   background: var(--primary);
-  color: #0a0b0e;
+  color: var(--btn-ink);
   font-weight: 700;
   min-height: 46px;
   border: none;
@@ -162,8 +330,8 @@ body {
 }
 
 .btn-hud-ghost {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--ghost-bg);
+  border: 1px solid var(--border-strong);
   color: var(--text-sub);
   border-radius: 10px;
   min-height: 36px;

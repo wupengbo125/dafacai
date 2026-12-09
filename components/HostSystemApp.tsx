@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
+  THEME_OPTIONS,
   nowStamp,
   createDefaultState,
   hasLocalHostState,
@@ -45,6 +46,14 @@ import {
   ToastContainer,
   type ToastItem
 } from '@/components/Modals';
+
+function applyStyleTheme(style: StyleTheme): void {
+  document.documentElement.setAttribute('data-style', style);
+  document.body.setAttribute('data-style', style);
+  const bg = THEME_OPTIONS.find((t) => t.key === style)?.bg || '#0A0B0E';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', bg);
+}
 
 export function HostSystemApp() {
   const [state, setState] = useState<HostState>(() => createDefaultState());
@@ -114,7 +123,7 @@ export function HostSystemApp() {
     setState(local);
     saveHostState(local);
     SoundFX.enabled = local.sound !== false;
-    document.body.setAttribute('data-style', local.style);
+    applyStyleTheme(local.style);
 
     const initAudio = () => SoundFX.init();
     document.addEventListener('click', initAudio, { once: true });
@@ -158,7 +167,7 @@ export function HostSystemApp() {
         }
         latestStateRef.current = merged;
         SoundFX.enabled = merged.sound !== false;
-        document.body.setAttribute('data-style', merged.style);
+        applyStyleTheme(merged.style);
         setState(merged);
         syncReadyRef.current = true;
         setSyncReady(true);
@@ -240,7 +249,7 @@ export function HostSystemApp() {
             latestStateRef.current = merged;
             saveHostState(merged);
             SoundFX.enabled = merged.sound !== false;
-            document.body.setAttribute('data-style', merged.style);
+            applyStyleTheme(merged.style);
             setState(merged);
           }
           setSyncStatus('synced');
@@ -266,7 +275,7 @@ export function HostSystemApp() {
   const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
   const handleSetStyle = (style: StyleTheme) => {
-    document.body.setAttribute('data-style', style);
+    applyStyleTheme(style);
     updateState((prev) => ({ ...prev, style }));
     SoundFX.ding();
   };
@@ -629,7 +638,7 @@ export function HostSystemApp() {
     saveHostState(initial);
     latestStateRef.current = initial;
     SoundFX.enabled = initial.sound !== false;
-    document.body.setAttribute('data-style', initial.style);
+    applyStyleTheme(initial.style);
     setAuthToken(token);
     setState(initial);
     setSyncReady(true);
@@ -654,7 +663,7 @@ export function HostSystemApp() {
     saveHostState(next);
     latestStateRef.current = next;
     SoundFX.enabled = next.sound !== false;
-    document.body.setAttribute('data-style', next.style);
+    applyStyleTheme(next.style);
     setAuthToken(token);
     setState(next);
     setSyncReady(true);
@@ -690,7 +699,7 @@ export function HostSystemApp() {
     const fresh = createDefaultState();
     latestStateRef.current = fresh;
     SoundFX.enabled = fresh.sound !== false;
-    document.body.setAttribute('data-style', fresh.style);
+    applyStyleTheme(fresh.style);
     setState(fresh);
     setSettingsOpen(false);
     setBootOpen(false);
@@ -724,7 +733,7 @@ export function HostSystemApp() {
         }
         if (!window.confirm('导入将整体覆盖当前进度与指令库，确认继续？')) return;
         const nextState = normalizeHostState(imported);
-        document.body.setAttribute('data-style', nextState.style);
+        applyStyleTheme(nextState.style);
         updateState(() => nextState);
         setSettingsOpen(false);
         setActiveTab('directive');
@@ -740,7 +749,7 @@ export function HostSystemApp() {
   const handleResetAll = () => {
     if (!window.confirm('确认重置所有赏金与指令池为初始状态？')) return;
     const fresh = createDefaultState();
-    document.body.setAttribute('data-style', fresh.style);
+    applyStyleTheme(fresh.style);
     updateState(() => fresh);
     setSettingsOpen(false);
     setActiveTab('directive');

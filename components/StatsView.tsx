@@ -58,13 +58,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-glow">{period === 'week' ? '本周' : '本月'}</h2>
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center bg-black/40 border border-white/12 rounded-xl p-0.5 text-xs">
+            <div className="flex items-center bg-panel-sub border border-line rounded-xl p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setPeriod('week')}
                 className={`min-h-[32px] px-3 py-1 rounded-lg transition-colors ${
                   period === 'week'
-                    ? 'font-bold bg-primary text-[#0a0b0e]'
+                    ? 'font-bold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
@@ -75,7 +75,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                 onClick={() => setPeriod('month')}
                 className={`min-h-[32px] px-3 py-1 rounded-lg transition-colors ${
                   period === 'month'
-                    ? 'font-bold bg-primary text-[#0a0b0e]'
+                    ? 'font-bold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
@@ -100,13 +100,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
         </div>
 
         {/* 非对称遥测指标：净收主读数 + 加扣两栏分割 */}
-        <div className="rounded-xl bg-black/30 border border-white/[0.07] p-4 space-y-3">
+        <div className="rounded-xl bg-panel-sub border border-line p-4 space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <div>
               <div className="text-xs text-text-muted mb-1">净收</div>
               <div
                 className={`font-hud tabular-hud text-2xl font-bold leading-none ${
-                  s.net >= 0 ? 'text-glow' : 'text-rose-300'
+                  s.net >= 0 ? 'text-glow' : 'text-negative'
                 }`}
               >
                 {s.net >= 0 ? '' : '−'}¥{Math.abs(s.net)}
@@ -117,11 +117,11 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             </div>
           </div>
 
-          <div className="pt-3 border-t border-white/[0.07] grid grid-cols-2 divide-x divide-white/[0.07]">
+          <div className="pt-3 border-t border-line grid grid-cols-2 divide-x divide-line">
             <div className="pr-3 flex items-baseline justify-between gap-2">
               <div>
                 <div className="text-xs text-text-muted">加钱</div>
-                <div className="font-hud tabular-hud text-base font-bold text-emerald-300 mt-0.5">
+                <div className="font-hud tabular-hud text-base font-bold text-positive mt-0.5">
                   ¥{s.income}
                 </div>
               </div>
@@ -132,7 +132,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             <div className="pl-3 flex items-baseline justify-between gap-2">
               <div>
                 <div className="text-xs text-text-muted">扣钱</div>
-                <div className="font-hud tabular-hud text-base font-bold text-rose-300 mt-0.5">
+                <div className="font-hud tabular-hud text-base font-bold text-negative mt-0.5">
                   ¥{s.outcome}
                 </div>
               </div>
@@ -152,7 +152,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             {grouped.length > 0 && (
               <div>
                 <div className="text-xs text-text-muted font-semibold mb-1.5">按条目汇总</div>
-                <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                <div className="divide-y divide-line border-t border-line">
                   {grouped.map((g) => (
                     <div
                       key={g.title}
@@ -166,7 +166,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       </div>
                       <span
                         className={`font-hud tabular-hud font-semibold shrink-0 ${
-                          g.total >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                          g.total >= 0 ? 'text-positive' : 'text-negative'
                         }`}
                       >
                         {g.total >= 0 ? '+' : '−'}¥{Math.abs(g.total)}
@@ -179,7 +179,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
             <div>
               <div className="text-xs text-text-muted font-semibold mb-1.5">明细</div>
-              <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+              <div className="divide-y divide-line border-t border-line">
                 {s.entries.map((e) => (
                   <div key={e.id} className="py-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -193,7 +193,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span
                             className={`text-sm font-hud tabular-hud font-semibold mr-1 ${
-                              e.amount > 0 ? 'text-emerald-300' : 'text-rose-300'
+                              e.amount > 0 ? 'text-positive' : 'text-negative'
                             }`}
                           >
                             {e.amount > 0 ? '+' : '−'}¥{Math.abs(e.amount)}
@@ -208,7 +208,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           <button
                             type="button"
                             onClick={() => onDeleteLedger(e.id)}
-                            className="min-h-[36px] px-2.5 py-1 text-xs rounded-lg bg-rose-500/10 border border-rose-400/30 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                            className="min-h-[36px] px-2.5 py-1 text-xs rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
                           >
                             撤销
                           </button>
@@ -216,7 +216,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       ) : (
                         <span
                           className={`text-sm font-hud tabular-hud font-semibold shrink-0 ${
-                            e.amount > 0 ? 'text-emerald-300' : 'text-rose-300'
+                            e.amount > 0 ? 'text-positive' : 'text-negative'
                           }`}
                         >
                           {e.amount > 0 ? '+' : '−'}¥{Math.abs(e.amount)}
@@ -227,7 +227,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     {managing && editingId === e.id && (
                       <form
                         onSubmit={handleEditSubmit}
-                        className="mt-2.5 pt-2.5 border-t border-white/[0.07] space-y-2"
+                        className="mt-2.5 pt-2.5 border-t border-line space-y-2"
                       >
                         <input
                           type="text"
@@ -235,16 +235,16 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           value={editTitle}
                           onChange={(ev) => setEditTitle(ev.target.value)}
                           placeholder="名称"
-                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
+                          className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
                         />
                         <div className="flex items-center gap-1.5">
-                          <div className="flex items-center bg-black/40 border border-white/15 rounded-xl p-0.5 text-xs shrink-0">
+                          <div className="flex items-center bg-panel-sub border border-line-strong rounded-xl p-0.5 text-xs shrink-0">
                             <button
                               type="button"
                               onClick={() => setEditSign(1)}
                               className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
                                 editSign > 0
-                                  ? 'bg-emerald-500 text-white font-bold'
+                                  ? 'bg-positive text-white font-bold'
                                   : 'text-text-muted'
                               }`}
                             >
@@ -255,14 +255,14 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                               onClick={() => setEditSign(-1)}
                               className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
                                 editSign < 0
-                                  ? 'bg-rose-500 text-white font-bold'
+                                  ? 'bg-negative text-white font-bold'
                                   : 'text-text-muted'
                               }`}
                             >
                               −
                             </button>
                           </div>
-                          <div className="flex-1 flex items-center gap-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 focus-within:border-primary">
+                          <div className="flex-1 flex items-center gap-1 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 focus-within:border-primary">
                             <span className="text-primary font-bold text-sm">¥</span>
                             <input
                               type="number"

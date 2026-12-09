@@ -1,7 +1,7 @@
 'use client';
 
-import type { StyleTheme } from '@/lib/host-data';
-import { IconPlusMinus, IconSettings } from '@/components/Icons';
+import { THEME_OPTIONS, type StyleTheme } from '@/lib/host-data';
+import { IconSettings } from '@/components/Icons';
 
 interface TopBarProps {
   styleTheme: StyleTheme;
@@ -16,9 +16,11 @@ export function TopBar({
   onOpenManualEntry,
   onOpenSettings,
 }: TopBarProps) {
+  const themeLabel = THEME_OPTIONS.find((t) => t.key === styleTheme)?.label || '黑金';
+
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-40 bg-bg-base border-b border-white/[0.07]"
+      className="fixed top-0 left-0 right-0 z-40 bg-bg-base border-b border-line"
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
     >
       <div className="w-full max-w-[460px] mx-auto px-[18px] sm:px-5 pb-2.5 flex items-center justify-between gap-2">
@@ -27,8 +29,8 @@ export function TopBar({
           <span className="font-bold text-sm tracking-[0.14em] text-text-main whitespace-nowrap">
             宿主系统
           </span>
-          <span className="font-hud text-[11px] tracking-widest text-text-muted whitespace-nowrap hidden sm:inline">
-            {styleTheme === 'gold' ? 'BRUSHED·GOLD' : 'SLATE·TEAL'}
+          <span className="text-[11px] tracking-wider text-text-muted whitespace-nowrap hidden sm:inline">
+            {themeLabel}
           </span>
         </div>
 
@@ -46,11 +48,9 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenManualEntry}
-            className="btn-hud-ghost w-10 h-10 flex items-center justify-center"
-            title="记一笔"
-            aria-label="记一笔"
+            className="btn-hud-ghost h-10 px-3 flex items-center justify-center text-xs font-semibold whitespace-nowrap"
           >
-            <IconPlusMinus className="w-4 h-4" />
+            记账
           </button>
 
           <button

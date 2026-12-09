@@ -71,13 +71,13 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 bg-black/35 p-1 rounded-xl border border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
             <button
               type="button"
               onClick={() => handleModeSwitch('login')}
               className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
                 mode === 'login'
-                  ? 'font-bold bg-primary text-[#0a0b0e]'
+                  ? 'font-bold bg-primary text-btn-ink'
                   : 'font-medium text-text-sub hover:text-text-main'
               }`}
             >
@@ -88,7 +88,7 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
               onClick={() => handleModeSwitch('register')}
               className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
                 mode === 'register'
-                  ? 'font-bold bg-primary text-[#0a0b0e]'
+                  ? 'font-bold bg-primary text-btn-ink'
                   : 'font-medium text-text-sub hover:text-text-main'
               }`}
             >
@@ -102,7 +102,7 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
                 <span>专属密钥</span>
                 <span
                   className={`font-hud tabular-hud ${
-                    valid ? 'text-emerald-300' : len > 0 ? 'text-glow' : 'text-text-muted'
+                    valid ? 'text-positive' : len > 0 ? 'text-glow' : 'text-text-muted'
                   }`}
                 >
                   {len} / 20–60
@@ -125,7 +125,7 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
                     ? '输入 20–60 位数字+字母，或点下方生成'
                     : '输入已绑定的 20–60 位数字+字母密钥'
                 }
-                className="w-full min-h-[44px] bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm font-hud tracking-wide text-text-main focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm font-hud tracking-wide text-text-main focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -155,7 +155,7 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
             </p>
 
             {error && (
-              <div className="px-3 py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-[13px] text-rose-200">
+              <div className="px-3 py-2.5 rounded-xl bg-negative-soft border border-negative-line text-[13px] text-negative">
                 {error}
               </div>
             )}

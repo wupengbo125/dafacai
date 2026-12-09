@@ -69,7 +69,7 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
               className={`min-h-[38px] py-2 px-1.5 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
                 on
                   ? 'border-primary/60 bg-primary/15 text-glow'
-                  : 'border-white/12 bg-black/40 text-text-muted hover:text-text-main'
+                  : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
               }`}
             >
               {on && <IconCheck className="w-3.5 h-3.5 shrink-0" />}
@@ -78,7 +78,7 @@ function SlotPicker({ value, onChange }: { value: Slot[]; onChange: (next: Slot[
           );
         })}
       </div>
-      {value.length === 0 && <p className="text-xs text-rose-400 mt-1">至少勾选一个时段</p>}
+      {value.length === 0 && <p className="text-xs text-negative mt-1">至少勾选一个时段</p>}
     </div>
   );
 }
@@ -151,13 +151,13 @@ export function ArchiveView({
   return (
     <section className="space-y-3">
       {/* 子视图切换 */}
-      <div className="grid grid-cols-3 gap-1.5 bg-panel-bg p-1 rounded-xl border border-white/10">
+      <div className="grid grid-cols-3 gap-1.5 bg-panel-bg p-1 rounded-xl border border-line">
         <button
           type="button"
           onClick={() => onChangeSubtab('tasks')}
           className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'tasks'
-              ? 'font-bold bg-primary text-[#0a0b0e]'
+              ? 'font-bold bg-primary text-btn-ink'
               : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
@@ -168,7 +168,7 @@ export function ArchiveView({
           onClick={() => onChangeSubtab('mistakes')}
           className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'mistakes'
-              ? 'font-bold bg-primary text-[#0a0b0e]'
+              ? 'font-bold bg-primary text-btn-ink'
               : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
@@ -179,7 +179,7 @@ export function ArchiveView({
           onClick={() => onChangeSubtab('stats')}
           className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
             subtab === 'stats'
-              ? 'font-bold bg-primary text-[#0a0b0e]'
+              ? 'font-bold bg-primary text-btn-ink'
               : 'font-medium text-text-sub hover:text-text-main'
           }`}
         >
@@ -220,7 +220,7 @@ export function ArchiveView({
               </button>
             </div>
 
-            <div className="divide-y divide-white/[0.07]">
+            <div className="divide-y divide-line">
               {state.tasks.map((task) => {
                 const isCurrent = task.id === state.currentTaskId;
                 const slotText = slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS);
@@ -239,7 +239,7 @@ export function ArchiveView({
                             </span>
                           )}
                           {task.doneDate === todayStr() && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive">
                               今日已完成
                             </span>
                           )}
@@ -247,7 +247,7 @@ export function ArchiveView({
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
                           {slotText} · {durText} · 完成 {task.completedCount || 0} 次
                           {managingTasks && (
-                            <span className="text-emerald-300"> · +¥{task.coins}</span>
+                            <span className="text-positive"> · +¥{task.coins}</span>
                           )}
                         </div>
                       </div>
@@ -266,13 +266,13 @@ export function ArchiveView({
                           <button
                             type="button"
                             onClick={() => onDeleteTask(task.id)}
-                            className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-rose-500/10 border border-rose-400/30 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                            className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
                           >
                             删除
                           </button>
                         </div>
                       ) : (
-                        <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-emerald-300">
+                        <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
                           +¥{task.coins}
                         </span>
                       )}
@@ -281,7 +281,7 @@ export function ArchiveView({
                     {managingTasks && editingId === task.id && (
                       <form
                         onSubmit={handleEditSubmit}
-                        className="mt-3 pt-3 border-t border-white/[0.07] space-y-2.5"
+                        className="mt-3 pt-3 border-t border-line space-y-2.5"
                       >
                         <input
                           type="text"
@@ -289,7 +289,7 @@ export function ArchiveView({
                           maxLength={36}
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+                          className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                         />
                         <input
                           type="text"
@@ -297,7 +297,7 @@ export function ArchiveView({
                           value={editDesc}
                           onChange={(e) => setEditDesc(e.target.value)}
                           placeholder="具体要求（选填）"
-                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+                          className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                         />
                         <div className="grid grid-cols-2 gap-2">
                           <label className="block">
@@ -310,7 +310,7 @@ export function ArchiveView({
                               value={editMinutes}
                               onChange={(e) => setEditMinutes(e.target.value)}
                               placeholder="0"
-                              className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                             />
                           </label>
                           <label className="block">
@@ -323,7 +323,7 @@ export function ArchiveView({
                               value={editCoins}
                               onChange={(e) => setEditCoins(e.target.value)}
                               placeholder="1"
-                              className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                             />
                           </label>
                         </div>
@@ -347,7 +347,7 @@ export function ArchiveView({
             {managingTasks && (
               <form
                 onSubmit={handleTaskSubmit}
-                className="pt-3 border-t border-white/[0.08] space-y-2.5"
+                className="pt-3 border-t border-line space-y-2.5"
               >
                 <input
                   type="text"
@@ -356,7 +356,7 @@ export function ArchiveView({
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   placeholder="新增指令名称"
-                  className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+                  className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                 />
                 <input
                   type="text"
@@ -364,7 +364,7 @@ export function ArchiveView({
                   value={taskDesc}
                   onChange={(e) => setTaskDesc(e.target.value)}
                   placeholder="具体要求（选填）"
-                  className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+                  className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
@@ -377,7 +377,7 @@ export function ArchiveView({
                       value={taskMinutes}
                       onChange={(e) => setTaskMinutes(e.target.value)}
                       placeholder="0"
-                      className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                      className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                     />
                   </label>
                   <label className="block">
@@ -390,7 +390,7 @@ export function ArchiveView({
                       value={taskCoins}
                       onChange={(e) => setTaskCoins(e.target.value)}
                       placeholder="1"
-                      className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                      className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
                     />
                   </label>
                 </div>

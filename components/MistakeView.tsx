@@ -94,7 +94,7 @@ export function MistakeView({
             暂无违纪项，点右上角「管理」添加
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.07]">
+          <div className="divide-y divide-line">
             {mistakes.map((item) => {
               const countToday = item.todayDate === today ? item.todayCount || 0 : 0;
               const total = item.totalCount || 0;
@@ -104,7 +104,7 @@ export function MistakeView({
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-text-main truncate">{item.title}</div>
-                        <div className="text-xs text-rose-300 font-hud tabular-hud mt-0.5">
+                        <div className="text-xs text-negative font-hud tabular-hud mt-0.5">
                           −¥{item.cost} · 累计 {total} 次
                         </div>
                       </div>
@@ -121,7 +121,7 @@ export function MistakeView({
                         <button
                           type="button"
                           onClick={() => onDelete(item.id)}
-                          className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-rose-500/10 border border-rose-400/30 text-rose-300 hover:bg-rose-500/20 transition-colors"
+                          className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
                         >
                           删除
                         </button>
@@ -138,7 +138,7 @@ export function MistakeView({
                       <button
                         type="button"
                         onClick={() => onTrigger(item.id)}
-                        className="shrink-0 min-h-[40px] px-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 hover:bg-rose-500/25 active:scale-[0.98] transition-all font-hud tabular-hud text-sm font-bold"
+                        className="shrink-0 min-h-[40px] px-3.5 rounded-xl bg-negative-soft border border-negative-line text-negative hover:opacity-85 active:scale-[0.98] transition-all font-hud tabular-hud text-sm font-bold"
                       >
                         −¥{item.cost}
                       </button>
@@ -148,7 +148,7 @@ export function MistakeView({
                   {managing && editingId === item.id && (
                     <form
                       onSubmit={handleEditSubmit}
-                      className="mt-3 pt-3 border-t border-white/[0.07] space-y-2.5"
+                      className="mt-3 pt-3 border-t border-line space-y-2.5"
                     >
                       <input
                         type="text"
@@ -156,11 +156,11 @@ export function MistakeView({
                         maxLength={30}
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+                        className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
                       />
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 flex items-center gap-1.5 bg-black/40 border border-white/15 rounded-xl px-3 py-2 focus-within:border-primary">
-                          <span className="text-rose-300 font-bold text-sm shrink-0">−¥</span>
+                        <div className="flex-1 flex items-center gap-1.5 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 focus-within:border-primary">
+                          <span className="text-negative font-bold text-sm shrink-0">−¥</span>
                           <input
                             type="number"
                             inputMode="numeric"
@@ -189,7 +189,7 @@ export function MistakeView({
         {managing && (
           <form
             onSubmit={handleAddSubmit}
-            className="pt-3 border-t border-white/[0.08] flex items-center gap-2"
+            className="pt-3 border-t border-line flex items-center gap-2"
           >
             <input
               type="text"
@@ -198,10 +198,10 @@ export function MistakeView({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="新增违纪项（如：刷短剧）"
-              className="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+              className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
             />
-            <div className="w-24 shrink-0 flex items-center gap-1 bg-black/40 border border-white/15 rounded-xl px-2.5 py-2.5 focus-within:border-primary">
-              <span className="text-rose-300 font-bold text-xs">−¥</span>
+            <div className="w-24 shrink-0 flex items-center gap-1 bg-panel-sub border border-line-strong rounded-xl px-2.5 py-2.5 focus-within:border-primary">
+              <span className="text-negative font-bold text-xs">−¥</span>
               <input
                 type="number"
                 inputMode="numeric"

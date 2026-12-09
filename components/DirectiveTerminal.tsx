@@ -91,7 +91,7 @@ export function DirectiveTerminal({
             <div className="holo-scanner" aria-hidden="true" />
 
             <div>
-              <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-line">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                   <span className="text-xs font-bold tracking-[0.16em] text-glow">系统指令</span>
@@ -101,7 +101,7 @@ export function DirectiveTerminal({
                 </div>
                 <span className="text-xs text-text-muted font-hud tabular-hud shrink-0">
                   已执行 <b className="text-text-main">{state.completed}</b> · 连胜{' '}
-                  <b className="text-emerald-400">{state.streak}</b>
+                  <b className="text-positive">{state.streak}</b>
                 </span>
               </div>
 
@@ -121,11 +121,11 @@ export function DirectiveTerminal({
                         </>
                       )}
                     </span>
-                    <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white/[0.06] text-text-sub">
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub">
                       {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
                     </span>
                   </span>
-                  <span className="font-hud tabular-hud text-xs font-semibold text-emerald-400 shrink-0">
+                  <span className="font-hud tabular-hud text-xs font-semibold text-positive shrink-0">
                     赏金 ¥{task.coins}
                   </span>
                 </div>
@@ -138,14 +138,14 @@ export function DirectiveTerminal({
 
                 {/* 内置执行计时器 */}
                 {task.minutes > 0 && (
-                  <div className="mt-5 rounded-xl bg-black/30 border border-white/[0.07] px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="mt-5 rounded-xl bg-panel-sub border border-line px-4 py-3.5 flex items-center justify-between gap-3">
                     <div>
                       <div className="text-xs text-text-muted mb-0.5">
                         计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
                       </div>
                       <div
                         className={`font-hud tabular-hud text-3xl font-bold leading-none ${
-                          secondsLeft === 0 ? 'text-emerald-400' : 'text-glow'
+                          secondsLeft === 0 ? 'text-positive' : 'text-glow'
                         }`}
                       >
                         {formatSeconds(secondsLeft)}
@@ -205,8 +205,8 @@ export function DirectiveTerminal({
                 disabled={rerollUsed}
                 className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
                   rerollUsed
-                    ? 'border-white/[0.07] text-text-muted cursor-not-allowed'
-                    : 'border-white/15 text-text-sub hover:border-primary/45 hover:text-text-main'
+                    ? 'border-line text-text-muted cursor-not-allowed'
+                    : 'border-line-strong text-text-sub hover:border-primary/45 hover:text-text-main'
                 }`}
               >
                 <IconRefresh className="w-3.5 h-3.5" />

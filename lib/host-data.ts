@@ -1,4 +1,26 @@
-export type StyleTheme = 'gold' | 'cyber';
+export type StyleTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'oat' | 'mist' | 'mauve';
+
+export interface ThemeOption {
+  key: StyleTheme;
+  label: string;
+  group: 'dark' | 'light';
+  swatch: string;
+  bg: string;
+}
+
+export const THEME_OPTIONS: ThemeOption[] = [
+  { key: 'gold', label: '黑金', group: 'dark', swatch: '#C9A24B', bg: '#0A0B0E' },
+  { key: 'cyber', label: '青石', group: 'dark', swatch: '#4FACB8', bg: '#090D12' },
+  { key: 'moss', label: '松烟', group: 'dark', swatch: '#7A9E87', bg: '#0A0E0C' },
+  { key: 'clay', label: '陶土', group: 'dark', swatch: '#C48470', bg: '#0F0C0B' },
+  { key: 'oat', label: '燕麦', group: 'light', swatch: '#8C6B4A', bg: '#F4F1EA' },
+  { key: 'mist', label: '雾蓝', group: 'light', swatch: '#5B7A96', bg: '#EFF2F5' },
+  { key: 'mauve', label: '藕灰', group: 'light', swatch: '#8A7385', bg: '#F3F0F2' }
+];
+
+export function normalizeStyleTheme(raw: unknown): StyleTheme {
+  return THEME_OPTIONS.some((t) => t.key === raw) ? (raw as StyleTheme) : 'gold';
+}
 
 export type Slot = 'morning' | 'day' | 'evening';
 export type WindowKey = Slot;
@@ -288,7 +310,7 @@ export function normalizeHostState(raw: unknown): HostState {
   const merged: HostState = {
     ...base,
     ...(rawV2 as Partial<HostState>),
-    style: rawV2.style === 'cyber' ? 'cyber' : 'gold',
+    style: normalizeStyleTheme(rawV2.style),
     coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
     tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? (rawV2.tasks as TaskItem[]) : base.tasks,
     demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],
@@ -414,7 +436,7 @@ export function loadHostState(): HostState {
       return {
         ...base,
         name: rawV1.name || base.name,
-        style: rawV1.style === 'cyber' ? 'cyber' : 'gold',
+        style: normalizeStyleTheme(rawV1.style),
         sound: rawV1.sound !== false,
         tasks: base.tasks.concat(customV1)
       };

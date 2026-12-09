@@ -16,13 +16,16 @@ export function BottomNav({ activeTab, hasPenalty, onSwitchTab }: BottomNavProps
       className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[460px] px-3 pt-1.5 bg-gradient-to-t from-bg-base via-bg-base/95 to-transparent"
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-panel-bg border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+      <div
+        className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-panel-bg border border-line-strong"
+        style={{ boxShadow: 'var(--shadow-dock)' }}
+      >
         <button
           type="button"
           onClick={() => onSwitchTab('directive')}
           className={`min-h-[44px] py-2 px-3 rounded-xl flex items-center justify-center gap-2 transition-colors relative ${
             activeTab === 'directive'
-              ? 'bg-primary text-[#0a0b0e] font-bold'
+              ? 'bg-primary text-btn-ink font-bold'
               : 'text-text-sub hover:text-text-main font-medium'
           }`}
         >
@@ -31,10 +34,10 @@ export function BottomNav({ activeTab, hasPenalty, onSwitchTab }: BottomNavProps
           <span
             className={`w-1.5 h-1.5 rounded-full ${
               hasPenalty
-                ? 'bg-rose-400'
+                ? 'bg-negative'
                 : activeTab === 'directive'
-                  ? 'bg-[#0a0b0e]/60'
-                  : 'bg-emerald-400'
+                  ? 'bg-btn-ink/60'
+                  : 'bg-positive'
             }`}
           />
         </button>
@@ -44,7 +47,7 @@ export function BottomNav({ activeTab, hasPenalty, onSwitchTab }: BottomNavProps
           onClick={() => onSwitchTab('archive')}
           className={`min-h-[44px] py-2 px-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${
             activeTab === 'archive'
-              ? 'bg-primary text-[#0a0b0e] font-bold'
+              ? 'bg-primary text-btn-ink font-bold'
               : 'text-text-sub hover:text-text-main font-medium'
           }`}
         >
