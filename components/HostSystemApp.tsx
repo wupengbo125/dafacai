@@ -13,6 +13,7 @@ import {
   ALL_SLOTS,
   backfillLedger,
   pickNextTask,
+  rerollCost,
   taskInWindow,
   todayStr,
   windowNow,
@@ -522,24 +523,43 @@ export function HostSystemApp() {
   const handleReroll = () => {
     const win = windowNow();
     if (!win) return;
-    if (state.rerollLockedId !== null && state.currentTaskId === state.rerollLockedId) {
-      pushToast('这条已经换过了', 'warn');
+    const today = todayStr();
+    const used = state.rerollDate === today ? state.rerollCount : 0;
+    if (used >= CONFIG.rerollMax) {
+      pushToast(`今日换签已达上限（${CONFIG.rerollMax}/${CONFIG.rerollMax}）`, 'warn');
       return;
     }
+    const candidateId = pickNextTask(state.tasks, win, state.currentTaskId);
+    if (!candidateId) {
+      pushToast('本时段没有别的指令可换', 'warn');
+      return;
+    }
+    const cost = rerollCost(used);
     updateState((prev) => {
+      const prevToday = todayStr();
+      const prevUsed = prev.rerollDate === prevToday ? prev.rerollCount : 0;
+      if (prevUsed >= CONFIG.rerollMax) return prev;
       const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId);
       if (!nextId) return prev;
+      const stepCost = rerollCost(prevUsed);
       return {
         ...prev,
+        coins: prev.coins - stepCost,
         pending: { ...prev.pending, [win]: nextId },
         currentTaskId: nextId,
         directiveSeq: prev.directiveSeq + 1,
         timer: null,
-        rerollLockedId: nextId
+        rerollDate: prevToday,
+        rerollCount: prevUsed + 1,
+        rerollLockedId: null,
+        ledger:
+          stepCost > 0
+            ? [...prev.ledger, { id: Date.now(), title: '换一条指令', amount: -stepCost, at: nowStamp() }]
+            : prev.ledger
       };
     });
     SoundFX.ding();
-    pushToast('已换一条', 'ok');
+    pushToast(cost > 0 ? `已换一条，扣 ¥${cost}` : '已免费换一条', 'ok');
   };
 
   const handleDeleteTask = (id: number) => {
@@ -899,7 +919,8 @@ export function HostSystemApp() {
             task={currentTask}
             onComplete={handleCompleteCurrentTask}
             onReroll={handleReroll}
-            rerollUsed={state.rerollLockedId !== null && state.currentTaskId === state.rerollLockedId}
+            rerollCount={state.rerollDate === todayStr() ? state.rerollCount : 0}
+            rerollMax={CONFIG.rerollMax}
             onTimerDone={handleTimerDone}
             onTimerChange={(timer) => updateState((prev) => ({ ...prev, timer }))}
           />

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ALL_SLOTS,
+  rerollCost,
   slotsLabel,
   type HostState,
   type TaskItem,
@@ -15,7 +16,8 @@ interface DirectiveTerminalProps {
   task: TaskItem | null;
   onComplete: () => void;
   onReroll: () => void;
-  rerollUsed: boolean;
+  rerollCount: number;
+  rerollMax: number;
   onTimerDone: () => void;
   onTimerChange: (timer: TimerState | null) => void;
 }
@@ -31,10 +33,13 @@ export function DirectiveTerminal({
   task,
   onComplete,
   onReroll,
-  rerollUsed,
+  rerollCount,
+  rerollMax,
   onTimerDone,
   onTimerChange
 }: DirectiveTerminalProps) {
+  const rerollExhausted = rerollCount >= rerollMax;
+  const nextRerollCost = rerollExhausted ? 0 : rerollCost(rerollCount);
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
   const timer =
     task && state.timer && state.timer.taskId === task.id && state.timer.totalSec === totalSec
@@ -216,15 +221,21 @@ export function DirectiveTerminal({
                   <button
                     type="button"
                     onClick={onReroll}
-                    disabled={rerollUsed}
+                    disabled={rerollExhausted}
                     className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                      rerollUsed
+                      rerollExhausted
                         ? 'text-text-muted/60 cursor-not-allowed'
                         : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
                     }`}
                   >
                     <IconRefresh className="w-3.5 h-3.5" />
-                    <span>{rerollUsed ? '本条已换过' : '换一条'}</span>
+                    <span>
+                      {rerollExhausted
+                        ? `今日换签已用完（${rerollMax}/${rerollMax}）`
+                        : nextRerollCost === 0
+                          ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
+                          : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
+                    </span>
                   </button>
                 </div>
               </div>

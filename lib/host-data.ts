@@ -125,8 +125,14 @@ export const CONFIG = {
   storageKey: 'host_system_state_v2',
   legacyStorageKey: 'host_system_state_v1',
   poolVer: 5,
-  rerollMax: 3
+  rerollMax: 3,
+  rerollBaseCost: 20
 } as const;
+
+export function rerollCost(usedCount: number): number {
+  if (usedCount <= 0) return 0;
+  return CONFIG.rerollBaseCost * Math.pow(2, usedCount - 1);
+}
 
 export const DEFAULT_TASKS: TaskItem[] = [
   {
