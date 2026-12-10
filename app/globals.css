@@ -406,6 +406,18 @@ body {
   }
 }
 
+/* ==========================================================================
+   5. iOS 聚焦放大抑制：输入框字号 < 16px 时 WebKit 会强制放大整个页面
+      仅对触屏设备生效，桌面浏览器不受影响
+   ========================================================================== */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.3); border-radius: 99px; }
