@@ -132,3 +132,20 @@ export function IconChevronRight({ className = 'w-4 h-4', ...props }: IconProps)
     </svg>
   );
 }
+
+export function IconLock({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+      <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+    </svg>
+  );
+}
+
+export function IconSparkle({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z" />
+    </svg>
+  );
+}

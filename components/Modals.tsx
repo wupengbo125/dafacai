@@ -2,15 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  ACCENT_OPTIONS,
+  BASE_ACCENT_OPTIONS,
   MODE_OPTIONS,
+  TIERED_SKIN_OPTIONS,
   calcTaskReward,
+  isThemeUnlocked,
+  round2,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
 } from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
-import { IconClose, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
+import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
 
 export interface ToastItem {
   id: number;
@@ -222,6 +225,7 @@ export function ManualEntryModal({
 export function SettingsModal({
   open,
   hostName,
+  coins,
   themeMode,
   styleTheme,
   soundEnabled,
@@ -241,6 +245,7 @@ export function SettingsModal({
 }: {
   open: boolean;
   hostName: string;
+  coins: number;
   themeMode: ThemeMode;
   styleTheme: StyleTheme;
   soundEnabled: boolean;
@@ -331,9 +336,9 @@ export function SettingsModal({
               </div>
 
               <div>
-                <span className="text-[13px] font-medium text-text-sub block mb-1.5">主题色</span>
+                <span className="text-[13px] font-medium text-text-sub block mb-1.5">基础主题色</span>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {ACCENT_OPTIONS.map((opt) => {
+                  {BASE_ACCENT_OPTIONS.map((opt) => {
                     const active = styleTheme === opt.key;
                     return (
                       <button
@@ -351,6 +356,64 @@ export function SettingsModal({
                           style={{ backgroundColor: opt.swatch }}
                         />
                         <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[13px] font-medium text-text-sub">验资专属皮肤</span>
+                  <span className="text-[11px] font-hud tabular-hud text-text-muted">
+                    当前余额 ¥{coins}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {TIERED_SKIN_OPTIONS.map((opt) => {
+                    const unlocked = isThemeUnlocked(opt.key, coins);
+                    const active = styleTheme === opt.key;
+                    const minCoins = opt.minCoins ?? 0;
+                    const gap = round2(Math.max(0, minCoins - coins));
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => onSetStyle(opt.key)}
+                        className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
+                          active
+                            ? 'border-primary bg-primary/15 text-glow'
+                            : unlocked
+                              ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                              : 'border-line bg-panel-sub/60 text-text-muted opacity-80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5 mb-1">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
+                              style={{
+                                background:
+                                  opt.key === 'celestial'
+                                    ? 'linear-gradient(135deg, #fff3cf, #f0cf85, #a4e4f6)'
+                                    : 'linear-gradient(135deg, #d2fff8, #7ce4d4, #9adaff)'
+                              }}
+                            />
+                            <span className="truncate">{opt.label}</span>
+                          </span>
+                          {unlocked ? (
+                            <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
+                          ) : (
+                            <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+                          )}
+                        </div>
+                        <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted">
+                          {active
+                            ? `已启用 · 需保持 ${opt.tierTag}`
+                            : unlocked
+                              ? `验资达标 · ${opt.tierTag}档`
+                              : `需 ${opt.tierTag} · 差 ¥${gap}`}
+                        </div>
                       </button>
                     );
                   })}

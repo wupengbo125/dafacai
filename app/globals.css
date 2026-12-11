@@ -421,3 +421,234 @@ body {
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.3); border-radius: 99px; }
+
+/* ==========================================================================
+   6. 验资专属仙境皮肤：凝霜碧玉（¥1万） & 瑶台星璃（¥10万）
+      晶莹剔透冰玉/琉璃质感，兼容深浅双模式
+   ========================================================================== */
+
+/* ---- ¥1万档：凝霜碧玉（jade） ---- */
+html[data-accent="jade"],
+body[data-accent="jade"] {
+  --bg-base: #071114;
+  --panel-bg: rgba(14, 30, 35, 0.56);
+  --panel-sub-bg: rgba(20, 44, 50, 0.48);
+  --primary: #7ce4d4;
+  --primary-bright: #b6f7ec;
+  --primary-rgb: 124, 228, 212;
+  --secondary: #439a91;
+  --secondary-rgb: 67, 154, 145;
+  --accent-wealth: #7ce4d4;
+  --border-subtle: rgba(164, 240, 232, 0.16);
+  --border-strong: rgba(164, 240, 232, 0.28);
+  --ghost-bg: rgba(124, 228, 212, 0.07);
+  --toast-bg: rgba(12, 27, 32, 0.88);
+  --grid-color: rgba(154, 238, 228, 0.04);
+  --shadow-card: 0 14px 36px rgba(2, 16, 20, 0.45), 0 0 24px rgba(124, 228, 212, 0.08);
+  --shadow-float: 0 24px 52px -12px rgba(2, 16, 20, 0.62), 0 0 28px rgba(124, 228, 212, 0.12), inset 0 1px 0 rgba(210, 255, 248, 0.24);
+}
+
+html[data-mode="light"][data-accent="jade"],
+body[data-mode="light"][data-accent="jade"] {
+  --bg-base: #edf6f6;
+  --panel-bg: rgba(255, 255, 255, 0.68);
+  --panel-sub-bg: rgba(227, 245, 243, 0.62);
+  --primary: #1b8c7e;
+  --primary-bright: #126e63;
+  --primary-rgb: 27, 140, 126;
+  --secondary: #53afa4;
+  --secondary-rgb: 83, 175, 164;
+  --accent-wealth: #1b8c7e;
+  --border-subtle: rgba(27, 140, 126, 0.16);
+  --border-strong: rgba(27, 140, 126, 0.28);
+  --ghost-bg: rgba(27, 140, 126, 0.06);
+  --toast-bg: rgba(252, 255, 255, 0.92);
+  --grid-color: rgba(27, 140, 126, 0.045);
+  --shadow-card: 0 10px 28px rgba(20, 92, 86, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-float: 0 22px 44px -12px rgba(20, 92, 86, 0.16), 0 4px 16px rgba(124, 228, 212, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* ---- ¥10万档：瑶台星璃（celestial） ---- */
+html[data-accent="celestial"],
+body[data-accent="celestial"] {
+  --bg-base: #0b0d14;
+  --panel-bg: rgba(22, 24, 36, 0.52);
+  --panel-sub-bg: rgba(34, 36, 54, 0.46);
+  --primary: #f0cf85;
+  --primary-bright: #fff0c4;
+  --primary-rgb: 240, 207, 133;
+  --secondary: #b59452;
+  --secondary-rgb: 181, 148, 82;
+  --accent-wealth: #f0cf85;
+  --border-subtle: rgba(255, 232, 182, 0.2);
+  --border-strong: rgba(255, 232, 182, 0.34);
+  --ghost-bg: rgba(240, 207, 133, 0.08);
+  --toast-bg: rgba(18, 20, 32, 0.88);
+  --grid-color: rgba(245, 224, 174, 0.04);
+  --shadow-card: 0 16px 40px rgba(4, 6, 16, 0.5), 0 0 30px rgba(240, 207, 133, 0.11);
+  --shadow-float: 0 28px 58px -12px rgba(4, 6, 16, 0.66), 0 0 36px rgba(240, 207, 133, 0.16), inset 0 1px 0 rgba(255, 246, 218, 0.34);
+}
+
+html[data-mode="light"][data-accent="celestial"],
+body[data-mode="light"][data-accent="celestial"] {
+  --bg-base: #f5f2ec;
+  --panel-bg: rgba(255, 253, 249, 0.66);
+  --panel-sub-bg: rgba(246, 239, 226, 0.58);
+  --primary: #a8761c;
+  --primary-bright: #855a0e;
+  --primary-rgb: 168, 118, 28;
+  --secondary: #c9a156;
+  --secondary-rgb: 201, 161, 86;
+  --accent-wealth: #a8761c;
+  --border-subtle: rgba(184, 138, 48, 0.2);
+  --border-strong: rgba(184, 138, 48, 0.34);
+  --ghost-bg: rgba(168, 118, 28, 0.06);
+  --toast-bg: rgba(255, 253, 248, 0.92);
+  --grid-color: rgba(168, 118, 28, 0.045);
+  --shadow-card: 0 12px 32px rgba(132, 96, 32, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-float: 0 24px 48px -12px rgba(132, 96, 32, 0.18), 0 4px 20px rgba(240, 207, 133, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* 琉璃磨砂玻璃与折射高光 */
+html[data-accent="jade"] .hud-frame-wrap,
+html[data-accent="celestial"] .hud-frame-wrap {
+  backdrop-filter: blur(18px) saturate(148%);
+  -webkit-backdrop-filter: blur(18px) saturate(148%);
+}
+
+html[data-accent="jade"] .hud-frame-wrap::before,
+html[data-accent="celestial"] .hud-frame-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 1;
+}
+
+html[data-accent="jade"] .hud-frame-wrap::before {
+  background: linear-gradient(
+    145deg,
+    rgba(210, 255, 248, 0.16) 0%,
+    rgba(124, 228, 212, 0.04) 36%,
+    transparent 70%
+  );
+  box-shadow: inset 0 1px 0 rgba(220, 255, 250, 0.28);
+}
+
+html[data-accent="celestial"] .hud-frame-wrap {
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+html[data-accent="celestial"] .hud-frame-wrap::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 246, 218, 0.22) 0%,
+    rgba(176, 232, 245, 0.07) 42%,
+    rgba(240, 207, 133, 0.05) 75%,
+    transparent 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.38);
+}
+
+html[data-accent="jade"] .btn-hud-primary {
+  background: linear-gradient(135deg, var(--primary-bright) 0%, var(--primary) 100%);
+  box-shadow: 0 6px 18px rgba(var(--primary-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+html[data-accent="celestial"] .btn-hud-primary {
+  background: linear-gradient(135deg, #fff3cf 0%, var(--primary) 55%, #d6ac58 100%);
+  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html[data-mode="light"][data-accent="celestial"] .btn-hud-primary {
+  background: linear-gradient(135deg, #c29136 0%, var(--primary) 60%, #8a5e10 100%);
+}
+
+html[data-accent="celestial"] .holo-scanner {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(176, 232, 245, 0.55),
+    rgba(255, 240, 196, 0.9),
+    rgba(176, 232, 245, 0.55),
+    transparent
+  );
+}
+
+/* 仙境流光云雾背景层 */
+.crystal-aura {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.crystal-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.46;
+  animation: crystalDrift 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.crystal-aura-jade .crystal-orb-a {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(124, 228, 212, 0.42) 0%, transparent 70%);
+}
+
+.crystal-aura-jade .crystal-orb-b {
+  width: 320px;
+  height: 320px;
+  bottom: 8%;
+  right: -70px;
+  background: radial-gradient(circle, rgba(154, 218, 255, 0.34) 0%, transparent 70%);
+  animation-delay: -5s;
+}
+
+.crystal-aura-celestial .crystal-orb-a {
+  width: 380px;
+  height: 380px;
+  top: -90px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(246, 214, 140, 0.44) 0%, transparent 70%);
+}
+
+.crystal-aura-celestial .crystal-orb-b {
+  width: 340px;
+  height: 340px;
+  top: 38%;
+  left: -90px;
+  background: radial-gradient(circle, rgba(164, 228, 246, 0.36) 0%, transparent 70%);
+  animation-delay: -4s;
+}
+
+.crystal-aura-celestial .crystal-orb-c {
+  width: 320px;
+  height: 320px;
+  bottom: -60px;
+  right: 10%;
+  background: radial-gradient(circle, rgba(226, 198, 248, 0.28) 0%, transparent 70%);
+  animation-delay: -9s;
+}
+
+html[data-mode="light"] .crystal-orb {
+  opacity: 0.52;
+}
+
+@keyframes crystalDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.42; }
+  100% { transform: translate3d(18px, -16px, 0) scale(1.08); opacity: 0.58; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crystal-orb {
+    animation: none !important;
+  }
+}

@@ -12,7 +12,10 @@ import {
   saveHostState,
   backfillLedger,
   calcTaskReward,
+  getThemeOption,
   isTaskEligible,
+  isThemeUnlocked,
+  resolveAllowedStyle,
   pickNextTask,
   rerollCost,
   round2,
@@ -222,8 +225,19 @@ export function HostSystemApp() {
   const updateState = useCallback(
     (updater: (prev: HostState) => HostState) => {
       setState((prev) => {
-        const next = updater(prev);
-        if (next === prev) return prev;
+        const rawNext = updater(prev);
+        if (rawNext === prev) return prev;
+        const checked = resolveAllowedStyle(rawNext.style, rawNext.coins);
+        const next = checked.style !== rawNext.style ? { ...rawNext, style: checked.style } : rawNext;
+        if (checked.downgradedFrom) {
+          applyAppearance(next.themeMode, next.style);
+          const nextLabel = getThemeOption(next.style).label;
+          const msg =
+            checked.downgradedFrom === 'celestial' && next.style === 'jade'
+              ? `余额跌破 ¥10万，皮肤已降级为「${nextLabel}」`
+              : `余额不足验资门槛，皮肤已收回为「${nextLabel}」`;
+          window.setTimeout(() => pushToast(msg, 'warn'), 0);
+        }
         saveHostState(next);
         latestStateRef.current = next;
         if (tokenRef.current) {
@@ -240,7 +254,7 @@ export function HostSystemApp() {
         return next;
       });
     },
-    [flushCloudSync]
+    [flushCloudSync, pushToast]
   );
 
   // 校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
@@ -379,6 +393,13 @@ export function HostSystemApp() {
   };
 
   const handleSetStyle = (style: StyleTheme) => {
+    if (!isThemeUnlocked(style, state.coins)) {
+      const opt = getThemeOption(style);
+      const minCoins = opt.minCoins ?? 0;
+      const gap = round2(Math.max(0, minCoins - state.coins));
+      pushToast(`「${opt.label}」需保持余额 ≥ ¥${minCoins.toLocaleString()}，还差 ¥${gap}`, 'warn');
+      return;
+    }
     applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
     SoundFX.ding();
@@ -999,6 +1020,7 @@ export function HostSystemApp() {
       <SettingsModal
         open={settingsOpen}
         hostName={state.name}
+        coins={state.coins}
         themeMode={state.themeMode}
         styleTheme={state.style}
         soundEnabled={state.sound}

@@ -1,12 +1,15 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
-export type AccentTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'mist' | 'mauve';
+export type AccentTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'mist' | 'mauve' | 'jade' | 'celestial';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
   key: AccentTheme;
   label: string;
   swatch: string;
+  minCoins?: number;
+  tierTag?: string;
+  desc?: string;
 }
 
 export const MODE_OPTIONS: { key: ThemeMode; label: string }[] = [
@@ -20,7 +23,7 @@ export const MODE_BG: Record<ResolvedThemeMode, string> = {
   light: '#F6F6F7'
 };
 
-export const ACCENT_OPTIONS: ThemeOption[] = [
+export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
   { key: 'gold', label: '曜金', swatch: '#C9A24B' },
   { key: 'cyber', label: '青石', swatch: '#4FACB8' },
   { key: 'moss', label: '松烟', swatch: '#78A388' },
@@ -29,7 +32,57 @@ export const ACCENT_OPTIONS: ThemeOption[] = [
   { key: 'mauve', label: '藕灰', swatch: '#A88AA2' }
 ];
 
+export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
+  {
+    key: 'jade',
+    label: '凝霜碧玉',
+    swatch: '#7CE4D4',
+    minCoins: 10000,
+    tierTag: '¥1万',
+    desc: '冰晶琉璃 · 万元户专属'
+  },
+  {
+    key: 'celestial',
+    label: '瑶台星璃',
+    swatch: '#F0CF85',
+    minCoins: 100000,
+    tierTag: '¥10万',
+    desc: '九天琼宇 · 十万尊享'
+  }
+];
+
+export const ACCENT_OPTIONS: ThemeOption[] = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
+
 export const THEME_OPTIONS = ACCENT_OPTIONS;
+
+export function getThemeOption(key: StyleTheme): ThemeOption {
+  return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS[4];
+}
+
+export function isThemeUnlocked(key: StyleTheme, coins: number): boolean {
+  const min = getThemeOption(key).minCoins ?? 0;
+  return Number.isFinite(coins) ? coins >= min : min <= 0;
+}
+
+export function resolveAllowedStyle(
+  style: StyleTheme,
+  coins: number
+): { style: StyleTheme; downgradedFrom?: StyleTheme } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  if (style === 'celestial' && safeCoins < 100000) {
+    return {
+      style: safeCoins >= 10000 ? 'jade' : 'mist',
+      downgradedFrom: 'celestial'
+    };
+  }
+  if (style === 'jade' && safeCoins < 10000) {
+    return {
+      style: 'mist',
+      downgradedFrom: 'jade'
+    };
+  }
+  return { style };
+}
 
 const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
 const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
@@ -714,7 +767,10 @@ export function normalizeHostState(raw: unknown): HostState {
     ...base,
     ...(rawV2 as Partial<HostState>),
     themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
-    style: normalizeStyleTheme(rawV2.style),
+    style: resolveAllowedStyle(
+      normalizeStyleTheme(rawV2.style),
+      Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0
+    ).style,
     coins: Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0,
     currentTaskId:
       rawV2.currentTaskId !== null &&

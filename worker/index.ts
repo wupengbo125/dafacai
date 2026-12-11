@@ -231,11 +231,22 @@ async function loadAuthedAccount(
   };
 }
 
+function enforceStyleEligibility(state: Record<string, unknown>): void {
+  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
+  const style = typeof state.style === 'string' ? state.style : '';
+  if (style === 'celestial' && coins < 100000) {
+    state.style = coins >= 10000 ? 'jade' : 'mist';
+  } else if (style === 'jade' && coins < 10000) {
+    state.style = 'mist';
+  }
+}
+
 async function saveAuthedState(
   db: D1Database,
   hash: string,
   state: Record<string, unknown>
 ): Promise<{ response?: Response; updatedAt?: number }> {
+  enforceStyleEligibility(state);
   const stateJson = JSON.stringify(state);
   if (stateJson.length > MAX_STATE_CHARS) {
     return { response: json({ error: '数据体过大' }, 413) };
