@@ -34,7 +34,8 @@ import {
   type SpiritKey,
   type StyleTheme,
   type TaskItem,
-  type ThemeMode
+  type ThemeMode,
+  type TimeWindow
 } from '@/lib/host-data';
 import {
   apiFetchState,
@@ -648,6 +649,7 @@ export function HostSystemApp() {
     ratePerMin: number;
     startTime: string;
     endTime: string;
+    timeWindows: TimeWindow[];
     weekdays: number[];
     repeatMode: RepeatMode;
   }) => {
@@ -661,6 +663,7 @@ export function HostSystemApp() {
       coins: calcTaskReward(payload.ratePerMin, payload.minutes),
       startTime: payload.startTime,
       endTime: payload.endTime,
+      timeWindows: payload.timeWindows,
       weekdays: payload.weekdays,
       repeatMode: payload.repeatMode,
       completedCount: 0
@@ -683,6 +686,7 @@ export function HostSystemApp() {
       ratePerMin: number;
       startTime: string;
       endTime: string;
+      timeWindows: TimeWindow[];
       weekdays: number[];
       repeatMode: RepeatMode;
     }

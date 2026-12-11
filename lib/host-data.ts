@@ -328,6 +328,11 @@ export const WEEKDAY_OPTIONS: { day: number; label: string }[] = [
   { day: 0, label: '日' }
 ];
 
+export interface TimeWindow {
+  startTime: string;
+  endTime: string;
+}
+
 export interface TaskItem {
   id: number;
   title: string;
@@ -337,6 +342,7 @@ export interface TaskItem {
   coins: number;
   startTime: string;
   endTime: string;
+  timeWindows?: TimeWindow[];
   weekdays: number[];
   repeatMode: RepeatMode;
   doneDate?: string;
@@ -582,6 +588,47 @@ export function timeRangeLabel(startTime: string, endTime: string): string {
   return `${start}–${end}`;
 }
 
+export function normalizeTimeWindows(
+  rawWindows: unknown,
+  fallbackStart: string,
+  fallbackEnd: string
+): TimeWindow[] {
+  const fb: TimeWindow = {
+    startTime: normalizeTimeStr(fallbackStart, '00:00'),
+    endTime: normalizeTimeStr(fallbackEnd, '23:59')
+  };
+  if (!Array.isArray(rawWindows) || rawWindows.length === 0) {
+    return [fb];
+  }
+  const out: TimeWindow[] = [];
+  for (const item of rawWindows) {
+    if (out.length >= 3) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const st = normalizeTimeStr(obj.startTime, '');
+    const et = normalizeTimeStr(obj.endTime, '');
+    if (st && et) {
+      out.push({ startTime: st, endTime: et });
+    }
+  }
+  return out.length > 0 ? out : [fb];
+}
+
+export function getTaskTimeWindows(
+  task: Pick<TaskItem, 'startTime' | 'endTime' | 'timeWindows'>
+): TimeWindow[] {
+  return normalizeTimeWindows(task.timeWindows, task.startTime, task.endTime);
+}
+
+export function taskTimeWindowsLabel(
+  task: Pick<TaskItem, 'startTime' | 'endTime' | 'timeWindows'>
+): string {
+  const windows = getTaskTimeWindows(task);
+  const labels = windows.map((w) => timeRangeLabel(w.startTime, w.endTime));
+  if (labels.includes('全天')) return '全天';
+  return labels.join(' / ');
+}
+
 export function weekdaysLabel(days: number[]): string {
   const ordered = normalizeWeekdays(days, ALL_WEEKDAYS);
   if (ordered.length === 7) return '每天';
@@ -600,10 +647,9 @@ function timeToMinutes(hhmm: string): number {
   return h * 60 + m;
 }
 
-export function isTaskScheduledNow(task: TaskItem, now: Date = new Date()): boolean {
-  const days = normalizeWeekdays(task.weekdays);
-  const start = normalizeTimeStr(task.startTime, '00:00');
-  const end = normalizeTimeStr(task.endTime, '23:59');
+function isWindowScheduledNow(win: TimeWindow, days: number[], now: Date): boolean {
+  const start = normalizeTimeStr(win.startTime, '00:00');
+  const end = normalizeTimeStr(win.endTime, '23:59');
   const s = timeToMinutes(start);
   const e = timeToMinutes(end);
   const nowMins = now.getHours() * 60 + now.getMinutes();
@@ -620,6 +666,12 @@ export function isTaskScheduledNow(task: TaskItem, now: Date = new Date()): bool
   if (nowMins >= s) return days.includes(todayDay);
   if (nowMins < e) return days.includes((todayDay + 6) % 7);
   return false;
+}
+
+export function isTaskScheduledNow(task: TaskItem, now: Date = new Date()): boolean {
+  const days = normalizeWeekdays(task.weekdays);
+  const windows = getTaskTimeWindows(task);
+  return windows.some((w) => isWindowScheduledNow(w, days, now));
 }
 
 export function isTaskEligible(task: TaskItem, now: Date = new Date()): boolean {
@@ -931,8 +983,11 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
   const coins = calcTaskReward(ratePerMin, minutes);
 
   const fallbackWindow = legacySlotsToTime(t.slots, t.slot);
-  const startTime = normalizeTimeStr(t.startTime, fallbackWindow.startTime);
-  const endTime = normalizeTimeStr(t.endTime, fallbackWindow.endTime);
+  const baseStart = normalizeTimeStr(t.startTime, fallbackWindow.startTime);
+  const baseEnd = normalizeTimeStr(t.endTime, fallbackWindow.endTime);
+  const timeWindows = normalizeTimeWindows(t.timeWindows, baseStart, baseEnd);
+  const startTime = timeWindows[0].startTime;
+  const endTime = timeWindows[0].endTime;
 
   const hasWeekdays = Array.isArray(t.weekdays) && t.weekdays.length > 0;
   const weekdays = hasWeekdays
@@ -952,6 +1007,7 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     coins,
     startTime,
     endTime,
+    timeWindows,
     weekdays,
     repeatMode,
     completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0

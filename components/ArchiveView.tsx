@@ -5,17 +5,19 @@ import {
   ALL_WEEKDAYS,
   WEEKDAY_OPTIONS,
   calcTaskReward,
+  getTaskTimeWindows,
   round2,
-  timeRangeLabel,
+  taskTimeWindowsLabel,
   todayStr,
   weekdaysLabel,
   type HostState,
   type RepeatMode,
-  type TaskItem
+  type TaskItem,
+  type TimeWindow
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
-import { IconPlus } from '@/components/Icons';
+import { IconClose, IconPlus } from '@/components/Icons';
 
 export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
 
@@ -26,6 +28,7 @@ export interface TaskFormPayload {
   ratePerMin: number;
   startTime: string;
   endTime: string;
+  timeWindows: TimeWindow[];
   weekdays: number[];
   repeatMode: RepeatMode;
 }
@@ -50,11 +53,16 @@ interface TaskDraft {
   desc: string;
   minutes: string;
   ratePerMin: string;
-  startTime: string;
-  endTime: string;
+  timeWindows: TimeWindow[];
   weekdays: number[];
   repeatMode: RepeatMode;
 }
+
+const DEFAULT_EXTRA_WINDOWS: TimeWindow[] = [
+  { startTime: '08:00', endTime: '09:00' },
+  { startTime: '12:00', endTime: '13:00' },
+  { startTime: '20:00', endTime: '21:00' }
+];
 
 function createInitialDraft(): TaskDraft {
   return {
@@ -62,8 +70,7 @@ function createInitialDraft(): TaskDraft {
     desc: '',
     minutes: '15',
     ratePerMin: '5',
-    startTime: '08:00',
-    endTime: '22:00',
+    timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
     weekdays: [...ALL_WEEKDAYS],
     repeatMode: 'once'
   };
@@ -102,6 +109,28 @@ function TaskFormFields({
     onChange({ ...draft, weekdays: ordered });
   };
 
+  const updateWindow = (idx: number, field: 'startTime' | 'endTime', value: string) => {
+    const next = draft.timeWindows.map((w, i) => (i === idx ? { ...w, [field]: value } : w));
+    onChange({ ...draft, timeWindows: next });
+  };
+
+  const addWindow = () => {
+    if (draft.timeWindows.length >= 3) return;
+    const preset = DEFAULT_EXTRA_WINDOWS[draft.timeWindows.length] || {
+      startTime: '20:00',
+      endTime: '21:00'
+    };
+    onChange({ ...draft, timeWindows: [...draft.timeWindows, { ...preset }] });
+  };
+
+  const removeWindow = (idx: number) => {
+    if (draft.timeWindows.length <= 1) return;
+    onChange({
+      ...draft,
+      timeWindows: draft.timeWindows.filter((_, i) => i !== idx)
+    });
+  };
+
   return (
     <>
       <input
@@ -111,6 +140,7 @@ function TaskFormFields({
         value={draft.title}
         onChange={(e) => onChange({ ...draft, title: e.target.value })}
         placeholder={titlePlaceholder || '指令名称'}
+        autoFocus
         className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
       />
       <input
@@ -167,34 +197,70 @@ function TaskFormFields({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block min-w-0">
-          <span className="text-xs text-text-muted block mb-1">开始时间</span>
-          <input
-            type="time"
-            required
-            value={draft.startTime}
-            onChange={(e) => onChange({ ...draft, startTime: e.target.value })}
-            className="w-full min-w-0 max-w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className="text-xs text-text-muted block mb-1">结束时间</span>
-          <input
-            type="time"
-            required
-            value={draft.endTime}
-            onChange={(e) => onChange({ ...draft, endTime: e.target.value })}
-            className="w-full min-w-0 max-w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-          />
-        </label>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-text-muted">
+            可执行时段（{draft.timeWindows.length}/3）
+          </span>
+          {draft.timeWindows.length < 3 && (
+            <button
+              type="button"
+              onClick={addWindow}
+              className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-[11px] font-semibold inline-flex items-center gap-1"
+            >
+              <IconPlus className="w-3 h-3" />
+              <span>添加时段</span>
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          {draft.timeWindows.map((win, idx) => (
+            <div key={idx} className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-hud text-text-muted w-9 shrink-0">
+                  时段{idx + 1}
+                </span>
+                <input
+                  type="time"
+                  required
+                  value={win.startTime}
+                  onChange={(e) => updateWindow(idx, 'startTime', e.target.value)}
+                  aria-label={`时段 ${idx + 1} 开始时间`}
+                  className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-2.5 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                />
+                <span className="text-xs text-text-muted shrink-0">–</span>
+                <input
+                  type="time"
+                  required
+                  value={win.endTime}
+                  onChange={(e) => updateWindow(idx, 'endTime', e.target.value)}
+                  aria-label={`时段 ${idx + 1} 结束时间`}
+                  className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-2.5 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+                />
+                {draft.timeWindows.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeWindow(idx)}
+                    aria-label={`删除时段 ${idx + 1}`}
+                    className="btn-hud-ghost w-8 h-8 flex items-center justify-center shrink-0 text-text-muted hover:text-negative"
+                  >
+                    <IconClose className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {win.startTime && win.endTime && win.startTime === win.endTime && (
+                <p className="text-[11px] text-text-muted pl-10">起止相同表示全天可派发</p>
+              )}
+              {win.startTime && win.endTime && win.startTime > win.endTime && (
+                <p className="text-[11px] text-text-muted pl-10">
+                  跨午夜时段，至次日 {win.endTime} 结束
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
-      {draft.startTime && draft.endTime && draft.startTime === draft.endTime && (
-        <p className="text-[11px] text-text-muted">起止相同表示全天可派发</p>
-      )}
-      {draft.startTime && draft.endTime && draft.startTime > draft.endTime && (
-        <p className="text-[11px] text-text-muted">跨午夜时段，至次日 {draft.endTime} 结束</p>
-      )}
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
@@ -215,10 +281,10 @@ function TaskFormFields({
                 key={w.day}
                 type="button"
                 onClick={() => toggleDay(w.day)}
-                className={`min-h-[34px] rounded-lg text-xs border transition-colors ${
+                className={`min-h-[34px] rounded-lg text-xs font-medium border transition-colors ${
                   active
                     ? 'border-primary bg-primary/15 text-glow font-bold'
-                    : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
+                    : 'border-line bg-panel-sub text-text-muted hover:text-text-main'
                 }`}
               >
                 {w.label}
@@ -228,13 +294,13 @@ function TaskFormFields({
         </div>
       </div>
 
-      <div>
-        <span className="text-xs text-text-muted block mb-1.5">每日频率</span>
-        <div className="grid grid-cols-2 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
+      <div className="space-y-1.5">
+        <span className="text-xs text-text-muted block">每日频次</span>
+        <div className="grid grid-cols-2 gap-1.5">
           {(
             [
-              { key: 'once', label: '单次' },
-              { key: 'multi', label: '一日多次' }
+              { key: 'once', label: '每天 1 次' },
+              { key: 'multi', label: '每天多次' }
             ] as const
           ).map((opt) => {
             const active = draft.repeatMode === opt.key;
@@ -243,10 +309,10 @@ function TaskFormFields({
                 key={opt.key}
                 type="button"
                 onClick={() => onChange({ ...draft, repeatMode: opt.key })}
-                className={`min-h-[36px] py-1.5 rounded-lg text-xs transition-colors ${
+                className={`min-h-[36px] rounded-xl text-xs border transition-colors ${
                   active
-                    ? 'bg-primary text-btn-ink font-bold'
-                    : 'text-text-sub hover:text-text-main font-medium'
+                    ? 'border-primary bg-primary/15 text-glow font-bold'
+                    : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
                 }`}
               >
                 {opt.label}
@@ -256,6 +322,77 @@ function TaskFormFields({
         </div>
       </div>
     </>
+  );
+}
+
+function TaskFormModal({
+  open,
+  title,
+  submitLabel,
+  draft,
+  canSubmit,
+  onChange,
+  onClose,
+  onSubmit
+}: {
+  open: boolean;
+  title: string;
+  submitLabel: string;
+  draft: TaskDraft;
+  canSubmit: boolean;
+  onChange: (next: TaskDraft) => void;
+  onClose: () => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="hud-frame-wrap hud-frame-strong w-full max-w-[400px] animate-modal-pop"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <form
+          onSubmit={onSubmit}
+          className="hud-frame-body p-4 max-h-[86vh] overflow-y-auto space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold text-glow">{title}</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-hud-ghost w-9 h-9 flex items-center justify-center"
+              aria-label="关闭弹窗"
+            >
+              <IconClose className="w-4 h-4" />
+            </button>
+          </div>
+
+          <TaskFormFields draft={draft} onChange={onChange} titlePlaceholder="输入指令名称" />
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-hud-ghost flex-1 min-h-[42px] text-xs font-semibold"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className={`btn-hud-primary flex-1 min-h-[42px] text-xs ${
+                !canSubmit ? 'opacity-40 cursor-not-allowed' : ''
+              }`}
+            >
+              {submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -274,28 +411,49 @@ export function ArchiveView({
   onDeleteLedger
 }: ArchiveViewProps) {
   const [managingTasks, setManagingTasks] = useState(false);
-  const [addDraft, setAddDraft] = useState<TaskDraft>(createInitialDraft);
+  const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editDraft, setEditDraft] = useState<TaskDraft>(createInitialDraft);
+  const [formDraft, setFormDraft] = useState<TaskDraft>(createInitialDraft);
 
-  const startEdit = (task: TaskItem) => {
+  const openAddModal = () => {
+    setEditingId(null);
+    setFormDraft(createInitialDraft());
+    setModalMode('add');
+  };
+
+  const openEditModal = (task: TaskItem) => {
     setEditingId(task.id);
-    setEditDraft({
+    const windows = getTaskTimeWindows(task);
+    setFormDraft({
       title: task.title,
       desc: task.desc,
       minutes: String(task.minutes),
       ratePerMin: String(task.ratePerMin),
-      startTime: task.startTime || '08:00',
-      endTime: task.endTime || '22:00',
+      timeWindows: windows.map((w) => ({ ...w })),
       weekdays: task.weekdays && task.weekdays.length ? [...task.weekdays] : [...ALL_WEEKDAYS],
       repeatMode: task.repeatMode === 'multi' ? 'multi' : 'once'
     });
+    setModalMode('edit');
+  };
+
+  const closeModal = () => {
+    setModalMode(null);
+    setEditingId(null);
   };
 
   const toPayload = (draft: TaskDraft): TaskFormPayload | null => {
     const title = draft.title.trim();
     const ratePerMin = parseRate(draft.ratePerMin);
-    if (!title || draft.weekdays.length === 0 || ratePerMin <= 0 || !draft.startTime || !draft.endTime) {
+    const validWindows = draft.timeWindows
+      .slice(0, 3)
+      .filter((w) => Boolean(w.startTime && w.endTime));
+    if (
+      !title ||
+      draft.weekdays.length === 0 ||
+      ratePerMin <= 0 ||
+      validWindows.length === 0 ||
+      validWindows.length !== draft.timeWindows.length
+    ) {
       return null;
     }
     return {
@@ -303,33 +461,28 @@ export function ArchiveView({
       desc: draft.desc.trim(),
       minutes: toInt(draft.minutes, 0, 300, 0),
       ratePerMin,
-      startTime: draft.startTime,
-      endTime: draft.endTime,
+      startTime: validWindows[0].startTime,
+      endTime: validWindows[0].endTime,
+      timeWindows: validWindows,
       weekdays: WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => draft.weekdays.includes(d)),
       repeatMode: draft.repeatMode
     };
   };
 
-  const handleTaskSubmit = (e: FormEvent) => {
+  const handleModalSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const payload = toPayload(addDraft);
+    const payload = toPayload(formDraft);
     if (!payload) return;
-    onAddTask(payload);
-    setAddDraft((prev) => ({ ...prev, title: '', desc: '' }));
-  };
-
-  const handleEditSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (editingId === null) return;
-    const payload = toPayload(editDraft);
-    if (!payload) return;
-    onEditTask(editingId, payload);
-    setEditingId(null);
+    if (modalMode === 'edit' && editingId !== null) {
+      onEditTask(editingId, payload);
+    } else if (modalMode === 'add') {
+      onAddTask(payload);
+    }
+    closeModal();
   };
 
   const today = todayStr();
-  const addCanSubmit = Boolean(toPayload(addDraft));
-  const editCanSubmit = Boolean(toPayload(editDraft));
+  const canSubmit = Boolean(toPayload(formDraft));
 
   return (
     <section className="space-y-3">
@@ -389,18 +542,26 @@ export function ArchiveView({
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 pb-1">
               <h2 className="text-sm font-bold text-glow">指令池</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setManagingTasks((p) => !p);
-                  setEditingId(null);
-                }}
-                className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
-                  managingTasks ? 'border-primary text-glow' : ''
-                }`}
-              >
-                {managingTasks ? '完成' : '管理'}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={openAddModal}
+                  aria-label="新增指令"
+                  title="新增指令"
+                  className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-glow border-primary/40"
+                >
+                  <IconPlus className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManagingTasks((p) => !p)}
+                  className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
+                    managingTasks ? 'border-primary text-glow' : ''
+                  }`}
+                >
+                  {managingTasks ? '完成' : '管理'}
+                </button>
+              </div>
             </div>
 
             <div className="divide-y divide-line">
@@ -410,7 +571,7 @@ export function ArchiveView({
                 const isMulti = task.repeatMode === 'multi';
                 const reward = calcTaskReward(task.ratePerMin, task.minutes);
                 const durText = task.minutes > 0 ? `${task.minutes}m` : '即时';
-                const timeText = timeRangeLabel(task.startTime, task.endTime);
+                const timeText = taskTimeWindowsLabel(task);
                 const dayText = weekdaysLabel(task.weekdays);
                 return (
                   <div key={task.id} className="py-3 first:pt-1 last:pb-1">
@@ -459,12 +620,10 @@ export function ArchiveView({
                         <div className="shrink-0 flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() =>
-                              editingId === task.id ? setEditingId(null) : startEdit(task)
-                            }
+                            onClick={() => openEditModal(task)}
                             className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs"
                           >
-                            {editingId === task.id ? '收起' : '编辑'}
+                            编辑
                           </button>
                           <button
                             type="button"
@@ -480,54 +639,24 @@ export function ArchiveView({
                         </span>
                       )}
                     </div>
-
-                    {managingTasks && editingId === task.id && (
-                      <form
-                        onSubmit={handleEditSubmit}
-                        className="mt-3 pt-3 border-t border-line space-y-2.5"
-                      >
-                        <TaskFormFields draft={editDraft} onChange={setEditDraft} />
-                        <button
-                          type="submit"
-                          disabled={!editCanSubmit}
-                          className={`btn-hud-primary w-full py-2.5 text-xs ${
-                            !editCanSubmit ? 'opacity-40 cursor-not-allowed' : ''
-                          }`}
-                        >
-                          保存
-                        </button>
-                      </form>
-                    )}
                   </div>
                 );
               })}
             </div>
-
-            {managingTasks && (
-              <form
-                onSubmit={handleTaskSubmit}
-                className="pt-3 border-t border-line space-y-2.5"
-              >
-                <TaskFormFields
-                  draft={addDraft}
-                  onChange={setAddDraft}
-                  titlePlaceholder="新增指令名称"
-                />
-                <button
-                  type="submit"
-                  disabled={!addCanSubmit}
-                  className={`btn-hud-primary w-full py-2.5 text-xs flex items-center justify-center gap-1.5 ${
-                    !addCanSubmit ? 'opacity-40 cursor-not-allowed' : ''
-                  }`}
-                >
-                  <IconPlus className="w-4 h-4" />
-                  <span>添加指令</span>
-                </button>
-              </form>
-            )}
           </div>
         </div>
       )}
+
+      <TaskFormModal
+        open={modalMode !== null}
+        title={modalMode === 'edit' ? '编辑指令' : '新增指令'}
+        submitLabel={modalMode === 'edit' ? '保存修改' : '添加指令'}
+        draft={formDraft}
+        canSubmit={canSubmit}
+        onChange={setFormDraft}
+        onClose={closeModal}
+        onSubmit={handleModalSubmit}
+      />
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   calcTaskReward,
   rerollCost,
-  timeRangeLabel,
+  taskTimeWindowsLabel,
   type HostState,
   type TaskItem,
   type TimerState
@@ -142,7 +142,7 @@ export function DirectiveTerminal({
                         )}
                       </span>
                       <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub font-hud tabular-hud">
-                        {timeRangeLabel(task.startTime, task.endTime)}
+                        {taskTimeWindowsLabel(task)}
                       </span>
                       {task.repeatMode === 'multi' && (
                         <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
