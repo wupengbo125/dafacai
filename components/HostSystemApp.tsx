@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ACCESSORY_OPTIONS,
   CONFIG,
   MODE_BG,
   nowStamp,
@@ -14,11 +15,14 @@ import {
   calcTaskReward,
   formatCompactAmount,
   getSoundOption,
+  getSpiritOption,
   getThemeOption,
   isSoundUnlocked,
+  isSpiritUnlocked,
   isTaskEligible,
   isThemeUnlocked,
   resolveAllowedSoundTheme,
+  resolveAllowedSpirit,
   resolveAllowedStyle,
   pickNextTask,
   rerollCost,
@@ -28,6 +32,7 @@ import {
   type RepeatMode,
   type ResolvedThemeMode,
   type SoundTheme,
+  type SpiritKey,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -48,6 +53,11 @@ import { AuthScreen } from '@/components/AuthScreen';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
+import {
+  CompanionBar,
+  CompanionModal,
+  type CompanionMood
+} from '@/components/SpiritCompanion';
 import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
@@ -91,6 +101,11 @@ export function HostSystemApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
   const previewTimerRef = useRef<number | null>(null);
+  const [companionOpen, setCompanionOpen] = useState(false);
+  const [previewSpirit, setPreviewSpirit] = useState<SpiritKey | null>(null);
+  const spiritPreviewTimerRef = useRef<number | null>(null);
+  const [moodOverride, setMoodOverride] = useState<'happy' | 'sad' | null>(null);
+  const moodTimerRef = useRef<number | null>(null);
   const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -238,9 +253,17 @@ export function HostSystemApp() {
         if (rawNext === prev) return prev;
         const checkedStyle = resolveAllowedStyle(rawNext.style, rawNext.coins);
         const checkedSound = resolveAllowedSoundTheme(rawNext.soundTheme, rawNext.coins);
+        const checkedSpirit = resolveAllowedSpirit(rawNext.companion.spirit, rawNext.coins);
         const next =
-          checkedStyle.style !== rawNext.style || checkedSound.soundTheme !== rawNext.soundTheme
-            ? { ...rawNext, style: checkedStyle.style, soundTheme: checkedSound.soundTheme }
+          checkedStyle.style !== rawNext.style ||
+          checkedSound.soundTheme !== rawNext.soundTheme ||
+          checkedSpirit.spirit !== rawNext.companion.spirit
+            ? {
+                ...rawNext,
+                style: checkedStyle.style,
+                soundTheme: checkedSound.soundTheme,
+                companion: { ...rawNext.companion, spirit: checkedSpirit.spirit }
+              }
             : rawNext;
         if (checkedStyle.downgradedFrom) {
           applyAppearance(next.themeMode, next.style);
@@ -257,6 +280,23 @@ export function HostSystemApp() {
           const nextSound = getSoundOption(next.soundTheme);
           const msg = `余额跌破 ${fromSound.tierTag}，音效已降级为「${nextSound.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
+        }
+        if (checkedSpirit.downgradedFrom) {
+          const fromSpirit = getSpiritOption(checkedSpirit.downgradedFrom);
+          const nextSpirit = getSpiritOption(next.companion.spirit);
+          const msg = `余额跌破 ${fromSpirit.tierTag}，灵伴已降级为「${nextSpirit.label}」`;
+          window.setTimeout(() => pushToast(msg, 'warn'), 0);
+        }
+        if (next.coins !== prev.coins) {
+          const nextMood: 'happy' | 'sad' = next.coins > prev.coins ? 'happy' : 'sad';
+          window.setTimeout(() => {
+            if (moodTimerRef.current !== null) window.clearTimeout(moodTimerRef.current);
+            setMoodOverride(nextMood);
+            moodTimerRef.current = window.setTimeout(() => {
+              moodTimerRef.current = null;
+              setMoodOverride(null);
+            }, 8000);
+          }, 0);
         }
         saveHostState(next);
         latestStateRef.current = next;
@@ -470,6 +510,94 @@ export function HostSystemApp() {
     SoundFX.preview(soundTheme);
   };
 
+  const clearSpiritPreview = useCallback(() => {
+    if (spiritPreviewTimerRef.current !== null) {
+      window.clearTimeout(spiritPreviewTimerRef.current);
+      spiritPreviewTimerRef.current = null;
+    }
+    setPreviewSpirit(null);
+  }, []);
+
+  const handleSelectSpirit = (spirit: SpiritKey) => {
+    const opt = getSpiritOption(spirit);
+    if (!isSpiritUnlocked(spirit, state.coins)) {
+      const gap = Math.max(0, opt.minCoins - state.coins);
+      if (spiritPreviewTimerRef.current !== null) {
+        window.clearTimeout(spiritPreviewTimerRef.current);
+      }
+      setPreviewSpirit(spirit);
+      SoundFX.ding();
+      pushToast(
+        `预览「${opt.label}」（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        'info'
+      );
+      spiritPreviewTimerRef.current = window.setTimeout(() => {
+        spiritPreviewTimerRef.current = null;
+        setPreviewSpirit(null);
+      }, 4000);
+      return;
+    }
+    clearSpiritPreview();
+    updateState((prev) => ({
+      ...prev,
+      companion: { ...prev.companion, spirit }
+    }));
+    SoundFX.ding();
+  };
+
+  const handleDrawAccessory = () => {
+    const comp = state.companion;
+    if (comp.tickets <= 0) {
+      pushToast('灵签不足，每完成 3 条指令获赠 1 枚', 'warn');
+      return;
+    }
+    const ownedSet = new Set(comp.ownedAccessories);
+    const pool = ACCESSORY_OPTIONS.filter((a) => !ownedSet.has(a.id));
+    if (!pool.length) {
+      pushToast('已集齐全部 12 款挂件', 'info');
+      return;
+    }
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    updateState((prev) => {
+      if (prev.companion.tickets <= 0) return prev;
+      const nextOwned = prev.companion.ownedAccessories.includes(picked.id)
+        ? prev.companion.ownedAccessories
+        : [...prev.companion.ownedAccessories, picked.id];
+      const nextEquipped = { ...prev.companion.equipped };
+      if (!nextEquipped[picked.slot]) {
+        nextEquipped[picked.slot] = picked.id;
+      }
+      return {
+        ...prev,
+        companion: {
+          ...prev.companion,
+          tickets: Math.max(0, prev.companion.tickets - 1),
+          ownedAccessories: nextOwned,
+          equipped: nextEquipped
+        }
+      };
+    });
+    SoundFX.levelUp();
+    pushToast(`抽中【${picked.rarityLabel}】${picked.label}！`, 'ok');
+  };
+
+  const handleToggleAccessory = (accessoryId: string) => {
+    const item = ACCESSORY_OPTIONS.find((a) => a.id === accessoryId);
+    if (!item || !state.companion.ownedAccessories.includes(accessoryId)) return;
+    updateState((prev) => {
+      const cur = prev.companion.equipped[item.slot];
+      const nextEquipped = {
+        ...prev.companion.equipped,
+        [item.slot]: cur === accessoryId ? undefined : accessoryId
+      };
+      return {
+        ...prev,
+        companion: { ...prev.companion, equipped: nextEquipped }
+      };
+    });
+    SoundFX.ding();
+  };
+
   const handleToggleSound = () => {
     const nextEnabled = !state.sound;
     SoundFX.enabled = nextEnabled;
@@ -488,11 +616,16 @@ export function HostSystemApp() {
     const snapshot: TaskItem = { ...currentTask, coins: reward };
     const today = todayStr();
     const at = nowStamp();
+    const earnedTicket = (state.completed + 1) % 3 === 0;
     updateState((prev) => ({
       ...prev,
       coins: round2(prev.coins + reward),
       completed: prev.completed + 1,
       streak: prev.streak + 1,
+      companion:
+        (prev.completed + 1) % 3 === 0
+          ? { ...prev.companion, tickets: prev.companion.tickets + 1 }
+          : prev.companion,
       currentTaskId: 0,
       timer: null,
       deferredTaskIds: prev.deferredTaskIds.filter((id) => id !== currentTask.id),
@@ -514,6 +647,9 @@ export function HostSystemApp() {
     }));
     SoundFX.levelUp();
     setCompletedTask(snapshot);
+    if (earnedTicket) {
+      pushToast('累计完成 3 条指令，获赠 1 枚灵签', 'ok');
+    }
   };
 
   const handleConfirmNextDirective = () => {
@@ -975,7 +1111,25 @@ export function HostSystemApp() {
       <>
         <BackgroundLayers styleTheme={previewStyle ?? state.style} />
         <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
-        <ToastContainer toasts={toasts} />
+        <CompanionModal
+        open={companionOpen}
+        coins={state.coins}
+        companion={state.companion}
+        previewSpirit={previewSpirit}
+        mood={
+          (moodOverride ??
+            (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
+        }
+        onClose={() => {
+          clearSpiritPreview();
+          setCompanionOpen(false);
+        }}
+        onSelectSpirit={handleSelectSpirit}
+        onDrawAccessory={handleDrawAccessory}
+        onToggleAccessory={handleToggleAccessory}
+      />
+
+      <ToastContainer toasts={toasts} />
       </>
     );
   }
@@ -995,7 +1149,19 @@ export function HostSystemApp() {
       />
 
       <div className="app-shell">
-
+        {activeTab === 'directive' && (
+          <CompanionBar
+            companion={state.companion}
+            mood={
+              moodOverride ??
+              (state.timer && state.timer.endsAt ? 'focus' : 'idle')
+            }
+            onOpen={() => {
+              setCompanionOpen(true);
+              SoundFX.ding();
+            }}
+          />
+        )}
 
         {activeTab === 'directive' && !displayTask && (
           <section className="flex-1 flex flex-col justify-center py-4 pb-6">
