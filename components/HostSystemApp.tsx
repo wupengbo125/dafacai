@@ -13,9 +13,12 @@ import {
   backfillLedger,
   calcTaskReward,
   formatCompactAmount,
+  getSoundOption,
   getThemeOption,
+  isSoundUnlocked,
   isTaskEligible,
   isThemeUnlocked,
+  resolveAllowedSoundTheme,
   resolveAllowedStyle,
   pickNextTask,
   rerollCost,
@@ -24,6 +27,7 @@ import {
   type HostState,
   type RepeatMode,
   type ResolvedThemeMode,
+  type SoundTheme,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -85,6 +89,8 @@ export function HostSystemApp() {
   const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
   const [bootOpen, setBootOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
+  const previewTimerRef = useRef<number | null>(null);
   const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -145,6 +151,7 @@ export function HostSystemApp() {
     setState(local);
     saveHostState(local);
     SoundFX.enabled = local.sound !== false;
+    SoundFX.theme = local.soundTheme;
     applyAppearance(local.themeMode, local.style);
 
     const unlockAudio = () => SoundFX.unlock();
@@ -191,6 +198,7 @@ export function HostSystemApp() {
         }
         latestStateRef.current = merged;
         SoundFX.enabled = merged.sound !== false;
+        SoundFX.theme = merged.soundTheme;
         applyAppearance(merged.themeMode, merged.style);
         setState(merged);
         syncReadyRef.current = true;
@@ -228,15 +236,26 @@ export function HostSystemApp() {
       setState((prev) => {
         const rawNext = updater(prev);
         if (rawNext === prev) return prev;
-        const checked = resolveAllowedStyle(rawNext.style, rawNext.coins);
-        const next = checked.style !== rawNext.style ? { ...rawNext, style: checked.style } : rawNext;
-        if (checked.downgradedFrom) {
+        const checkedStyle = resolveAllowedStyle(rawNext.style, rawNext.coins);
+        const checkedSound = resolveAllowedSoundTheme(rawNext.soundTheme, rawNext.coins);
+        const next =
+          checkedStyle.style !== rawNext.style || checkedSound.soundTheme !== rawNext.soundTheme
+            ? { ...rawNext, style: checkedStyle.style, soundTheme: checkedSound.soundTheme }
+            : rawNext;
+        if (checkedStyle.downgradedFrom) {
           applyAppearance(next.themeMode, next.style);
-          const fromOpt = getThemeOption(checked.downgradedFrom);
+          const fromOpt = getThemeOption(checkedStyle.downgradedFrom);
           const nextOpt = getThemeOption(next.style);
           const msg = nextOpt.minCoins
             ? `余额跌破 ${fromOpt.tierTag}，皮肤已降级为「${nextOpt.label}」`
             : `余额跌破 ${fromOpt.tierTag}，专属皮肤已收回为「${nextOpt.label}」`;
+          window.setTimeout(() => pushToast(msg, 'warn'), 0);
+        }
+        if (checkedSound.downgradedFrom) {
+          SoundFX.theme = next.soundTheme;
+          const fromSound = getSoundOption(checkedSound.downgradedFrom);
+          const nextSound = getSoundOption(next.soundTheme);
+          const msg = `余额跌破 ${fromSound.tierTag}，音效已降级为「${nextSound.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
         saveHostState(next);
@@ -332,6 +351,7 @@ export function HostSystemApp() {
             latestStateRef.current = merged;
             saveHostState(merged);
             SoundFX.enabled = merged.sound !== false;
+        SoundFX.theme = merged.soundTheme;
             applyAppearance(merged.themeMode, merged.style);
             setState(merged);
             if (addedLedger > 0) {
@@ -393,20 +413,61 @@ export function HostSystemApp() {
     SoundFX.ding();
   };
 
+  const clearStylePreview = useCallback(() => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    setPreviewStyle(null);
+    applyAppearance(latestStateRef.current.themeMode, latestStateRef.current.style);
+  }, []);
+
   const handleSetStyle = (style: StyleTheme) => {
     if (!isThemeUnlocked(style, state.coins)) {
       const opt = getThemeOption(style);
       const minCoins = opt.minCoins ?? 0;
       const gap = Math.max(0, minCoins - state.coins);
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+      }
+      setPreviewStyle(style);
+      applyAppearance(state.themeMode, style);
+      SoundFX.ding();
       pushToast(
-        `达到 ${opt.tierTag}（${opt.rankLabel}）即可启用「${opt.label}」，还差 ¥${formatCompactAmount(gap)}`,
-        'warn'
+        `预览「${opt.label}」（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        'info'
       );
+      previewTimerRef.current = window.setTimeout(() => {
+        previewTimerRef.current = null;
+        setPreviewStyle(null);
+        applyAppearance(latestStateRef.current.themeMode, latestStateRef.current.style);
+      }, 4000);
       return;
     }
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    setPreviewStyle(null);
     applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
     SoundFX.ding();
+  };
+
+  const handleSetSoundTheme = (soundTheme: SoundTheme) => {
+    const opt = getSoundOption(soundTheme);
+    if (!isSoundUnlocked(soundTheme, state.coins)) {
+      const gap = Math.max(0, opt.minCoins - state.coins);
+      SoundFX.preview(soundTheme);
+      pushToast(
+        `试听「${opt.label}」（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        'info'
+      );
+      return;
+    }
+    SoundFX.theme = soundTheme;
+    updateState((prev) => ({ ...prev, soundTheme }));
+    SoundFX.preview(soundTheme);
   };
 
   const handleToggleSound = () => {
@@ -754,6 +815,7 @@ export function HostSystemApp() {
     saveHostState(initial);
     latestStateRef.current = initial;
     SoundFX.enabled = initial.sound !== false;
+      SoundFX.theme = initial.soundTheme;
     applyAppearance(initial.themeMode, initial.style);
     setAuthToken(token);
     setState(initial);
@@ -779,6 +841,7 @@ export function HostSystemApp() {
     saveHostState(next);
     latestStateRef.current = next;
     SoundFX.enabled = next.sound !== false;
+    SoundFX.theme = next.soundTheme;
     applyAppearance(next.themeMode, next.style);
     setAuthToken(token);
     setState(next);
@@ -815,6 +878,7 @@ export function HostSystemApp() {
     const fresh = createDefaultState();
     latestStateRef.current = fresh;
     SoundFX.enabled = fresh.sound !== false;
+      SoundFX.theme = fresh.soundTheme;
     applyAppearance(fresh.themeMode, fresh.style);
     setState(fresh);
     setSettingsOpen(false);
@@ -909,7 +973,7 @@ export function HostSystemApp() {
   if (!authToken) {
     return (
       <>
-        <BackgroundLayers styleTheme={state.style} />
+        <BackgroundLayers styleTheme={previewStyle ?? state.style} />
         <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
         <ToastContainer toasts={toasts} />
       </>
@@ -918,7 +982,7 @@ export function HostSystemApp() {
 
   return (
     <>
-      <BackgroundLayers styleTheme={state.style} />
+      <BackgroundLayers styleTheme={previewStyle ?? state.style} />
 
       <TopBar
         styleTheme={state.style}
@@ -1027,14 +1091,20 @@ export function HostSystemApp() {
         coins={state.coins}
         themeMode={state.themeMode}
         styleTheme={state.style}
+        previewStyle={previewStyle}
         soundEnabled={state.sound}
+        soundTheme={state.soundTheme}
         authToken={authToken}
         syncStatus={syncStatus}
-        onClose={() => setSettingsOpen(false)}
+        onClose={() => {
+          clearStylePreview();
+          setSettingsOpen(false);
+        }}
         onSaveName={handleSaveName}
         onSetThemeMode={handleSetThemeMode}
         onSetStyle={handleSetStyle}
         onToggleSound={handleToggleSound}
+        onSetSoundTheme={handleSetSoundTheme}
         onCopyToken={handleCopyToken}
         onCopyApiGuide={handleCopyApiGuide}
         onLogout={() => void handleLogout()}

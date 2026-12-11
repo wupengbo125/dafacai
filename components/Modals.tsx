@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BASE_ACCENT_OPTIONS,
   MODE_OPTIONS,
+  SOUND_OPTIONS,
   TIERED_SKIN_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
   getNextWealthRank,
   getWealthRank,
+  isSoundUnlocked,
   isThemeUnlocked,
+  type SoundTheme,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -230,7 +233,9 @@ export function SettingsModal({
   coins,
   themeMode,
   styleTheme,
+  previewStyle,
   soundEnabled,
+  soundTheme,
   authToken,
   syncStatus,
   onClose,
@@ -238,6 +243,7 @@ export function SettingsModal({
   onSetThemeMode,
   onSetStyle,
   onToggleSound,
+  onSetSoundTheme,
   onCopyToken,
   onCopyApiGuide,
   onLogout,
@@ -250,7 +256,9 @@ export function SettingsModal({
   coins: number;
   themeMode: ThemeMode;
   styleTheme: StyleTheme;
+  previewStyle?: StyleTheme | null;
   soundEnabled: boolean;
+  soundTheme: SoundTheme;
   authToken?: string | null;
   syncStatus?: SyncStatus;
   onClose: () => void;
@@ -258,6 +266,7 @@ export function SettingsModal({
   onSetThemeMode: (mode: ThemeMode) => void;
   onSetStyle: (style: StyleTheme) => void;
   onToggleSound: () => void;
+  onSetSoundTheme: (theme: SoundTheme) => void;
   onCopyToken?: () => void;
   onCopyApiGuide?: () => void;
   onLogout?: () => void;
@@ -389,6 +398,7 @@ export function SettingsModal({
                         {TIERED_SKIN_OPTIONS.map((opt) => {
                           const unlocked = isThemeUnlocked(opt.key, coins);
                           const active = styleTheme === opt.key;
+                          const previewing = previewStyle === opt.key && !active;
                           const minCoins = opt.minCoins ?? 0;
                           const gap = Math.max(0, minCoins - coins);
                           return (
@@ -399,9 +409,11 @@ export function SettingsModal({
                               className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
                                 active
                                   ? 'border-primary bg-primary/15 text-glow'
-                                  : unlocked
-                                    ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                                    : 'border-line bg-panel-sub/60 text-text-muted opacity-80'
+                                  : previewing
+                                    ? 'border-primary/70 bg-primary/10 text-glow'
+                                    : unlocked
+                                      ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                                      : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1.5 mb-1">
@@ -421,9 +433,11 @@ export function SettingsModal({
                               <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
                                 {active
                                   ? `已启用 · ${opt.rankLabel}`
-                                  : unlocked
-                                    ? `${opt.rankLabel} · ${opt.tierTag}`
-                                    : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                                  : previewing
+                                    ? `预览中 · 需 ${opt.tierTag}`
+                                    : unlocked
+                                      ? `${opt.rankLabel} · ${opt.tierTag}`
+                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
                               </div>
                             </button>
                           );
@@ -435,29 +449,71 @@ export function SettingsModal({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[13px] font-medium text-text-sub">提示音</span>
-              <button
-                type="button"
-                onClick={onToggleSound}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
-                  soundEnabled
-                    ? 'border-primary/50 bg-primary/12 text-glow'
-                    : 'border-line-strong bg-panel-sub text-text-muted'
-                }`}
-              >
-                {soundEnabled ? (
-                  <>
-                    <IconVolumeOn className="w-3.5 h-3.5" />
-                    <span>已开启</span>
-                  </>
-                ) : (
-                  <>
-                    <IconVolumeOff className="w-3.5 h-3.5" />
-                    <span>已静音</span>
-                  </>
-                )}
-              </button>
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-text-sub">提示音</span>
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                    soundEnabled
+                      ? 'border-primary/50 bg-primary/12 text-glow'
+                      : 'border-line-strong bg-panel-sub text-text-muted'
+                  }`}
+                >
+                  {soundEnabled ? (
+                    <>
+                      <IconVolumeOn className="w-3.5 h-3.5" />
+                      <span>已开启</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconVolumeOff className="w-3.5 h-3.5" />
+                      <span>已静音</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                {SOUND_OPTIONS.map((opt) => {
+                  const unlocked = isSoundUnlocked(opt.key, coins);
+                  const active = soundTheme === opt.key;
+                  const gap = Math.max(0, opt.minCoins - coins);
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSetSoundTheme(opt.key)}
+                      className={`p-2 rounded-xl border text-left transition-all ${
+                        active
+                          ? 'border-primary bg-primary/15 text-glow'
+                          : unlocked
+                            ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                            : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span className="text-xs font-bold truncate">{opt.label}</span>
+                        {unlocked ? (
+                          opt.minCoins > 0 ? (
+                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                          ) : null
+                        ) : (
+                          <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                        )}
+                      </div>
+                      <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                        {active
+                          ? `已启用 · ${opt.desc}`
+                          : unlocked
+                            ? `${opt.desc}`
+                            : `点此试听 · 差 ¥${formatCompactAmount(gap)}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

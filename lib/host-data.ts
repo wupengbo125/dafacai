@@ -136,6 +136,55 @@ export const ACCENT_OPTIONS: ThemeOption[] = [...BASE_ACCENT_OPTIONS, ...TIERED_
 
 export const THEME_OPTIONS = ACCENT_OPTIONS;
 
+export type SoundTheme = 'tap' | 'jade' | 'chime' | 'celestial';
+
+export interface SoundOption {
+  key: SoundTheme;
+  label: string;
+  desc: string;
+  minCoins: number;
+  tierTag: string;
+  rankLabel?: string;
+}
+
+export const SOUND_OPTIONS: SoundOption[] = [
+  { key: 'tap', label: '轻叩', desc: '基础按键音', minCoins: 0, tierTag: '免费' },
+  { key: 'jade', label: '清玉', desc: '清脆双音叮咚', minCoins: 10_000, tierTag: '¥1万', rankLabel: '万元户' },
+  { key: 'chime', label: '星铃', desc: '通透水晶泛音', minCoins: 100_000, tierTag: '¥10万', rankLabel: '资深打工人' },
+  { key: 'celestial', label: '仙韵', desc: '空灵五声仙磬', minCoins: 1_000_000, tierTag: '¥100万', rankLabel: '高级打工人' }
+];
+
+export function getSoundOption(key: SoundTheme): SoundOption {
+  return SOUND_OPTIONS.find((t) => t.key === key) || SOUND_OPTIONS[0];
+}
+
+export function normalizeSoundTheme(raw: unknown): SoundTheme {
+  return SOUND_OPTIONS.some((t) => t.key === raw) ? (raw as SoundTheme) : 'tap';
+}
+
+export function isSoundUnlocked(key: SoundTheme, coins: number): boolean {
+  const min = getSoundOption(key).minCoins;
+  return Number.isFinite(coins) ? coins >= min : min <= 0;
+}
+
+export function resolveAllowedSoundTheme(
+  soundTheme: SoundTheme,
+  coins: number
+): { soundTheme: SoundTheme; downgradedFrom?: SoundTheme } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const opt = getSoundOption(soundTheme);
+  if (opt.minCoins <= 0 || safeCoins >= opt.minCoins) {
+    return { soundTheme };
+  }
+  let fallback: SoundTheme = 'tap';
+  for (const item of SOUND_OPTIONS) {
+    if (safeCoins >= item.minCoins) {
+      fallback = item.key;
+    }
+  }
+  return { soundTheme: fallback, downgradedFrom: soundTheme };
+}
+
 export function getThemeOption(key: StyleTheme): ThemeOption {
   return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS[4];
 }
@@ -249,6 +298,7 @@ export interface HostState {
   themeMode: ThemeMode;
   style: StyleTheme;
   sound: boolean;
+  soundTheme: SoundTheme;
   coins: number;
   completed: number;
   streak: number;
@@ -389,6 +439,7 @@ export function createDefaultState(): HostState {
     themeMode: 'system',
     style: 'mist',
     sound: true,
+    soundTheme: 'tap',
     coins: 0,
     completed: 0,
     streak: 0,
@@ -851,6 +902,10 @@ export function normalizeHostState(raw: unknown): HostState {
       normalizeStyleTheme(rawV2.style),
       Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0
     ).style,
+    soundTheme: resolveAllowedSoundTheme(
+      normalizeSoundTheme(rawV2.soundTheme),
+      Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0
+    ).soundTheme,
     coins: Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0,
     currentTaskId:
       rawV2.currentTaskId !== null &&

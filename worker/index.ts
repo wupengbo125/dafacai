@@ -251,12 +251,31 @@ function enforceStyleEligibility(state: Record<string, unknown>): void {
   state.style = fallback;
 }
 
+const TIERED_SOUND_THRESHOLDS: { key: string; minCoins: number }[] = [
+  { key: 'jade', minCoins: 10_000 },
+  { key: 'chime', minCoins: 100_000 },
+  { key: 'celestial', minCoins: 1_000_000 }
+];
+
+function enforceSoundEligibility(state: Record<string, unknown>): void {
+  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
+  const soundTheme = typeof state.soundTheme === 'string' ? state.soundTheme : '';
+  const target = TIERED_SOUND_THRESHOLDS.find((t) => t.key === soundTheme);
+  if (!target || coins >= target.minCoins) return;
+  let fallback = 'tap';
+  for (const t of TIERED_SOUND_THRESHOLDS) {
+    if (coins >= t.minCoins) fallback = t.key;
+  }
+  state.soundTheme = fallback;
+}
+
 async function saveAuthedState(
   db: D1Database,
   hash: string,
   state: Record<string, unknown>
 ): Promise<{ response?: Response; updatedAt?: number }> {
   enforceStyleEligibility(state);
+  enforceSoundEligibility(state);
   const stateJson = JSON.stringify(state);
   if (stateJson.length > MAX_STATE_CHARS) {
     return { response: json({ error: '数据体过大' }, 413) };

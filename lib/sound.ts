@@ -1,3 +1,5 @@
+import type { SoundTheme } from '@/lib/host-data';
+
 const SILENT_WAV =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 
@@ -5,6 +7,7 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private iosAudioUnlocked = false;
   public enabled = true;
+  public theme: SoundTheme = 'tap';
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -76,17 +79,37 @@ class SoundEngine {
     }
   }
 
-  ding(): void {
-    if (!this.enabled) return;
-    try {
-      this.unlockIosAudioOnce();
-      const ac = this.getAudioContext();
-      if (!ac) return;
-      if (ac.state === 'suspended') {
-        ac.resume().catch(() => {});
-      }
+  private prepareAudio(): AudioContext | null {
+    this.unlockIosAudioOnce();
+    const ac = this.getAudioContext();
+    if (!ac) return null;
+    if (ac.state === 'suspended') {
+      ac.resume().catch(() => {});
+    }
+    return ac;
+  }
 
-      const now = ac.currentTime;
+  private playDingForTheme(ac: AudioContext, theme: SoundTheme): void {
+    const now = ac.currentTime;
+
+    if (theme === 'tap') {
+      // 基础：朴素短促的机械/木质轻叩
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.065);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.085);
+      return;
+    }
+
+    if (theme === 'jade') {
+      // ¥1万档（清玉）：原版极清脆双音叮咚
       [1318.5, 1975.5].forEach((freq, i) => {
         const osc = ac.createOscillator();
         const gain = ac.createGain();
@@ -99,22 +122,74 @@ class SoundEngine {
         osc.start(now + i * 0.04);
         osc.stop(now + i * 0.04 + 0.6);
       });
-    } catch {
-      // Never block UI actions
+      return;
     }
+
+    if (theme === 'chime') {
+      // ¥10万档（星铃）：清脆玉音 + 通透水晶泛音
+      const notes = [
+        { freq: 1567.98, delay: 0, peak: 0.34, dur: 0.62 },
+        { freq: 2093.0, delay: 0.035, peak: 0.24, dur: 0.68 },
+        { freq: 3135.96, delay: 0.07, peak: 0.12, dur: 0.72 }
+      ];
+      notes.forEach((n) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, now + n.delay);
+        gain.gain.setValueAtTime(0.0001, now + n.delay);
+        gain.gain.exponentialRampToValueAtTime(n.peak, now + n.delay + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.delay + n.dur);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(now + n.delay);
+        osc.stop(now + n.delay + n.dur + 0.05);
+      });
+      return;
+    }
+
+    // ¥100万档（仙韵）：空灵五声仙磬和弦（带柔和泛音尾韵）
+    const notes = [
+      { freq: 1046.5, delay: 0, peak: 0.26, dur: 0.78 },
+      { freq: 1318.5, delay: 0.03, peak: 0.22, dur: 0.82 },
+      { freq: 1567.98, delay: 0.06, peak: 0.18, dur: 0.86 },
+      { freq: 2637.02, delay: 0.09, peak: 0.09, dur: 0.9 }
+    ];
+    notes.forEach((n) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.delay);
+      gain.gain.setValueAtTime(0.0001, now + n.delay);
+      gain.gain.exponentialRampToValueAtTime(n.peak, now + n.delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.delay + n.dur);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(now + n.delay);
+      osc.stop(now + n.delay + n.dur + 0.05);
+    });
   }
 
-  levelUp(): void {
-    if (!this.enabled) return;
-    try {
-      this.unlockIosAudioOnce();
-      const ac = this.getAudioContext();
-      if (!ac) return;
-      if (ac.state === 'suspended') {
-        ac.resume().catch(() => {});
-      }
+  private playLevelUpForTheme(ac: AudioContext, theme: SoundTheme): void {
+    const now = ac.currentTime;
 
-      const now = ac.currentTime;
+    if (theme === 'tap') {
+      // 基础：朴素两连轻叩
+      [440, 587.33].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.09 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.16);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(now + i * 0.09);
+        osc.stop(now + i * 0.09 + 0.18);
+      });
+      return;
+    }
+
+    if (theme === 'jade') {
+      // ¥1万档（清玉）：原版四音清脆上行
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = ac.createOscillator();
         const gain = ac.createGain();
@@ -127,6 +202,68 @@ class SoundEngine {
         osc.start(now + i * 0.09);
         osc.stop(now + i * 0.09 + 0.45);
       });
+      return;
+    }
+
+    if (theme === 'chime') {
+      // ¥10万档（星铃）：五声音阶水晶铃阵
+      [783.99, 1046.5, 1174.66, 1567.98, 2093.0].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.075);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.26, now + i * 0.075 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.075 + 0.62);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(now + i * 0.075);
+        osc.stop(now + i * 0.075 + 0.66);
+      });
+      return;
+    }
+
+    // ¥100万档（仙韵）：空灵仙宫和弦（主音 + 八度清越泛音）
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.07);
+      gain.gain.exponentialRampToValueAtTime(i >= 4 ? 0.16 : 0.24, now + i * 0.07 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.85);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 0.9);
+    });
+  }
+
+  ding(): void {
+    if (!this.enabled) return;
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      this.playDingForTheme(ac, this.theme);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
+  levelUp(): void {
+    if (!this.enabled) return;
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      this.playLevelUpForTheme(ac, this.theme);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
+  preview(theme: SoundTheme): void {
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      this.playDingForTheme(ac, theme);
     } catch {
       // Never block UI actions
     }
