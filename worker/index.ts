@@ -270,10 +270,10 @@ function enforceSoundEligibility(state: Record<string, unknown>): void {
 }
 
 const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'fox', minCoins: 10_000 },
-  { key: 'crane', minCoins: 100_000 },
-  { key: 'phoenix', minCoins: 1_000_000 },
-  { key: 'dragon', minCoins: 10_000_000 }
+  { key: 'fox', minCoins: 8_000 },
+  { key: 'crane', minCoins: 80_000 },
+  { key: 'phoenix', minCoins: 800_000 },
+  { key: 'dragon', minCoins: 8_000_000 }
 ];
 
 function enforceCompanionEligibility(state: Record<string, unknown>): void {
@@ -283,8 +283,12 @@ function enforceCompanionEligibility(state: Record<string, unknown>): void {
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
   const spirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
   const target = TIERED_SPIRIT_THRESHOLDS.find((t) => t.key === spirit);
-  if (!target || coins >= target.minCoins) return;
-  let fallback = 'rabbit';
+  if (!target) {
+    compObj.spirit = null;
+    return;
+  }
+  if (coins >= target.minCoins) return;
+  let fallback: string | null = null;
   for (const t of TIERED_SPIRIT_THRESHOLDS) {
     if (coins >= t.minCoins) fallback = t.key;
   }

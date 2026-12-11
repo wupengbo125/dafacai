@@ -832,3 +832,59 @@ html[data-mode="light"] .crystal-orb {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   7. 底部漫步灵兽动效（左右平滑巡游 + 边缘转身 + 轻盈步态）
+   ========================================================================== */
+.spirit-roam-track {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 52px;
+  height: 52px;
+  animation: spiritPatrol 22s linear infinite;
+  will-change: transform;
+}
+
+.spirit-roam-actor {
+  display: block;
+  width: 52px;
+  height: 52px;
+  animation: spiritFacing 22s linear infinite;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28));
+}
+
+.spirit-roam-bob {
+  animation: spiritBob 1.35s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes spiritPatrol {
+  0% { left: 4%; }
+  48% { left: calc(96% - 52px); }
+  50% { left: calc(96% - 52px); }
+  98% { left: 4%; }
+  100% { left: 4%; }
+}
+
+@keyframes spiritFacing {
+  0%, 48.5% { transform: scaleX(1); }
+  50%, 98.5% { transform: scaleX(-1); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes spiritBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spirit-roam-track,
+  .spirit-roam-actor,
+  .spirit-roam-bob {
+    animation: none !important;
+  }
+  .spirit-roam-track {
+    left: calc(100% - 56px);
+  }
+}

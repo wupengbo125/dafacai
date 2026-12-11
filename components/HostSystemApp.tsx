@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ACCESSORY_OPTIONS,
   CONFIG,
   MODE_BG,
   nowStamp,
@@ -53,11 +52,7 @@ import { AuthScreen } from '@/components/AuthScreen';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
-import {
-  CompanionBar,
-  CompanionModal,
-  type CompanionMood
-} from '@/components/SpiritCompanion';
+import { RoamingCompanion, type CompanionMood } from '@/components/SpiritCompanion';
 import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
@@ -101,7 +96,6 @@ export function HostSystemApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
   const previewTimerRef = useRef<number | null>(null);
-  const [companionOpen, setCompanionOpen] = useState(false);
   const [previewSpirit, setPreviewSpirit] = useState<SpiritKey | null>(null);
   const spiritPreviewTimerRef = useRef<number | null>(null);
   const [moodOverride, setMoodOverride] = useState<'happy' | 'sad' | null>(null);
@@ -283,9 +277,16 @@ export function HostSystemApp() {
         }
         if (checkedSpirit.downgradedFrom) {
           const fromSpirit = getSpiritOption(checkedSpirit.downgradedFrom);
-          const nextSpirit = getSpiritOption(next.companion.spirit);
-          const msg = `余额跌破 ${fromSpirit.tierTag}，灵伴已降级为「${nextSpirit.label}」`;
+          const msg = next.companion.spirit
+            ? `余额跌破 ${fromSpirit.tierTag}，灵兽已降级为「${getSpiritOption(next.companion.spirit).label}」`
+            : `余额跌破 ${fromSpirit.tierTag}，「${fromSpirit.label}」已暂时离开`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
+        } else if (checkedSpirit.autoUnlocked) {
+          const unlockedOpt = getSpiritOption(checkedSpirit.autoUnlocked);
+          window.setTimeout(
+            () => pushToast(`余额达 ${unlockedOpt.tierTag}，「${unlockedOpt.label}」已前来伴行！`, 'ok'),
+            0
+          );
         }
         if (next.coins !== prev.coins) {
           const nextMood: 'happy' | 'sad' = next.coins > prev.coins ? 'happy' : 'sad';
@@ -528,73 +529,28 @@ export function HostSystemApp() {
       setPreviewSpirit(spirit);
       SoundFX.ding();
       pushToast(
-        `预览「${opt.label}」（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        `底部预览「${opt.label}」（不保存）：达 ${opt.tierTag} 自动伴行，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       spiritPreviewTimerRef.current = window.setTimeout(() => {
         spiritPreviewTimerRef.current = null;
         setPreviewSpirit(null);
-      }, 4000);
+      }, 4500);
       return;
     }
     clearSpiritPreview();
     updateState((prev) => ({
       ...prev,
-      companion: { ...prev.companion, spirit }
+      companion: { spirit, hidden: false }
     }));
     SoundFX.ding();
   };
 
-  const handleDrawAccessory = () => {
-    const comp = state.companion;
-    if (comp.tickets <= 0) {
-      pushToast('灵签不足，每完成 3 条指令获赠 1 枚', 'warn');
-      return;
-    }
-    const ownedSet = new Set(comp.ownedAccessories);
-    const pool = ACCESSORY_OPTIONS.filter((a) => !ownedSet.has(a.id));
-    if (!pool.length) {
-      pushToast('已集齐全部 12 款挂件', 'info');
-      return;
-    }
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    updateState((prev) => {
-      if (prev.companion.tickets <= 0) return prev;
-      const nextOwned = prev.companion.ownedAccessories.includes(picked.id)
-        ? prev.companion.ownedAccessories
-        : [...prev.companion.ownedAccessories, picked.id];
-      const nextEquipped = { ...prev.companion.equipped };
-      if (!nextEquipped[picked.slot]) {
-        nextEquipped[picked.slot] = picked.id;
-      }
-      return {
-        ...prev,
-        companion: {
-          ...prev.companion,
-          tickets: Math.max(0, prev.companion.tickets - 1),
-          ownedAccessories: nextOwned,
-          equipped: nextEquipped
-        }
-      };
-    });
-    SoundFX.levelUp();
-    pushToast(`抽中【${picked.rarityLabel}】${picked.label}！`, 'ok');
-  };
-
-  const handleToggleAccessory = (accessoryId: string) => {
-    const item = ACCESSORY_OPTIONS.find((a) => a.id === accessoryId);
-    if (!item || !state.companion.ownedAccessories.includes(accessoryId)) return;
-    updateState((prev) => {
-      const cur = prev.companion.equipped[item.slot];
-      const nextEquipped = {
-        ...prev.companion.equipped,
-        [item.slot]: cur === accessoryId ? undefined : accessoryId
-      };
-      return {
-        ...prev,
-        companion: { ...prev.companion, equipped: nextEquipped }
-      };
-    });
+  const handleToggleSpiritHidden = () => {
+    updateState((prev) => ({
+      ...prev,
+      companion: { ...prev.companion, hidden: !prev.companion.hidden }
+    }));
     SoundFX.ding();
   };
 
@@ -616,16 +572,11 @@ export function HostSystemApp() {
     const snapshot: TaskItem = { ...currentTask, coins: reward };
     const today = todayStr();
     const at = nowStamp();
-    const earnedTicket = (state.completed + 1) % 3 === 0;
     updateState((prev) => ({
       ...prev,
       coins: round2(prev.coins + reward),
       completed: prev.completed + 1,
       streak: prev.streak + 1,
-      companion:
-        (prev.completed + 1) % 3 === 0
-          ? { ...prev.companion, tickets: prev.companion.tickets + 1 }
-          : prev.companion,
       currentTaskId: 0,
       timer: null,
       deferredTaskIds: prev.deferredTaskIds.filter((id) => id !== currentTask.id),
@@ -647,9 +598,6 @@ export function HostSystemApp() {
     }));
     SoundFX.levelUp();
     setCompletedTask(snapshot);
-    if (earnedTicket) {
-      pushToast('累计完成 3 条指令，获赠 1 枚灵签', 'ok');
-    }
   };
 
   const handleConfirmNextDirective = () => {
@@ -1111,22 +1059,20 @@ export function HostSystemApp() {
       <>
         <BackgroundLayers styleTheme={previewStyle ?? state.style} />
         <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
-        <CompanionModal
-        open={companionOpen}
-        coins={state.coins}
-        companion={state.companion}
-        previewSpirit={previewSpirit}
+        <RoamingCompanion
+        spirit={
+          previewSpirit ??
+          (state.companion.hidden ? null : state.companion.spirit)
+        }
         mood={
           (moodOverride ??
             (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
         }
-        onClose={() => {
-          clearSpiritPreview();
-          setCompanionOpen(false);
+        isPreview={!!previewSpirit}
+        onTap={(msg) => {
+          SoundFX.ding();
+          pushToast(msg, 'info');
         }}
-        onSelectSpirit={handleSelectSpirit}
-        onDrawAccessory={handleDrawAccessory}
-        onToggleAccessory={handleToggleAccessory}
       />
 
       <ToastContainer toasts={toasts} />
@@ -1149,20 +1095,6 @@ export function HostSystemApp() {
       />
 
       <div className="app-shell">
-        {activeTab === 'directive' && (
-          <CompanionBar
-            companion={state.companion}
-            mood={
-              moodOverride ??
-              (state.timer && state.timer.endsAt ? 'focus' : 'idle')
-            }
-            onOpen={() => {
-              setCompanionOpen(true);
-              SoundFX.ding();
-            }}
-          />
-        )}
-
         {activeTab === 'directive' && !displayTask && (
           <section className="flex-1 flex flex-col justify-center py-4 pb-6">
             <div className="hud-float-stage">
@@ -1260,10 +1192,14 @@ export function HostSystemApp() {
         previewStyle={previewStyle}
         soundEnabled={state.sound}
         soundTheme={state.soundTheme}
+        spirit={state.companion.spirit}
+        spiritHidden={state.companion.hidden}
+        previewSpirit={previewSpirit}
         authToken={authToken}
         syncStatus={syncStatus}
         onClose={() => {
           clearStylePreview();
+          clearSpiritPreview();
           setSettingsOpen(false);
         }}
         onSaveName={handleSaveName}
@@ -1271,6 +1207,8 @@ export function HostSystemApp() {
         onSetStyle={handleSetStyle}
         onToggleSound={handleToggleSound}
         onSetSoundTheme={handleSetSoundTheme}
+        onSelectSpirit={handleSelectSpirit}
+        onToggleSpiritHidden={handleToggleSpiritHidden}
         onCopyToken={handleCopyToken}
         onCopyApiGuide={handleCopyApiGuide}
         onLogout={() => void handleLogout()}

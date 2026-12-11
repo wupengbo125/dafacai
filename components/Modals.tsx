@@ -5,20 +5,24 @@ import {
   BASE_ACCENT_OPTIONS,
   MODE_OPTIONS,
   SOUND_OPTIONS,
+  SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
   getNextWealthRank,
   getWealthRank,
   isSoundUnlocked,
+  isSpiritUnlocked,
   isThemeUnlocked,
   type SoundTheme,
+  type SpiritKey,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
 } from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
+import { SpiritAvatar } from '@/components/SpiritCompanion';
 
 export interface ToastItem {
   id: number;
@@ -236,6 +240,9 @@ export function SettingsModal({
   previewStyle,
   soundEnabled,
   soundTheme,
+  spirit,
+  spiritHidden,
+  previewSpirit,
   authToken,
   syncStatus,
   onClose,
@@ -244,6 +251,8 @@ export function SettingsModal({
   onSetStyle,
   onToggleSound,
   onSetSoundTheme,
+  onSelectSpirit,
+  onToggleSpiritHidden,
   onCopyToken,
   onCopyApiGuide,
   onLogout,
@@ -259,6 +268,9 @@ export function SettingsModal({
   previewStyle?: StyleTheme | null;
   soundEnabled: boolean;
   soundTheme: SoundTheme;
+  spirit: SpiritKey | null;
+  spiritHidden?: boolean;
+  previewSpirit?: SpiritKey | null;
   authToken?: string | null;
   syncStatus?: SyncStatus;
   onClose: () => void;
@@ -267,6 +279,8 @@ export function SettingsModal({
   onSetStyle: (style: StyleTheme) => void;
   onToggleSound: () => void;
   onSetSoundTheme: (theme: SoundTheme) => void;
+  onSelectSpirit: (spirit: SpiritKey) => void;
+  onToggleSpiritHidden: () => void;
   onCopyToken?: () => void;
   onCopyApiGuide?: () => void;
   onLogout?: () => void;
@@ -509,6 +523,71 @@ export function SettingsModal({
                           : unlocked
                             ? `${opt.desc}`
                             : `点此试听 · 差 ¥${formatCompactAmount(gap)}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
+                {spirit && (
+                  <button
+                    type="button"
+                    onClick={onToggleSpiritHidden}
+                    className={`min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      !spiritHidden
+                        ? 'border-primary/45 bg-primary/12 text-glow'
+                        : 'border-line-strong bg-panel-sub text-text-muted'
+                    }`}
+                  >
+                    {spiritHidden ? '已隐藏' : '巡游中'}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {SPIRIT_OPTIONS.map((opt) => {
+                  const unlocked = isSpiritUnlocked(opt.key, coins);
+                  const active = spirit === opt.key && !spiritHidden;
+                  const previewing = previewSpirit === opt.key && !active;
+                  const gap = Math.max(0, opt.minCoins - coins);
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSelectSpirit(opt.key)}
+                      className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                        active
+                          ? 'border-primary bg-primary/15 text-glow'
+                          : previewing
+                            ? 'border-primary/70 bg-primary/10 text-glow'
+                            : unlocked
+                              ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                              : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0">
+                        <SpiritAvatar spirit={opt.key} size={30} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold truncate">{opt.label}</span>
+                          {unlocked ? (
+                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                          ) : (
+                            <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                          )}
+                        </div>
+                        <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                          {active
+                            ? '底部漫步中'
+                            : previewing
+                              ? `预览中 · ${opt.tierTag}`
+                              : unlocked
+                                ? `已解锁 · ${opt.tierTag}`
+                                : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                        </div>
                       </div>
                     </button>
                   );

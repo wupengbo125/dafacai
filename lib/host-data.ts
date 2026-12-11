@@ -233,9 +233,7 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
 }
 
 
-export type SpiritKey = 'rabbit' | 'fox' | 'crane' | 'phoenix' | 'dragon';
-export type AccessorySlot = 'head' | 'aura' | 'charm';
-export type AccessoryRarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type SpiritKey = 'fox' | 'crane' | 'phoenix' | 'dragon';
 
 export interface SpiritOption {
   key: SpiritKey;
@@ -243,128 +241,76 @@ export interface SpiritOption {
   title: string;
   minCoins: number;
   tierTag: string;
-  rankLabel?: string;
-}
-
-export interface AccessoryOption {
-  id: string;
-  slot: AccessorySlot;
-  label: string;
-  rarity: AccessoryRarity;
-  rarityLabel: string;
 }
 
 export interface CompanionState {
-  spirit: SpiritKey;
-  tickets: number;
-  ownedAccessories: string[];
-  equipped: {
-    head?: string;
-    aura?: string;
-    charm?: string;
-  };
+  spirit: SpiritKey | null;
+  hidden?: boolean;
 }
 
 export const SPIRIT_OPTIONS: SpiritOption[] = [
-  { key: 'rabbit', label: '月华玉兔', title: '起步灵伴', minCoins: 0, tierTag: '免费' },
-  { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 10_000, tierTag: '¥1万', rankLabel: '万元户' },
-  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 100_000, tierTag: '¥10万', rankLabel: '资深打工人' },
-  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 1_000_000, tierTag: '¥100万', rankLabel: '高级打工人' },
-  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 10_000_000, tierTag: '¥1000万', rankLabel: '财务自由者' }
-];
-
-export const ACCESSORY_OPTIONS: AccessoryOption[] = [
-  { id: 'head_star', slot: 'head', label: '星辰额饰', rarity: 'common', rarityLabel: '精良' },
-  { id: 'head_cloud', slot: 'head', label: '祥云发簪', rarity: 'common', rarityLabel: '精良' },
-  { id: 'head_halo', slot: 'head', label: '月华光环', rarity: 'rare', rarityLabel: '稀有' },
-  { id: 'head_crown', slot: 'head', label: '玉芙蓉冠', rarity: 'epic', rarityLabel: '史诗' },
-  { id: 'aura_petal', slot: 'aura', label: '落英灵瓣', rarity: 'common', rarityLabel: '精良' },
-  { id: 'aura_jade', slot: 'aura', label: '青玉阵纹', rarity: 'rare', rarityLabel: '稀有' },
-  { id: 'aura_star', slot: 'aura', label: '周天星轨', rarity: 'epic', rarityLabel: '史诗' },
-  { id: 'aura_lotus', slot: 'aura', label: '九品莲台', rarity: 'legendary', rarityLabel: '传说' },
-  { id: 'charm_bell', slot: 'charm', label: '祈福金铃', rarity: 'common', rarityLabel: '精良' },
-  { id: 'charm_jade', slot: 'charm', label: '平安玉佩', rarity: 'rare', rarityLabel: '稀有' },
-  { id: 'charm_lantern', slot: 'charm', label: '琉璃灵灯', rarity: 'epic', rarityLabel: '史诗' },
-  { id: 'charm_sword', slot: 'charm', label: '青冥飞剑', rarity: 'legendary', rarityLabel: '传说' }
+  { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 8_000, tierTag: '¥8千' },
+  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 80_000, tierTag: '¥8万' },
+  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 800_000, tierTag: '¥80万' },
+  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 8_000_000, tierTag: '¥800万' }
 ];
 
 export function getSpiritOption(key: SpiritKey): SpiritOption {
   return SPIRIT_OPTIONS.find((item) => item.key === key) || SPIRIT_OPTIONS[0];
 }
 
-export function normalizeSpiritKey(raw: unknown): SpiritKey {
-  return SPIRIT_OPTIONS.some((item) => item.key === raw) ? (raw as SpiritKey) : 'rabbit';
+export function normalizeSpiritKey(raw: unknown): SpiritKey | null {
+  return SPIRIT_OPTIONS.some((item) => item.key === raw) ? (raw as SpiritKey) : null;
 }
 
 export function isSpiritUnlocked(key: SpiritKey, coins: number): boolean {
   const min = getSpiritOption(key).minCoins;
-  return Number.isFinite(coins) ? coins >= min : min <= 0;
+  return Number.isFinite(coins) ? coins >= min : false;
+}
+
+export function getHighestUnlockedSpirit(coins: number): SpiritKey | null {
+  const safe = Number.isFinite(coins) ? coins : 0;
+  let best: SpiritKey | null = null;
+  for (const item of SPIRIT_OPTIONS) {
+    if (safe >= item.minCoins) best = item.key;
+  }
+  return best;
 }
 
 export function resolveAllowedSpirit(
-  spirit: SpiritKey,
+  spirit: SpiritKey | null,
   coins: number
-): { spirit: SpiritKey; downgradedFrom?: SpiritKey } {
+): { spirit: SpiritKey | null; downgradedFrom?: SpiritKey; autoUnlocked?: SpiritKey } {
   const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const highest = getHighestUnlockedSpirit(safeCoins);
+  if (!spirit) {
+    return highest ? { spirit: highest, autoUnlocked: highest } : { spirit: null };
+  }
   const opt = getSpiritOption(spirit);
-  if (opt.minCoins <= 0 || safeCoins >= opt.minCoins) {
+  if (safeCoins >= opt.minCoins) {
     return { spirit };
   }
-  let fallback: SpiritKey = 'rabbit';
-  for (const item of SPIRIT_OPTIONS) {
-    if (safeCoins >= item.minCoins) fallback = item.key;
-  }
-  return { spirit: fallback, downgradedFrom: spirit };
+  return { spirit: highest, downgradedFrom: spirit };
 }
 
 export function createDefaultCompanion(): CompanionState {
   return {
-    spirit: 'rabbit',
-    tickets: 2,
-    ownedAccessories: [],
-    equipped: {}
+    spirit: null,
+    hidden: false
   };
 }
 
 export function normalizeCompanionState(raw: unknown, coins: number): CompanionState {
   const base = createDefaultCompanion();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return base;
+    return { spirit: getHighestUnlockedSpirit(coins), hidden: false };
   }
   const obj = raw as Record<string, unknown>;
-  const validIds = new Set(ACCESSORY_OPTIONS.map((a) => a.id));
-  const owned = Array.isArray(obj.ownedAccessories)
-    ? Array.from(
-        new Set(
-          obj.ownedAccessories
-            .map((id) => String(id))
-            .filter((id) => validIds.has(id))
-        )
-      )
-    : [];
-  const ownedSet = new Set(owned);
-  const rawEq =
-    obj.equipped && typeof obj.equipped === 'object' && !Array.isArray(obj.equipped)
-      ? (obj.equipped as Record<string, unknown>)
-      : {};
-  const pickEquipped = (slot: AccessorySlot): string | undefined => {
-    const val = typeof rawEq[slot] === 'string' ? (rawEq[slot] as string) : '';
-    if (!val || !ownedSet.has(val)) return undefined;
-    const item = ACCESSORY_OPTIONS.find((a) => a.id === val);
-    return item && item.slot === slot ? val : undefined;
-  };
-  const ticketsRaw = Number(obj.tickets);
-  const tickets = Number.isFinite(ticketsRaw) && ticketsRaw >= 0 ? Math.trunc(ticketsRaw) : base.tickets;
-  const spirit = resolveAllowedSpirit(normalizeSpiritKey(obj.spirit), coins).spirit;
+  const hidden = Boolean(obj.hidden);
+  const resolved = resolveAllowedSpirit(normalizeSpiritKey(obj.spirit), coins);
   return {
-    spirit,
-    tickets,
-    ownedAccessories: owned,
-    equipped: {
-      head: pickEquipped('head'),
-      aura: pickEquipped('aura'),
-      charm: pickEquipped('charm')
-    }
+    spirit: resolved.spirit,
+    hidden
   };
 }
 
