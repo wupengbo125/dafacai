@@ -231,14 +231,24 @@ async function loadAuthedAccount(
   };
 }
 
+const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
+  { key: 'jade', minCoins: 10_000 },
+  { key: 'celestial', minCoins: 100_000 },
+  { key: 'amethyst', minCoins: 1_000_000 },
+  { key: 'aurora', minCoins: 10_000_000 },
+  { key: 'sovereign', minCoins: 100_000_000 }
+];
+
 function enforceStyleEligibility(state: Record<string, unknown>): void {
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
   const style = typeof state.style === 'string' ? state.style : '';
-  if (style === 'celestial' && coins < 100000) {
-    state.style = coins >= 10000 ? 'jade' : 'mist';
-  } else if (style === 'jade' && coins < 10000) {
-    state.style = 'mist';
+  const target = TIERED_STYLE_THRESHOLDS.find((t) => t.key === style);
+  if (!target || coins >= target.minCoins) return;
+  let fallback = 'mist';
+  for (const t of TIERED_STYLE_THRESHOLDS) {
+    if (coins >= t.minCoins) fallback = t.key;
   }
+  state.style = fallback;
 }
 
 async function saveAuthedState(

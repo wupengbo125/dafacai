@@ -12,6 +12,7 @@ import {
   saveHostState,
   backfillLedger,
   calcTaskReward,
+  formatCompactAmount,
   getThemeOption,
   isTaskEligible,
   isThemeUnlocked,
@@ -231,11 +232,11 @@ export function HostSystemApp() {
         const next = checked.style !== rawNext.style ? { ...rawNext, style: checked.style } : rawNext;
         if (checked.downgradedFrom) {
           applyAppearance(next.themeMode, next.style);
-          const nextLabel = getThemeOption(next.style).label;
-          const msg =
-            checked.downgradedFrom === 'celestial' && next.style === 'jade'
-              ? `余额跌破 ¥10万，皮肤已降级为「${nextLabel}」`
-              : `余额不足验资门槛，皮肤已收回为「${nextLabel}」`;
+          const fromOpt = getThemeOption(checked.downgradedFrom);
+          const nextOpt = getThemeOption(next.style);
+          const msg = nextOpt.minCoins
+            ? `余额跌破 ${fromOpt.tierTag}，皮肤已降级为「${nextOpt.label}」`
+            : `余额跌破 ${fromOpt.tierTag}，专属皮肤已收回为「${nextOpt.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
         saveHostState(next);
@@ -396,8 +397,11 @@ export function HostSystemApp() {
     if (!isThemeUnlocked(style, state.coins)) {
       const opt = getThemeOption(style);
       const minCoins = opt.minCoins ?? 0;
-      const gap = round2(Math.max(0, minCoins - state.coins));
-      pushToast(`「${opt.label}」需保持余额 ≥ ¥${minCoins.toLocaleString()}，还差 ¥${gap}`, 'warn');
+      const gap = Math.max(0, minCoins - state.coins);
+      pushToast(
+        `达到 ${opt.tierTag}（${opt.rankLabel}）即可启用「${opt.label}」，还差 ¥${formatCompactAmount(gap)}`,
+        'warn'
+      );
       return;
     }
     applyAppearance(state.themeMode, style);

@@ -6,8 +6,10 @@ import {
   MODE_OPTIONS,
   TIERED_SKIN_OPTIONS,
   calcTaskReward,
+  formatCompactAmount,
+  getNextWealthRank,
+  getWealthRank,
   isThemeUnlocked,
-  round2,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -363,61 +365,73 @@ export function SettingsModal({
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[13px] font-medium text-text-sub">验资专属皮肤</span>
-                  <span className="text-[11px] font-hud tabular-hud text-text-muted">
-                    当前余额 ¥{coins}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {TIERED_SKIN_OPTIONS.map((opt) => {
-                    const unlocked = isThemeUnlocked(opt.key, coins);
-                    const active = styleTheme === opt.key;
-                    const minCoins = opt.minCoins ?? 0;
-                    const gap = round2(Math.max(0, minCoins - coins));
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => onSetStyle(opt.key)}
-                        className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
-                          active
-                            ? 'border-primary bg-primary/15 text-glow'
-                            : unlocked
-                              ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                              : 'border-line bg-panel-sub/60 text-text-muted opacity-80'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5 mb-1">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
-                              style={{
-                                background:
-                                  opt.key === 'celestial'
-                                    ? 'linear-gradient(135deg, #fff3cf, #f0cf85, #a4e4f6)'
-                                    : 'linear-gradient(135deg, #d2fff8, #7ce4d4, #9adaff)'
-                              }}
-                            />
-                            <span className="truncate">{opt.label}</span>
-                          </span>
-                          {unlocked ? (
-                            <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
-                          ) : (
-                            <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-                          )}
-                        </div>
-                        <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted">
-                          {active
-                            ? `已启用 · 需保持 ${opt.tierTag}`
-                            : unlocked
-                              ? `验资达标 · ${opt.tierTag}档`
-                              : `需 ${opt.tierTag} · 差 ¥${gap}`}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {(() => {
+                  const curRank = getWealthRank(coins);
+                  const nextRank = getNextWealthRank(coins);
+                  const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
+                  const swatchBg: Record<string, string> = {
+                    jade: 'linear-gradient(135deg, #d2fff8, #7ce4d4, #9adaff)',
+                    celestial: 'linear-gradient(135deg, #fff3cf, #f0cf85, #a4e4f6)',
+                    amethyst: 'linear-gradient(135deg, #eee4ff, #c5a8ff, #92d6ff)',
+                    aurora: 'linear-gradient(135deg, #d4f6ff, #7fd6ff, #f8d898)',
+                    sovereign: 'linear-gradient(135deg, #fff9e6, #f7dfa0, #c9e8ff, #e0c6ff)'
+                  };
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-[13px] font-medium text-text-sub">专属皮肤</span>
+                        <span className="text-[11px] text-text-muted truncate">
+                          当前：<b className="text-glow font-semibold">{curRank.label}</b>
+                          {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {TIERED_SKIN_OPTIONS.map((opt) => {
+                          const unlocked = isThemeUnlocked(opt.key, coins);
+                          const active = styleTheme === opt.key;
+                          const minCoins = opt.minCoins ?? 0;
+                          const gap = Math.max(0, minCoins - coins);
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => onSetStyle(opt.key)}
+                              className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
+                                active
+                                  ? 'border-primary bg-primary/15 text-glow'
+                                  : unlocked
+                                    ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                                    : 'border-line bg-panel-sub/60 text-text-muted opacity-80'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1.5 mb-1">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
+                                    style={{ background: swatchBg[opt.key] || opt.swatch }}
+                                  />
+                                  <span className="truncate">{opt.label}</span>
+                                </span>
+                                {unlocked ? (
+                                  <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
+                                ) : (
+                                  <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+                                )}
+                              </div>
+                              <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
+                                {active
+                                  ? `已启用 · ${opt.rankLabel}`
+                                  : unlocked
+                                    ? `${opt.rankLabel} · ${opt.tierTag}`
+                                    : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

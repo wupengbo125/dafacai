@@ -1,6 +1,17 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
-export type AccentTheme = 'gold' | 'cyber' | 'moss' | 'clay' | 'mist' | 'mauve' | 'jade' | 'celestial';
+export type AccentTheme =
+  | 'gold'
+  | 'cyber'
+  | 'moss'
+  | 'clay'
+  | 'mist'
+  | 'mauve'
+  | 'jade'
+  | 'celestial'
+  | 'amethyst'
+  | 'aurora'
+  | 'sovereign';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
@@ -9,7 +20,53 @@ export interface ThemeOption {
   swatch: string;
   minCoins?: number;
   tierTag?: string;
-  desc?: string;
+  rankLabel?: string;
+}
+
+export interface WealthRank {
+  key: string;
+  label: string;
+  minCoins: number;
+  tierTag: string;
+}
+
+export const WEALTH_RANKS: WealthRank[] = [
+  { key: 'novice', label: '初级打工人', minCoins: 0, tierTag: '起步' },
+  { key: 'ten_k', label: '万元户', minCoins: 10_000, tierTag: '¥1万' },
+  { key: 'hundred_k', label: '资深打工人', minCoins: 100_000, tierTag: '¥10万' },
+  { key: 'million', label: '高级打工人', minCoins: 1_000_000, tierTag: '¥100万' },
+  { key: 'ten_million', label: '财务自由者', minCoins: 10_000_000, tierTag: '¥1000万' },
+  { key: 'hundred_million', label: '亿万主宰', minCoins: 100_000_000, tierTag: '¥1亿' }
+];
+
+export function getWealthRank(coins: number): WealthRank {
+  const safe = Number.isFinite(coins) ? coins : 0;
+  let current = WEALTH_RANKS[0];
+  for (const r of WEALTH_RANKS) {
+    if (safe >= r.minCoins) current = r;
+  }
+  return current;
+}
+
+export function getNextWealthRank(coins: number): WealthRank | null {
+  const safe = Number.isFinite(coins) ? coins : 0;
+  for (const r of WEALTH_RANKS) {
+    if (safe < r.minCoins) return r;
+  }
+  return null;
+}
+
+export function formatCompactAmount(amount: number): string {
+  const n = Math.max(0, Number.isFinite(amount) ? amount : 0);
+  if (n >= 100_000_000) {
+    const v = Math.round((n / 100_000_000) * 100) / 100;
+    return `${v}亿`;
+  }
+  if (n >= 10_000) {
+    const v = Math.round((n / 10_000) * 10) / 10;
+    return `${v}万`;
+  }
+  return String(Math.round(n * 100) / 100);
 }
 
 export const MODE_OPTIONS: { key: ThemeMode; label: string }[] = [
@@ -37,17 +94,41 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     key: 'jade',
     label: '凝霜碧玉',
     swatch: '#7CE4D4',
-    minCoins: 10000,
+    minCoins: 10_000,
     tierTag: '¥1万',
-    desc: '冰晶琉璃 · 万元户专属'
+    rankLabel: '万元户'
   },
   {
     key: 'celestial',
     label: '瑶台星璃',
     swatch: '#F0CF85',
-    minCoins: 100000,
+    minCoins: 100_000,
     tierTag: '¥10万',
-    desc: '九天琼宇 · 十万尊享'
+    rankLabel: '资深打工人'
+  },
+  {
+    key: 'amethyst',
+    label: '紫薇玄晶',
+    swatch: '#C5A8FF',
+    minCoins: 1_000_000,
+    tierTag: '¥100万',
+    rankLabel: '高级打工人'
+  },
+  {
+    key: 'aurora',
+    label: '沧溟灵珀',
+    swatch: '#7FD6FF',
+    minCoins: 10_000_000,
+    tierTag: '¥1000万',
+    rankLabel: '财务自由者'
+  },
+  {
+    key: 'sovereign',
+    label: '九霄鸿蒙',
+    swatch: '#FFF1C9',
+    minCoins: 100_000_000,
+    tierTag: '¥1亿',
+    rankLabel: '亿万主宰'
   }
 ];
 
@@ -69,19 +150,18 @@ export function resolveAllowedStyle(
   coins: number
 ): { style: StyleTheme; downgradedFrom?: StyleTheme } {
   const safeCoins = Number.isFinite(coins) ? coins : 0;
-  if (style === 'celestial' && safeCoins < 100000) {
-    return {
-      style: safeCoins >= 10000 ? 'jade' : 'mist',
-      downgradedFrom: 'celestial'
-    };
+  const opt = getThemeOption(style);
+  const req = opt.minCoins ?? 0;
+  if (req <= 0 || safeCoins >= req) {
+    return { style };
   }
-  if (style === 'jade' && safeCoins < 10000) {
-    return {
-      style: 'mist',
-      downgradedFrom: 'jade'
-    };
+  let fallback: StyleTheme = 'mist';
+  for (const tier of TIERED_SKIN_OPTIONS) {
+    if (safeCoins >= (tier.minCoins ?? 0)) {
+      fallback = tier.key;
+    }
   }
-  return { style };
+  return { style: fallback, downgradedFrom: style };
 }
 
 const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
