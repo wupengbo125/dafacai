@@ -1,7 +1,7 @@
 const ROUTES = {
   dafacai: 'https://dafacai.wupengbo125.workers.dev',
   jide: 'https://jide.wupengbo125.workers.dev',
-  buddha: 'https://buddha.wupengbo125.workers.dev',
+  muyu: 'https://muyu.wupengbo125.workers.dev',
   'mindful-games': 'https://mindful-games.wupengbo125.workers.dev'
 };
 
