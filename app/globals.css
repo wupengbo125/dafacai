@@ -423,101 +423,230 @@ body {
 ::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.3); border-radius: 99px; }
 
 /* ==========================================================================
-   6. 验资专属仙境皮肤：凝霜碧玉（¥1万） & 瑶台星璃（¥10万）
-      晶莹剔透冰玉/琉璃质感，兼容深浅双模式
+   6. 五档仙境琉璃皮肤：绿（凝霜碧玉）→ 蓝（冰魄星璃）→ 紫（紫薇玄晶）→ 绯红（霞光绯璃）→ 鎏金（九霄琼宇）
+      五色完全独立、晶莹剔透，兼容深浅双模式
    ========================================================================== */
 
-/* ---- ¥1万档：凝霜碧玉（jade） ---- */
+/* ---- ¥1万档：凝霜碧玉（jade · 翡翠翠绿） ---- */
 html[data-accent="jade"],
 body[data-accent="jade"] {
-  --bg-base: #071114;
-  --panel-bg: rgba(14, 30, 35, 0.56);
-  --panel-sub-bg: rgba(20, 44, 50, 0.48);
-  --primary: #7ce4d4;
-  --primary-bright: #b6f7ec;
-  --primary-rgb: 124, 228, 212;
-  --secondary: #439a91;
-  --secondary-rgb: 67, 154, 145;
-  --accent-wealth: #7ce4d4;
-  --border-subtle: rgba(164, 240, 232, 0.16);
-  --border-strong: rgba(164, 240, 232, 0.28);
-  --ghost-bg: rgba(124, 228, 212, 0.07);
-  --toast-bg: rgba(12, 27, 32, 0.88);
-  --grid-color: rgba(154, 238, 228, 0.04);
-  --shadow-card: 0 14px 36px rgba(2, 16, 20, 0.45), 0 0 24px rgba(124, 228, 212, 0.08);
-  --shadow-float: 0 24px 52px -12px rgba(2, 16, 20, 0.62), 0 0 28px rgba(124, 228, 212, 0.12), inset 0 1px 0 rgba(210, 255, 248, 0.24);
+  --bg-base: #06130e;
+  --panel-bg: rgba(10, 32, 23, 0.56);
+  --panel-sub-bg: rgba(14, 46, 33, 0.48);
+  --primary: #34d399;
+  --primary-bright: #90f7d0;
+  --primary-rgb: 52, 211, 153;
+  --secondary: #1e8f67;
+  --secondary-rgb: 30, 143, 103;
+  --accent-wealth: #34d399;
+  --border-subtle: rgba(110, 240, 190, 0.18);
+  --border-strong: rgba(110, 240, 190, 0.32);
+  --ghost-bg: rgba(52, 211, 153, 0.08);
+  --toast-bg: rgba(8, 28, 20, 0.9);
+  --grid-color: rgba(110, 240, 190, 0.045);
+  --shadow-card: 0 14px 36px rgba(2, 18, 11, 0.48), 0 0 26px rgba(52, 211, 153, 0.1);
+  --shadow-float: 0 24px 52px -12px rgba(2, 18, 11, 0.64), 0 0 32px rgba(52, 211, 153, 0.14), inset 0 1px 0 rgba(196, 255, 232, 0.28);
 }
 
 html[data-mode="light"][data-accent="jade"],
 body[data-mode="light"][data-accent="jade"] {
-  --bg-base: #edf6f6;
-  --panel-bg: rgba(255, 255, 255, 0.68);
-  --panel-sub-bg: rgba(227, 245, 243, 0.62);
-  --primary: #1b8c7e;
-  --primary-bright: #126e63;
-  --primary-rgb: 27, 140, 126;
-  --secondary: #53afa4;
-  --secondary-rgb: 83, 175, 164;
-  --accent-wealth: #1b8c7e;
-  --border-subtle: rgba(27, 140, 126, 0.16);
-  --border-strong: rgba(27, 140, 126, 0.28);
-  --ghost-bg: rgba(27, 140, 126, 0.06);
-  --toast-bg: rgba(252, 255, 255, 0.92);
-  --grid-color: rgba(27, 140, 126, 0.045);
-  --shadow-card: 0 10px 28px rgba(20, 92, 86, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-float: 0 22px 44px -12px rgba(20, 92, 86, 0.16), 0 4px 16px rgba(124, 228, 212, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --bg-base: #eaf7f1;
+  --panel-bg: rgba(255, 255, 255, 0.7);
+  --panel-sub-bg: rgba(220, 246, 234, 0.62);
+  --primary: #0f8a5f;
+  --primary-bright: #0a6c49;
+  --primary-rgb: 15, 138, 95;
+  --secondary: #3eb58a;
+  --secondary-rgb: 62, 181, 138;
+  --accent-wealth: #0f8a5f;
+  --border-subtle: rgba(15, 138, 95, 0.18);
+  --border-strong: rgba(15, 138, 95, 0.32);
+  --ghost-bg: rgba(15, 138, 95, 0.06);
+  --toast-bg: rgba(250, 255, 252, 0.94);
+  --grid-color: rgba(15, 138, 95, 0.045);
+  --shadow-card: 0 10px 28px rgba(10, 96, 66, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --shadow-float: 0 22px 44px -12px rgba(10, 96, 66, 0.16), 0 4px 18px rgba(52, 211, 153, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
-/* ---- ¥10万档：瑶台星璃（celestial） ---- */
+/* ---- ¥10万档：冰魄星璃（celestial · 冰川月蓝） ---- */
 html[data-accent="celestial"],
 body[data-accent="celestial"] {
-  --bg-base: #0b0d14;
-  --panel-bg: rgba(22, 24, 36, 0.52);
-  --panel-sub-bg: rgba(34, 36, 54, 0.46);
-  --primary: #f0cf85;
-  --primary-bright: #fff0c4;
-  --primary-rgb: 240, 207, 133;
-  --secondary: #b59452;
-  --secondary-rgb: 181, 148, 82;
-  --accent-wealth: #f0cf85;
-  --border-subtle: rgba(255, 232, 182, 0.2);
-  --border-strong: rgba(255, 232, 182, 0.34);
-  --ghost-bg: rgba(240, 207, 133, 0.08);
-  --toast-bg: rgba(18, 20, 32, 0.88);
-  --grid-color: rgba(245, 224, 174, 0.04);
-  --shadow-card: 0 16px 40px rgba(4, 6, 16, 0.5), 0 0 30px rgba(240, 207, 133, 0.11);
-  --shadow-float: 0 28px 58px -12px rgba(4, 6, 16, 0.66), 0 0 36px rgba(240, 207, 133, 0.16), inset 0 1px 0 rgba(255, 246, 218, 0.34);
+  --bg-base: #060e18;
+  --panel-bg: rgba(11, 26, 44, 0.54);
+  --panel-sub-bg: rgba(16, 38, 62, 0.46);
+  --primary: #5cc8ff;
+  --primary-bright: #b8e8ff;
+  --primary-rgb: 92, 200, 255;
+  --secondary: #2e84b8;
+  --secondary-rgb: 46, 132, 184;
+  --accent-wealth: #5cc8ff;
+  --border-subtle: rgba(142, 218, 255, 0.2);
+  --border-strong: rgba(142, 218, 255, 0.35);
+  --ghost-bg: rgba(92, 200, 255, 0.08);
+  --toast-bg: rgba(9, 22, 38, 0.9);
+  --grid-color: rgba(142, 218, 255, 0.045);
+  --shadow-card: 0 16px 40px rgba(2, 10, 24, 0.52), 0 0 30px rgba(92, 200, 255, 0.12);
+  --shadow-float: 0 26px 56px -12px rgba(2, 10, 24, 0.68), 0 0 38px rgba(92, 200, 255, 0.16), inset 0 1px 0 rgba(212, 244, 255, 0.34);
 }
 
 html[data-mode="light"][data-accent="celestial"],
 body[data-mode="light"][data-accent="celestial"] {
-  --bg-base: #f5f2ec;
-  --panel-bg: rgba(255, 253, 249, 0.66);
-  --panel-sub-bg: rgba(246, 239, 226, 0.58);
-  --primary: #a8761c;
-  --primary-bright: #855a0e;
-  --primary-rgb: 168, 118, 28;
-  --secondary: #c9a156;
-  --secondary-rgb: 201, 161, 86;
-  --accent-wealth: #a8761c;
-  --border-subtle: rgba(184, 138, 48, 0.2);
-  --border-strong: rgba(184, 138, 48, 0.34);
-  --ghost-bg: rgba(168, 118, 28, 0.06);
-  --toast-bg: rgba(255, 253, 248, 0.92);
-  --grid-color: rgba(168, 118, 28, 0.045);
-  --shadow-card: 0 12px 32px rgba(132, 96, 32, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(132, 96, 32, 0.18), 0 4px 20px rgba(240, 207, 133, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --bg-base: #eaf4fc;
+  --panel-bg: rgba(255, 255, 255, 0.68);
+  --panel-sub-bg: rgba(220, 239, 254, 0.6);
+  --primary: #146cb8;
+  --primary-bright: #0d528f;
+  --primary-rgb: 20, 108, 184;
+  --secondary: #539fd9;
+  --secondary-rgb: 83, 159, 217;
+  --accent-wealth: #146cb8;
+  --border-subtle: rgba(20, 108, 184, 0.18);
+  --border-strong: rgba(20, 108, 184, 0.34);
+  --ghost-bg: rgba(20, 108, 184, 0.06);
+  --toast-bg: rgba(250, 254, 255, 0.94);
+  --grid-color: rgba(20, 108, 184, 0.045);
+  --shadow-card: 0 12px 30px rgba(14, 78, 138, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-float: 0 24px 48px -12px rgba(14, 78, 138, 0.18), 0 4px 20px rgba(92, 200, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* ---- ¥100万档：紫薇玄晶（amethyst · 梦幻紫晶） ---- */
+html[data-accent="amethyst"],
+body[data-accent="amethyst"] {
+  --bg-base: #0d0716;
+  --panel-bg: rgba(26, 15, 44, 0.54);
+  --panel-sub-bg: rgba(38, 22, 64, 0.46);
+  --primary: #c084fc;
+  --primary-bright: #e9d5ff;
+  --primary-rgb: 192, 132, 252;
+  --secondary: #8648c7;
+  --secondary-rgb: 134, 72, 199;
+  --accent-wealth: #c084fc;
+  --border-subtle: rgba(216, 180, 254, 0.22);
+  --border-strong: rgba(216, 180, 254, 0.36);
+  --ghost-bg: rgba(192, 132, 252, 0.08);
+  --toast-bg: rgba(22, 12, 38, 0.9);
+  --grid-color: rgba(216, 180, 254, 0.045);
+  --shadow-card: 0 16px 42px rgba(10, 4, 24, 0.54), 0 0 32px rgba(192, 132, 252, 0.14);
+  --shadow-float: 0 28px 58px -12px rgba(10, 4, 24, 0.7), 0 0 40px rgba(192, 132, 252, 0.18), inset 0 1px 0 rgba(242, 226, 255, 0.36);
+}
+
+html[data-mode="light"][data-accent="amethyst"],
+body[data-mode="light"][data-accent="amethyst"] {
+  --bg-base: #f4effc;
+  --panel-bg: rgba(255, 254, 255, 0.7);
+  --panel-sub-bg: rgba(238, 228, 254, 0.62);
+  --primary: #7339b8;
+  --primary-bright: #582794;
+  --primary-rgb: 115, 57, 184;
+  --secondary: #a170db;
+  --secondary-rgb: 161, 112, 219;
+  --accent-wealth: #7339b8;
+  --border-subtle: rgba(115, 57, 184, 0.18);
+  --border-strong: rgba(115, 57, 184, 0.34);
+  --ghost-bg: rgba(115, 57, 184, 0.06);
+  --toast-bg: rgba(253, 251, 255, 0.94);
+  --grid-color: rgba(115, 57, 184, 0.045);
+  --shadow-card: 0 12px 32px rgba(88, 39, 148, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-float: 0 24px 48px -12px rgba(88, 39, 148, 0.18), 0 4px 20px rgba(192, 132, 252, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* ---- ¥1000万档：霞光绯璃（aurora · 仙霞绯红玫瑰晶） ---- */
+html[data-accent="aurora"],
+body[data-accent="aurora"] {
+  --bg-base: #15080f;
+  --panel-bg: rgba(40, 14, 28, 0.54);
+  --panel-sub-bg: rgba(56, 20, 38, 0.46);
+  --primary: #fb7da8;
+  --primary-bright: #ffc4da;
+  --primary-rgb: 251, 125, 168;
+  --secondary: #be4872;
+  --secondary-rgb: 190, 72, 114;
+  --accent-wealth: #fb7da8;
+  --border-subtle: rgba(255, 178, 206, 0.22);
+  --border-strong: rgba(255, 178, 206, 0.38);
+  --ghost-bg: rgba(251, 125, 168, 0.08);
+  --toast-bg: rgba(34, 12, 24, 0.9);
+  --grid-color: rgba(255, 178, 206, 0.045);
+  --shadow-card: 0 16px 42px rgba(22, 4, 14, 0.54), 0 0 34px rgba(251, 125, 168, 0.14);
+  --shadow-float: 0 28px 60px -12px rgba(22, 4, 14, 0.7), 0 0 42px rgba(251, 125, 168, 0.18), inset 0 1px 0 rgba(255, 224, 236, 0.38);
+}
+
+html[data-mode="light"][data-accent="aurora"],
+body[data-mode="light"][data-accent="aurora"] {
+  --bg-base: #fcf0f4;
+  --panel-bg: rgba(255, 253, 254, 0.7);
+  --panel-sub-bg: rgba(252, 228, 237, 0.6);
+  --primary: #c2356b;
+  --primary-bright: #9c2452;
+  --primary-rgb: 194, 53, 107;
+  --secondary: #e06d98;
+  --secondary-rgb: 224, 109, 152;
+  --accent-wealth: #c2356b;
+  --border-subtle: rgba(194, 53, 107, 0.18);
+  --border-strong: rgba(194, 53, 107, 0.34);
+  --ghost-bg: rgba(194, 53, 107, 0.06);
+  --toast-bg: rgba(255, 252, 253, 0.94);
+  --grid-color: rgba(194, 53, 107, 0.045);
+  --shadow-card: 0 12px 32px rgba(156, 36, 82, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-float: 0 24px 48px -12px rgba(156, 36, 82, 0.18), 0 4px 22px rgba(251, 125, 168, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* ---- ¥1亿档：九霄琼宇（sovereign · 唯一至尊鎏金） ---- */
+html[data-accent="sovereign"],
+body[data-accent="sovereign"] {
+  --bg-base: #100c05;
+  --panel-bg: rgba(34, 26, 12, 0.5);
+  --panel-sub-bg: rgba(48, 36, 16, 0.44);
+  --primary: #f4c753;
+  --primary-bright: #fff0b8;
+  --primary-rgb: 244, 199, 83;
+  --secondary: #bd902b;
+  --secondary-rgb: 189, 144, 43;
+  --accent-wealth: #f4c753;
+  --border-subtle: rgba(255, 230, 156, 0.24);
+  --border-strong: rgba(255, 230, 156, 0.44);
+  --ghost-bg: rgba(244, 199, 83, 0.09);
+  --toast-bg: rgba(28, 21, 10, 0.92);
+  --grid-color: rgba(255, 230, 156, 0.05);
+  --shadow-card: 0 18px 46px rgba(12, 8, 2, 0.56), 0 0 38px rgba(244, 199, 83, 0.16);
+  --shadow-float: 0 30px 64px -12px rgba(12, 8, 2, 0.72), 0 0 48px rgba(244, 199, 83, 0.22), inset 0 1px 0 rgba(255, 248, 216, 0.46);
+}
+
+html[data-mode="light"][data-accent="sovereign"],
+body[data-mode="light"][data-accent="sovereign"] {
+  --bg-base: #faf5e8;
+  --panel-bg: rgba(255, 254, 249, 0.68);
+  --panel-sub-bg: rgba(249, 239, 212, 0.6);
+  --primary: #a6720c;
+  --primary-bright: #805504;
+  --primary-rgb: 166, 114, 12;
+  --secondary: #cfa03e;
+  --secondary-rgb: 207, 160, 62;
+  --accent-wealth: #a6720c;
+  --border-subtle: rgba(166, 114, 12, 0.22);
+  --border-strong: rgba(166, 114, 12, 0.38);
+  --ghost-bg: rgba(166, 114, 12, 0.06);
+  --toast-bg: rgba(255, 254, 248, 0.94);
+  --grid-color: rgba(166, 114, 12, 0.045);
+  --shadow-card: 0 14px 36px rgba(128, 85, 4, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --shadow-float: 0 26px 52px -12px rgba(128, 85, 4, 0.2), 0 4px 24px rgba(244, 199, 83, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 /* 琉璃磨砂玻璃与折射高光 */
 html[data-accent="jade"] .hud-frame-wrap,
-html[data-accent="celestial"] .hud-frame-wrap {
-  backdrop-filter: blur(18px) saturate(148%);
-  -webkit-backdrop-filter: blur(18px) saturate(148%);
+html[data-accent="celestial"] .hud-frame-wrap,
+html[data-accent="amethyst"] .hud-frame-wrap,
+html[data-accent="aurora"] .hud-frame-wrap,
+html[data-accent="sovereign"] .hud-frame-wrap {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 html[data-accent="jade"] .hud-frame-wrap::before,
-html[data-accent="celestial"] .hud-frame-wrap::before {
+html[data-accent="celestial"] .hud-frame-wrap::before,
+html[data-accent="amethyst"] .hud-frame-wrap::before,
+html[data-accent="aurora"] .hud-frame-wrap::before,
+html[data-accent="sovereign"] .hud-frame-wrap::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -527,54 +656,78 @@ html[data-accent="celestial"] .hud-frame-wrap::before {
 }
 
 html[data-accent="jade"] .hud-frame-wrap::before {
-  background: linear-gradient(
-    145deg,
-    rgba(210, 255, 248, 0.16) 0%,
-    rgba(124, 228, 212, 0.04) 36%,
-    transparent 70%
-  );
-  box-shadow: inset 0 1px 0 rgba(220, 255, 250, 0.28);
-}
-
-html[data-accent="celestial"] .hud-frame-wrap {
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  background: linear-gradient(140deg, rgba(168, 255, 222, 0.18) 0%, rgba(52, 211, 153, 0.04) 40%, transparent 74%);
+  box-shadow: inset 0 1px 0 rgba(196, 255, 232, 0.32);
 }
 
 html[data-accent="celestial"] .hud-frame-wrap::before {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 246, 218, 0.22) 0%,
-    rgba(176, 232, 245, 0.07) 42%,
-    rgba(240, 207, 133, 0.05) 75%,
-    transparent 100%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.38);
+  background: linear-gradient(140deg, rgba(198, 238, 255, 0.2) 0%, rgba(92, 200, 255, 0.05) 42%, transparent 76%);
+  box-shadow: inset 0 1px 0 rgba(214, 245, 255, 0.36);
 }
 
+html[data-accent="amethyst"] .hud-frame-wrap::before {
+  background: linear-gradient(135deg, rgba(236, 214, 255, 0.22) 0%, rgba(192, 132, 252, 0.06) 44%, transparent 78%);
+  box-shadow: inset 0 1px 0 rgba(242, 226, 255, 0.38);
+}
+
+html[data-accent="aurora"] .hud-frame-wrap::before {
+  background: linear-gradient(135deg, rgba(255, 214, 230, 0.22) 0%, rgba(251, 125, 168, 0.06) 44%, transparent 78%);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 238, 0.4);
+}
+
+html[data-accent="sovereign"] .hud-frame-wrap {
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+html[data-accent="sovereign"] .hud-frame-wrap::before {
+  background: linear-gradient(130deg, rgba(255, 246, 204, 0.26) 0%, rgba(244, 199, 83, 0.08) 45%, transparent 82%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 218, 0.48);
+}
+
+/* 按钮琉璃渐变 */
 html[data-accent="jade"] .btn-hud-primary {
-  background: linear-gradient(135deg, var(--primary-bright) 0%, var(--primary) 100%);
-  box-shadow: 0 6px 18px rgba(var(--primary-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  background: linear-gradient(135deg, #8ff7cf 0%, var(--primary) 100%);
+  box-shadow: 0 6px 18px rgba(var(--primary-rgb), 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+html[data-mode="light"][data-accent="jade"] .btn-hud-primary {
+  background: linear-gradient(135deg, #1ea876 0%, var(--primary) 100%);
 }
 
 html[data-accent="celestial"] .btn-hud-primary {
-  background: linear-gradient(135deg, #fff3cf 0%, var(--primary) 55%, #d6ac58 100%);
-  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, #b8e8ff 0%, var(--primary) 60%, #2b9ce8 100%);
+  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.52);
 }
-
 html[data-mode="light"][data-accent="celestial"] .btn-hud-primary {
-  background: linear-gradient(135deg, #c29136 0%, var(--primary) 60%, #8a5e10 100%);
+  background: linear-gradient(135deg, #2788d6 0%, var(--primary) 100%);
 }
 
-html[data-accent="celestial"] .holo-scanner {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(176, 232, 245, 0.55),
-    rgba(255, 240, 196, 0.9),
-    rgba(176, 232, 245, 0.55),
-    transparent
-  );
+html[data-accent="amethyst"] .btn-hud-primary {
+  background: linear-gradient(135deg, #e7d0ff 0%, var(--primary) 58%, #9754e8 100%);
+  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+html[data-mode="light"][data-accent="amethyst"] .btn-hud-primary {
+  background: linear-gradient(135deg, #8f54d4 0%, var(--primary) 100%);
+}
+
+html[data-accent="aurora"] .btn-hud-primary {
+  background: linear-gradient(135deg, #ffc6db 0%, var(--primary) 58%, #e34f82 100%);
+  box-shadow: 0 8px 24px rgba(var(--primary-rgb), 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+html[data-mode="light"][data-accent="aurora"] .btn-hud-primary {
+  background: linear-gradient(135deg, #db4b82 0%, var(--primary) 100%);
+}
+
+html[data-accent="sovereign"] .btn-hud-primary {
+  background: linear-gradient(125deg, #fff5c4 0%, #f4c753 52%, #d4981c 100%);
+  box-shadow: 0 8px 26px rgba(var(--primary-rgb), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
+  background: linear-gradient(125deg, #c98f1c 0%, var(--primary) 100%);
+}
+
+html[data-accent="sovereign"] .holo-scanner {
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 184, 0.95), transparent);
 }
 
 /* 仙境流光云雾背景层 */
@@ -589,317 +742,93 @@ html[data-accent="celestial"] .holo-scanner {
 .crystal-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(72px);
-  opacity: 0.46;
+  filter: blur(74px);
+  opacity: 0.48;
   animation: crystalDrift 14s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
 
 .crystal-aura-jade .crystal-orb-a {
-  width: 340px;
-  height: 340px;
-  top: -80px;
-  left: -60px;
-  background: radial-gradient(circle, rgba(124, 228, 212, 0.42) 0%, transparent 70%);
+  width: 360px; height: 360px; top: -80px; left: -60px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.44) 0%, transparent 70%);
 }
-
 .crystal-aura-jade .crystal-orb-b {
-  width: 320px;
-  height: 320px;
-  bottom: 8%;
-  right: -70px;
-  background: radial-gradient(circle, rgba(154, 218, 255, 0.34) 0%, transparent 70%);
+  width: 340px; height: 340px; bottom: 6%; right: -70px;
+  background: radial-gradient(circle, rgba(134, 245, 200, 0.36) 0%, transparent 70%);
   animation-delay: -5s;
 }
 
 .crystal-aura-celestial .crystal-orb-a {
-  width: 380px;
-  height: 380px;
-  top: -90px;
-  right: -60px;
-  background: radial-gradient(circle, rgba(246, 214, 140, 0.44) 0%, transparent 70%);
+  width: 380px; height: 380px; top: -90px; right: -60px;
+  background: radial-gradient(circle, rgba(92, 200, 255, 0.46) 0%, transparent 70%);
 }
-
 .crystal-aura-celestial .crystal-orb-b {
-  width: 340px;
-  height: 340px;
-  top: 38%;
-  left: -90px;
-  background: radial-gradient(circle, rgba(164, 228, 246, 0.36) 0%, transparent 70%);
+  width: 350px; height: 350px; top: 38%; left: -80px;
+  background: radial-gradient(circle, rgba(164, 228, 255, 0.36) 0%, transparent 70%);
   animation-delay: -4s;
 }
-
 .crystal-aura-celestial .crystal-orb-c {
-  width: 320px;
-  height: 320px;
-  bottom: -60px;
-  right: 10%;
-  background: radial-gradient(circle, rgba(226, 198, 248, 0.28) 0%, transparent 70%);
+  width: 320px; height: 320px; bottom: -60px; right: 12%;
+  background: radial-gradient(circle, rgba(84, 158, 255, 0.3) 0%, transparent 70%);
+  animation-delay: -8s;
+}
+
+.crystal-aura-amethyst .crystal-orb-a {
+  width: 380px; height: 380px; top: -90px; left: -60px;
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.46) 0%, transparent 70%);
+}
+.crystal-aura-amethyst .crystal-orb-b {
+  width: 350px; height: 350px; top: 40%; right: -80px;
+  background: radial-gradient(circle, rgba(148, 112, 255, 0.36) 0%, transparent 70%);
+  animation-delay: -4s;
+}
+.crystal-aura-amethyst .crystal-orb-c {
+  width: 320px; height: 320px; bottom: -60px; left: 12%;
+  background: radial-gradient(circle, rgba(232, 180, 255, 0.32) 0%, transparent 70%);
   animation-delay: -9s;
 }
 
+.crystal-aura-aurora .crystal-orb-a {
+  width: 400px; height: 400px; top: -100px; right: -70px;
+  background: radial-gradient(circle, rgba(251, 125, 168, 0.46) 0%, transparent 70%);
+}
+.crystal-aura-aurora .crystal-orb-b {
+  width: 360px; height: 360px; top: 36%; left: -90px;
+  background: radial-gradient(circle, rgba(255, 178, 206, 0.38) 0%, transparent 70%);
+  animation-delay: -5s;
+}
+.crystal-aura-aurora .crystal-orb-c {
+  width: 340px; height: 340px; bottom: -70px; right: 14%;
+  background: radial-gradient(circle, rgba(244, 96, 146, 0.32) 0%, transparent 70%);
+  animation-delay: -8s;
+}
+
+.crystal-aura-sovereign .crystal-orb-a {
+  width: 420px; height: 420px; top: -100px; left: -70px;
+  background: radial-gradient(circle, rgba(244, 199, 83, 0.48) 0%, transparent 70%);
+}
+.crystal-aura-sovereign .crystal-orb-b {
+  width: 380px; height: 380px; top: 32%; right: -80px;
+  background: radial-gradient(circle, rgba(255, 232, 162, 0.4) 0%, transparent 70%);
+  animation-delay: -4s;
+}
+.crystal-aura-sovereign .crystal-orb-c {
+  width: 360px; height: 360px; bottom: -70px; left: 16%;
+  background: radial-gradient(circle, rgba(218, 158, 38, 0.34) 0%, transparent 70%);
+  animation-delay: -8s;
+}
+
 html[data-mode="light"] .crystal-orb {
-  opacity: 0.52;
+  opacity: 0.54;
 }
 
 @keyframes crystalDrift {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.42; }
-  100% { transform: translate3d(18px, -16px, 0) scale(1.08); opacity: 0.58; }
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.44; }
+  100% { transform: translate3d(18px, -16px, 0) scale(1.08); opacity: 0.6; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .crystal-orb {
     animation: none !important;
   }
-}
-
-/* ---- ¥100万档：紫薇玄晶（amethyst） ---- */
-html[data-accent="amethyst"],
-body[data-accent="amethyst"] {
-  --bg-base: #0a0914;
-  --panel-bg: rgba(21, 18, 38, 0.52);
-  --panel-sub-bg: rgba(31, 26, 56, 0.46);
-  --primary: #c5a8ff;
-  --primary-bright: #e4d6ff;
-  --primary-rgb: 197, 168, 255;
-  --secondary: #8b6ec7;
-  --secondary-rgb: 139, 110, 199;
-  --accent-wealth: #c5a8ff;
-  --border-subtle: rgba(218, 198, 255, 0.2);
-  --border-strong: rgba(218, 198, 255, 0.34);
-  --ghost-bg: rgba(197, 168, 255, 0.08);
-  --toast-bg: rgba(18, 15, 34, 0.9);
-  --grid-color: rgba(218, 198, 255, 0.04);
-  --shadow-card: 0 16px 40px rgba(6, 4, 20, 0.52), 0 0 32px rgba(197, 168, 255, 0.12);
-  --shadow-float: 0 28px 58px -12px rgba(6, 4, 20, 0.68), 0 0 38px rgba(197, 168, 255, 0.16), inset 0 1px 0 rgba(238, 228, 255, 0.34);
-}
-
-html[data-mode="light"][data-accent="amethyst"],
-body[data-mode="light"][data-accent="amethyst"] {
-  --bg-base: #f3f0fa;
-  --panel-bg: rgba(255, 254, 255, 0.68);
-  --panel-sub-bg: rgba(238, 232, 250, 0.6);
-  --primary: #6d4db8;
-  --primary-bright: #533696;
-  --primary-rgb: 109, 77, 184;
-  --secondary: #9a80d4;
-  --secondary-rgb: 154, 128, 212;
-  --accent-wealth: #6d4db8;
-  --border-subtle: rgba(109, 77, 184, 0.18);
-  --border-strong: rgba(109, 77, 184, 0.32);
-  --ghost-bg: rgba(109, 77, 184, 0.06);
-  --toast-bg: rgba(253, 251, 255, 0.94);
-  --grid-color: rgba(109, 77, 184, 0.045);
-  --shadow-card: 0 12px 32px rgba(82, 54, 150, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(82, 54, 150, 0.18), 0 4px 20px rgba(197, 168, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-/* ---- ¥1000万档：沧溟灵珀（aurora） ---- */
-html[data-accent="aurora"],
-body[data-accent="aurora"] {
-  --bg-base: #060e16;
-  --panel-bg: rgba(12, 26, 40, 0.5);
-  --panel-sub-bg: rgba(18, 38, 56, 0.44);
-  --primary: #7fd6ff;
-  --primary-bright: #c4eeff;
-  --primary-rgb: 127, 214, 255;
-  --secondary: #4e9bc2;
-  --secondary-rgb: 78, 155, 194;
-  --accent-wealth: #7fd6ff;
-  --border-subtle: rgba(168, 232, 255, 0.22);
-  --border-strong: rgba(168, 232, 255, 0.36);
-  --ghost-bg: rgba(127, 214, 255, 0.08);
-  --toast-bg: rgba(10, 22, 34, 0.9);
-  --grid-color: rgba(168, 232, 255, 0.045);
-  --shadow-card: 0 16px 42px rgba(2, 12, 22, 0.54), 0 0 34px rgba(127, 214, 255, 0.14);
-  --shadow-float: 0 28px 60px -12px rgba(2, 12, 22, 0.7), 0 0 42px rgba(127, 214, 255, 0.18), inset 0 1px 0 rgba(224, 248, 255, 0.38);
-}
-
-html[data-mode="light"][data-accent="aurora"],
-body[data-mode="light"][data-accent="aurora"] {
-  --bg-base: #ecf5fb;
-  --panel-bg: rgba(253, 255, 255, 0.66);
-  --panel-sub-bg: rgba(226, 242, 252, 0.58);
-  --primary: #1774a6;
-  --primary-bright: #0f5880;
-  --primary-rgb: 23, 116, 166;
-  --secondary: #58a4cc;
-  --secondary-rgb: 88, 164, 204;
-  --accent-wealth: #1774a6;
-  --border-subtle: rgba(23, 116, 166, 0.18);
-  --border-strong: rgba(23, 116, 166, 0.34);
-  --ghost-bg: rgba(23, 116, 166, 0.06);
-  --toast-bg: rgba(252, 255, 255, 0.94);
-  --grid-color: rgba(23, 116, 166, 0.045);
-  --shadow-card: 0 12px 32px rgba(15, 88, 128, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(15, 88, 128, 0.18), 0 4px 22px rgba(127, 214, 255, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-/* ---- ¥1亿档：九霄鸿蒙（sovereign） ---- */
-html[data-accent="sovereign"],
-body[data-accent="sovereign"] {
-  --bg-base: #090b12;
-  --panel-bg: rgba(20, 22, 34, 0.46);
-  --panel-sub-bg: rgba(30, 34, 52, 0.42);
-  --primary: #f7dfa0;
-  --primary-bright: #fff7df;
-  --primary-rgb: 247, 223, 160;
-  --secondary: #c2a878;
-  --secondary-rgb: 194, 168, 120;
-  --accent-wealth: #f7dfa0;
-  --border-subtle: rgba(255, 244, 214, 0.24);
-  --border-strong: rgba(255, 244, 214, 0.42);
-  --ghost-bg: rgba(255, 240, 200, 0.09);
-  --toast-bg: rgba(16, 18, 28, 0.9);
-  --grid-color: rgba(255, 244, 214, 0.045);
-  --shadow-card: 0 18px 46px rgba(2, 4, 14, 0.56), 0 0 38px rgba(247, 223, 160, 0.15);
-  --shadow-float: 0 30px 64px -12px rgba(2, 4, 14, 0.72), 0 0 48px rgba(247, 223, 160, 0.2), inset 0 1px 0 rgba(255, 252, 238, 0.44);
-}
-
-html[data-mode="light"][data-accent="sovereign"],
-body[data-mode="light"][data-accent="sovereign"] {
-  --bg-base: #f7f4ee;
-  --panel-bg: rgba(255, 255, 252, 0.62);
-  --panel-sub-bg: rgba(248, 242, 232, 0.56);
-  --primary: #9e6d14;
-  --primary-bright: #7a520a;
-  --primary-rgb: 158, 109, 20;
-  --secondary: #c9a050;
-  --secondary-rgb: 201, 160, 80;
-  --accent-wealth: #9e6d14;
-  --border-subtle: rgba(176, 132, 42, 0.22);
-  --border-strong: rgba(176, 132, 42, 0.38);
-  --ghost-bg: rgba(158, 109, 20, 0.06);
-  --toast-bg: rgba(255, 254, 250, 0.94);
-  --grid-color: rgba(158, 109, 20, 0.045);
-  --shadow-card: 0 14px 36px rgba(122, 82, 10, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-  --shadow-float: 0 26px 52px -12px rgba(122, 82, 10, 0.2), 0 4px 24px rgba(247, 223, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-}
-
-html[data-accent="amethyst"] .hud-frame-wrap,
-html[data-accent="aurora"] .hud-frame-wrap,
-html[data-accent="sovereign"] .hud-frame-wrap {
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-}
-
-html[data-accent="amethyst"] .hud-frame-wrap::before,
-html[data-accent="aurora"] .hud-frame-wrap::before,
-html[data-accent="sovereign"] .hud-frame-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  z-index: 1;
-}
-
-html[data-accent="amethyst"] .hud-frame-wrap::before {
-  background: linear-gradient(135deg, rgba(236, 224, 255, 0.2) 0%, rgba(168, 224, 255, 0.07) 45%, transparent 78%);
-  box-shadow: inset 0 1px 0 rgba(240, 232, 255, 0.36);
-}
-
-html[data-accent="aurora"] .hud-frame-wrap::before {
-  background: linear-gradient(135deg, rgba(214, 246, 255, 0.22) 0%, rgba(132, 236, 222, 0.08) 44%, rgba(255, 232, 182, 0.05) 78%, transparent 100%);
-  box-shadow: inset 0 1px 0 rgba(230, 250, 255, 0.4);
-}
-
-html[data-accent="sovereign"] .hud-frame-wrap {
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-}
-
-html[data-accent="sovereign"] .hud-frame-wrap::before {
-  background: linear-gradient(
-    130deg,
-    rgba(255, 252, 236, 0.26) 0%,
-    rgba(196, 236, 255, 0.1) 36%,
-    rgba(226, 204, 255, 0.08) 68%,
-    rgba(247, 223, 160, 0.08) 100%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.48);
-}
-
-html[data-accent="amethyst"] .btn-hud-primary {
-  background: linear-gradient(135deg, #e7dbff 0%, var(--primary) 58%, #9f7be6 100%);
-  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-html[data-mode="light"][data-accent="amethyst"] .btn-hud-primary {
-  background: linear-gradient(135deg, #8665cf 0%, var(--primary) 60%, #533696 100%);
-}
-
-html[data-accent="aurora"] .btn-hud-primary {
-  background: linear-gradient(135deg, #d4f4ff 0%, var(--primary) 55%, #5ab8e8 100%);
-  box-shadow: 0 8px 24px rgba(var(--primary-rgb), 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-
-html[data-mode="light"][data-accent="aurora"] .btn-hud-primary {
-  background: linear-gradient(135deg, #2b8fc4 0%, var(--primary) 60%, #0f5880 100%);
-}
-
-html[data-accent="sovereign"] .btn-hud-primary {
-  background: linear-gradient(125deg, #fff9e6 0%, #f7dfa0 48%, #c9e8ff 100%);
-  box-shadow: 0 8px 26px rgba(var(--primary-rgb), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-}
-
-html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
-  background: linear-gradient(125deg, #bf8b28 0%, var(--primary) 60%, #7a520a 100%);
-}
-
-html[data-accent="sovereign"] .holo-scanner {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(196, 236, 255, 0.65),
-    rgba(255, 248, 224, 0.95),
-    rgba(226, 204, 255, 0.65),
-    transparent
-  );
-}
-
-/* 高阶仙境流光云雾 */
-.crystal-aura-amethyst .crystal-orb-a {
-  width: 380px; height: 380px; top: -90px; left: -60px;
-  background: radial-gradient(circle, rgba(197, 168, 255, 0.44) 0%, transparent 70%);
-}
-.crystal-aura-amethyst .crystal-orb-b {
-  width: 340px; height: 340px; top: 40%; right: -80px;
-  background: radial-gradient(circle, rgba(146, 214, 255, 0.34) 0%, transparent 70%);
-  animation-delay: -4s;
-}
-.crystal-aura-amethyst .crystal-orb-c {
-  width: 320px; height: 320px; bottom: -60px; left: 12%;
-  background: radial-gradient(circle, rgba(240, 194, 232, 0.28) 0%, transparent 70%);
-  animation-delay: -9s;
-}
-
-.crystal-aura-aurora .crystal-orb-a {
-  width: 400px; height: 400px; top: -100px; right: -70px;
-  background: radial-gradient(circle, rgba(127, 214, 255, 0.46) 0%, transparent 70%);
-}
-.crystal-aura-aurora .crystal-orb-b {
-  width: 360px; height: 360px; top: 36%; left: -90px;
-  background: radial-gradient(circle, rgba(118, 236, 214, 0.36) 0%, transparent 70%);
-  animation-delay: -5s;
-}
-.crystal-aura-aurora .crystal-orb-c {
-  width: 340px; height: 340px; bottom: -70px; right: 14%;
-  background: radial-gradient(circle, rgba(248, 216, 152, 0.3) 0%, transparent 70%);
-  animation-delay: -8s;
-}
-
-.crystal-aura-sovereign .crystal-orb-a {
-  width: 420px; height: 420px; top: -100px; left: -70px;
-  background: radial-gradient(circle, rgba(255, 232, 168, 0.48) 0%, transparent 70%);
-}
-.crystal-aura-sovereign .crystal-orb-b {
-  width: 380px; height: 380px; top: 32%; right: -80px;
-  background: radial-gradient(circle, rgba(176, 232, 255, 0.4) 0%, transparent 70%);
-  animation-delay: -4s;
-}
-.crystal-aura-sovereign .crystal-orb-c {
-  width: 360px; height: 360px; bottom: -70px; left: 16%;
-  background: radial-gradient(circle, rgba(224, 198, 255, 0.36) 0%, transparent 70%);
-  animation-delay: -8s;
 }

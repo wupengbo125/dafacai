@@ -93,15 +93,15 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'jade',
     label: '凝霜碧玉',
-    swatch: '#7CE4D4',
+    swatch: '#34D399',
     minCoins: 10_000,
     tierTag: '¥1万',
     rankLabel: '万元户'
   },
   {
     key: 'celestial',
-    label: '瑶台星璃',
-    swatch: '#F0CF85',
+    label: '冰魄星璃',
+    swatch: '#5CC8FF',
     minCoins: 100_000,
     tierTag: '¥10万',
     rankLabel: '资深打工人'
@@ -109,15 +109,15 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'amethyst',
     label: '紫薇玄晶',
-    swatch: '#C5A8FF',
+    swatch: '#C084FC',
     minCoins: 1_000_000,
     tierTag: '¥100万',
     rankLabel: '高级打工人'
   },
   {
     key: 'aurora',
-    label: '沧溟灵珀',
-    swatch: '#7FD6FF',
+    label: '霞光绯璃',
+    swatch: '#FB7DA8',
     minCoins: 10_000_000,
     tierTag: '¥1000万',
     rankLabel: '财务自由者'
@@ -125,7 +125,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'sovereign',
     label: '九霄琼宇',
-    swatch: '#FFF1C9',
+    swatch: '#F4C753',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
     rankLabel: '亿万主宰'
