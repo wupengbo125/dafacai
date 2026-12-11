@@ -124,7 +124,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   },
   {
     key: 'sovereign',
-    label: '九霄鸿蒙',
+    label: '九霄琼宇',
     swatch: '#FFF1C9',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
