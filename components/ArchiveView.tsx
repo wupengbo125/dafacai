@@ -542,27 +542,27 @@ export function ArchiveView({
           <div className="hud-frame-body p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 pb-1">
               <h2 className="text-sm font-bold text-glow">指令池</h2>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={openAddModal}
-                  aria-label="新增指令"
-                  title="新增指令"
-                  className="btn-hud-ghost w-9 h-9 flex items-center justify-center text-glow border-primary/40"
-                >
-                  <IconPlus className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setManagingTasks((p) => !p)}
-                  className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
-                    managingTasks ? 'border-primary text-glow' : ''
-                  }`}
-                >
-                  {managingTasks ? '完成' : '管理'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setManagingTasks((p) => !p)}
+                className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
+                  managingTasks ? 'border-primary text-glow' : ''
+                }`}
+              >
+                {managingTasks ? '完成' : '管理'}
+              </button>
             </div>
+
+            {managingTasks && (
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-dashed border-primary/40 bg-panel-sub/70 hover:bg-primary/10 hover:border-primary/70 text-glow text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <IconPlus className="w-3.5 h-3.5" />
+                <span>新增指令</span>
+              </button>
+            )}
 
             <div className="divide-y divide-line">
               {state.tasks.map((task) => {
