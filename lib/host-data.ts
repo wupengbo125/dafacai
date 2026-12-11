@@ -232,6 +232,142 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
   return 'system';
 }
 
+
+export type SpiritKey = 'rabbit' | 'fox' | 'crane' | 'phoenix' | 'dragon';
+export type AccessorySlot = 'head' | 'aura' | 'charm';
+export type AccessoryRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export interface SpiritOption {
+  key: SpiritKey;
+  label: string;
+  title: string;
+  minCoins: number;
+  tierTag: string;
+  rankLabel?: string;
+}
+
+export interface AccessoryOption {
+  id: string;
+  slot: AccessorySlot;
+  label: string;
+  rarity: AccessoryRarity;
+  rarityLabel: string;
+}
+
+export interface CompanionState {
+  spirit: SpiritKey;
+  tickets: number;
+  ownedAccessories: string[];
+  equipped: {
+    head?: string;
+    aura?: string;
+    charm?: string;
+  };
+}
+
+export const SPIRIT_OPTIONS: SpiritOption[] = [
+  { key: 'rabbit', label: '月华玉兔', title: '起步灵伴', minCoins: 0, tierTag: '免费' },
+  { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 10_000, tierTag: '¥1万', rankLabel: '万元户' },
+  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 100_000, tierTag: '¥10万', rankLabel: '资深打工人' },
+  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 1_000_000, tierTag: '¥100万', rankLabel: '高级打工人' },
+  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 10_000_000, tierTag: '¥1000万', rankLabel: '财务自由者' }
+];
+
+export const ACCESSORY_OPTIONS: AccessoryOption[] = [
+  { id: 'head_star', slot: 'head', label: '星辰额饰', rarity: 'common', rarityLabel: '精良' },
+  { id: 'head_cloud', slot: 'head', label: '祥云发簪', rarity: 'common', rarityLabel: '精良' },
+  { id: 'head_halo', slot: 'head', label: '月华光环', rarity: 'rare', rarityLabel: '稀有' },
+  { id: 'head_crown', slot: 'head', label: '玉芙蓉冠', rarity: 'epic', rarityLabel: '史诗' },
+  { id: 'aura_petal', slot: 'aura', label: '落英灵瓣', rarity: 'common', rarityLabel: '精良' },
+  { id: 'aura_jade', slot: 'aura', label: '青玉阵纹', rarity: 'rare', rarityLabel: '稀有' },
+  { id: 'aura_star', slot: 'aura', label: '周天星轨', rarity: 'epic', rarityLabel: '史诗' },
+  { id: 'aura_lotus', slot: 'aura', label: '九品莲台', rarity: 'legendary', rarityLabel: '传说' },
+  { id: 'charm_bell', slot: 'charm', label: '祈福金铃', rarity: 'common', rarityLabel: '精良' },
+  { id: 'charm_jade', slot: 'charm', label: '平安玉佩', rarity: 'rare', rarityLabel: '稀有' },
+  { id: 'charm_lantern', slot: 'charm', label: '琉璃灵灯', rarity: 'epic', rarityLabel: '史诗' },
+  { id: 'charm_sword', slot: 'charm', label: '青冥飞剑', rarity: 'legendary', rarityLabel: '传说' }
+];
+
+export function getSpiritOption(key: SpiritKey): SpiritOption {
+  return SPIRIT_OPTIONS.find((item) => item.key === key) || SPIRIT_OPTIONS[0];
+}
+
+export function normalizeSpiritKey(raw: unknown): SpiritKey {
+  return SPIRIT_OPTIONS.some((item) => item.key === raw) ? (raw as SpiritKey) : 'rabbit';
+}
+
+export function isSpiritUnlocked(key: SpiritKey, coins: number): boolean {
+  const min = getSpiritOption(key).minCoins;
+  return Number.isFinite(coins) ? coins >= min : min <= 0;
+}
+
+export function resolveAllowedSpirit(
+  spirit: SpiritKey,
+  coins: number
+): { spirit: SpiritKey; downgradedFrom?: SpiritKey } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const opt = getSpiritOption(spirit);
+  if (opt.minCoins <= 0 || safeCoins >= opt.minCoins) {
+    return { spirit };
+  }
+  let fallback: SpiritKey = 'rabbit';
+  for (const item of SPIRIT_OPTIONS) {
+    if (safeCoins >= item.minCoins) fallback = item.key;
+  }
+  return { spirit: fallback, downgradedFrom: spirit };
+}
+
+export function createDefaultCompanion(): CompanionState {
+  return {
+    spirit: 'rabbit',
+    tickets: 2,
+    ownedAccessories: [],
+    equipped: {}
+  };
+}
+
+export function normalizeCompanionState(raw: unknown, coins: number): CompanionState {
+  const base = createDefaultCompanion();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return base;
+  }
+  const obj = raw as Record<string, unknown>;
+  const validIds = new Set(ACCESSORY_OPTIONS.map((a) => a.id));
+  const owned = Array.isArray(obj.ownedAccessories)
+    ? Array.from(
+        new Set(
+          obj.ownedAccessories
+            .map((id) => String(id))
+            .filter((id) => validIds.has(id))
+        )
+      )
+    : [];
+  const ownedSet = new Set(owned);
+  const rawEq =
+    obj.equipped && typeof obj.equipped === 'object' && !Array.isArray(obj.equipped)
+      ? (obj.equipped as Record<string, unknown>)
+      : {};
+  const pickEquipped = (slot: AccessorySlot): string | undefined => {
+    const val = typeof rawEq[slot] === 'string' ? (rawEq[slot] as string) : '';
+    if (!val || !ownedSet.has(val)) return undefined;
+    const item = ACCESSORY_OPTIONS.find((a) => a.id === val);
+    return item && item.slot === slot ? val : undefined;
+  };
+  const ticketsRaw = Number(obj.tickets);
+  const tickets = Number.isFinite(ticketsRaw) && ticketsRaw >= 0 ? Math.trunc(ticketsRaw) : base.tickets;
+  const spirit = resolveAllowedSpirit(normalizeSpiritKey(obj.spirit), coins).spirit;
+  return {
+    spirit,
+    tickets,
+    ownedAccessories: owned,
+    equipped: {
+      head: pickEquipped('head'),
+      aura: pickEquipped('aura'),
+      charm: pickEquipped('charm')
+    }
+  };
+}
+
 export type RepeatMode = 'once' | 'multi';
 
 export const ALL_WEEKDAYS: number[] = [1, 2, 3, 4, 5, 6, 0];
@@ -315,6 +451,7 @@ export interface HostState {
   mistakesTouched?: boolean;
   ledger: LedgerEntry[];
   timer: TimerState | null;
+  companion: CompanionState;
   booted: boolean;
   bootDate: string;
 }
@@ -456,6 +593,7 @@ export function createDefaultState(): HostState {
     mistakesTouched: false,
     ledger: [],
     timer: null,
+    companion: createDefaultCompanion(),
     booted: false,
     bootDate: ''
   };
@@ -918,6 +1056,10 @@ export function normalizeHostState(raw: unknown): HostState {
     demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],
     mistakes,
     mistakesTouched,
+    companion: normalizeCompanionState(
+      rawV2.companion,
+      Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0
+    ),
     bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
     deferredTaskIds: [],
     ledger: Array.isArray(rawV2.ledger)

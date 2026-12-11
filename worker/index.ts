@@ -269,6 +269,28 @@ function enforceSoundEligibility(state: Record<string, unknown>): void {
   state.soundTheme = fallback;
 }
 
+const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
+  { key: 'fox', minCoins: 10_000 },
+  { key: 'crane', minCoins: 100_000 },
+  { key: 'phoenix', minCoins: 1_000_000 },
+  { key: 'dragon', minCoins: 10_000_000 }
+];
+
+function enforceCompanionEligibility(state: Record<string, unknown>): void {
+  const comp = state.companion;
+  if (!comp || typeof comp !== 'object' || Array.isArray(comp)) return;
+  const compObj = comp as Record<string, unknown>;
+  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
+  const spirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
+  const target = TIERED_SPIRIT_THRESHOLDS.find((t) => t.key === spirit);
+  if (!target || coins >= target.minCoins) return;
+  let fallback = 'rabbit';
+  for (const t of TIERED_SPIRIT_THRESHOLDS) {
+    if (coins >= t.minCoins) fallback = t.key;
+  }
+  compObj.spirit = fallback;
+}
+
 async function saveAuthedState(
   db: D1Database,
   hash: string,
@@ -276,6 +298,7 @@ async function saveAuthedState(
 ): Promise<{ response?: Response; updatedAt?: number }> {
   enforceStyleEligibility(state);
   enforceSoundEligibility(state);
+  enforceCompanionEligibility(state);
   const stateJson = JSON.stringify(state);
   if (stateJson.length > MAX_STATE_CHARS) {
     return { response: json({ error: '数据体过大' }, 413) };
