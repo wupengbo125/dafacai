@@ -50,9 +50,9 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
   return 'system';
 }
 
-export type Slot = 'morning' | 'day' | 'evening';
-export type WindowKey = Slot;
-export const ALL_SLOTS: Slot[] = ['morning', 'day', 'evening'];
+export type RepeatMode = 'once' | 'multi';
+
+export const ALL_WEEKDAYS: number[] = [1, 2, 3, 4, 5, 6, 0];
 
 export const WEEKDAY_OPTIONS: { day: number; label: string }[] = [
   { day: 1, label: '一' },
@@ -64,31 +64,20 @@ export const WEEKDAY_OPTIONS: { day: number; label: string }[] = [
   { day: 0, label: '日' }
 ];
 
-export const DEFAULT_HOLIDAY_DAYS: number[] = [0, 6];
-
-export function normalizeHolidayDays(raw: unknown): number[] {
-  if (!Array.isArray(raw)) return [...DEFAULT_HOLIDAY_DAYS];
-  const valid = new Set<number>();
-  for (const item of raw) {
-    const n = Number(item);
-    if (Number.isInteger(n) && n >= 0 && n <= 6) valid.add(n);
-  }
-  return WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => valid.has(d));
-}
-
-export function isHolidayToday(holidayDays: number[], d: Date = new Date()): boolean {
-  return Array.isArray(holidayDays) && holidayDays.includes(d.getDay());
-}
-
 export interface TaskItem {
   id: number;
   title: string;
   desc: string;
   minutes: number;
+  ratePerMin: number;
   coins: number;
-  slots: Slot[];
-  holidayOnly?: boolean;
+  startTime: string;
+  endTime: string;
+  weekdays: number[];
+  repeatMode: RepeatMode;
   doneDate?: string;
+  todayDate?: string;
+  todayCount?: number;
   completedCount?: number;
 }
 
@@ -126,19 +115,17 @@ export interface HostState {
   name: string;
   themeMode: ThemeMode;
   style: StyleTheme;
-  holidayDays: number[];
   sound: boolean;
   coins: number;
   completed: number;
   streak: number;
   directiveSeq: number;
   currentTaskId: number;
+  deferredTaskIds: number[];
   poolVer: number;
   rerollDate: string;
   rerollCount: number;
   rerollLockedId: number | null;
-  lastWindow: WindowKey;
-  pending: Record<WindowKey, number | null>;
   tasks: TaskItem[];
   demerits: DemeritItem[];
   mistakes: MistakeItem[];
@@ -168,8 +155,12 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '正念冥想 10 分钟',
     desc: '专注呼吸，走神温和拉回。',
     minutes: 10,
-    slots: ['evening'],
+    ratePerMin: 10,
     coins: 100,
+    startTime: '21:00',
+    endTime: '23:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   },
   {
@@ -177,8 +168,12 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '站桩 20 分钟（含完整收功）',
     desc: '姿势松沉，结束搓手浴面收功。',
     minutes: 20,
-    slots: ['morning'],
+    ratePerMin: 5,
     coins: 100,
+    startTime: '06:00',
+    endTime: '12:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   },
   {
@@ -186,8 +181,12 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '完整八部金刚功一套',
     desc: '全套做完不可省略，做好收功。',
     minutes: 15,
-    slots: ['morning'],
+    ratePerMin: 5,
     coins: 75,
+    startTime: '06:00',
+    endTime: '12:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   },
   {
@@ -195,8 +194,12 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '按摩太溪穴 4 分钟',
     desc: '左右各 2 分钟，以酸胀感为准。',
     minutes: 4,
-    slots: ['morning', 'day', 'evening'],
+    ratePerMin: 5,
     coins: 20,
+    startTime: '06:00',
+    endTime: '23:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'multi',
     completedCount: 0
   },
   {
@@ -204,17 +207,25 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '30 分钟力量 + 有氧训练',
     desc: '力量 20 分钟 + 有氧 10 分钟，训练不玩手机，补水。',
     minutes: 30,
-    slots: ['morning', 'day'],
+    ratePerMin: 4,
     coins: 120,
+    startTime: '06:00',
+    endTime: '21:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   },
   {
     id: 6,
     title: '22 点前熄灯入睡',
     desc: '21:30 躺平，21:45 停止信息输入，手机远离。',
-    minutes: 0,
-    slots: ['evening'],
+    minutes: 15,
+    ratePerMin: 10,
     coins: 150,
+    startTime: '21:30',
+    endTime: '22:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   },
   {
@@ -222,8 +233,12 @@ export const DEFAULT_TASKS: TaskItem[] = [
     title: '深度专注核心事项 45 分钟',
     desc: '隔绝干扰，专注单一关键事务。',
     minutes: 45,
-    slots: ['morning', 'day'],
+    ratePerMin: 10,
     coins: 450,
+    startTime: '06:00',
+    endTime: '21:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
     completedCount: 0
   }
 ];
@@ -234,25 +249,23 @@ export const DEFAULT_MISTAKES: MistakeItem[] = [
 ];
 
 export function createDefaultState(): HostState {
-  const tasks = DEFAULT_TASKS.map((t) => ({ ...t }));
-  const win = windowNow();
+  const tasks = DEFAULT_TASKS.map((t) => ({ ...t, weekdays: [...t.weekdays] }));
+  const now = new Date();
   return {
     name: '宿主',
     themeMode: 'system',
     style: 'mist',
-    holidayDays: [...DEFAULT_HOLIDAY_DAYS],
     sound: true,
     coins: 0,
     completed: 0,
     streak: 0,
     directiveSeq: 1,
-    currentTaskId: pickNextTask(tasks, win, 0),
+    currentTaskId: pickNextTask(tasks, 0, now),
+    deferredTaskIds: [],
     poolVer: CONFIG.poolVer,
-    rerollDate: todayStr(),
+    rerollDate: todayStr(now),
     rerollCount: 0,
     rerollLockedId: null,
-    lastWindow: win ?? 'evening',
-    pending: { morning: null, day: null, evening: null },
     tasks,
     demerits: [],
     mistakes: DEFAULT_MISTAKES.map((m) => ({ ...m })),
@@ -264,49 +277,96 @@ export function createDefaultState(): HostState {
   };
 }
 
-// 当前所处时段；23:00–06:00 不属于任何时段，返回 null（不下发指令）
-export function windowNow(d: Date = new Date()): Slot | null {
-  const h = d.getHours();
-  const m = d.getMinutes();
-  if (h >= 6 && h < 12) return 'morning';
-  if (h >= 12 && (h < 21 || (h === 21 && m < 30))) return 'day';
-  if ((h === 21 && m >= 30) || h === 22) return 'evening';
-  return null;
+export function normalizeTimeStr(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string') return fallback;
+  const m = raw.trim().match(/^(\d{1,2}):(\d{1,2})$/);
+  if (!m) return fallback;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (!Number.isInteger(h) || !Number.isInteger(min) || h < 0 || h > 23 || min < 0 || min > 59) {
+    return fallback;
+  }
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
-export function slotLabel(slot: Slot): string {
-  return slot === 'morning' ? '早' : slot === 'day' ? '下午' : '晚';
+export function normalizeWeekdays(raw: unknown, fallback: number[] = ALL_WEEKDAYS): number[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  const valid = new Set<number>();
+  for (const item of raw) {
+    const n = Number(item);
+    if (Number.isInteger(n) && n >= 0 && n <= 6) valid.add(n);
+  }
+  const ordered = WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => valid.has(d));
+  return ordered.length > 0 ? ordered : [...fallback];
 }
 
-export function slotsLabel(slots: Slot[]): string {
-  return ALL_SLOTS.filter((s) => slots.includes(s))
-    .map(slotLabel)
-    .join('·');
+export function calcTaskReward(ratePerMin: number, minutes: number): number {
+  const rate = Number.isFinite(ratePerMin) && ratePerMin > 0 ? ratePerMin : 0;
+  const mins = Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
+  const effectiveMins = mins > 0 ? mins : 1;
+  return round2(rate * effectiveMins);
 }
 
-export function taskInWindow(
-  t: TaskItem,
-  win: Slot | null,
-  holidayDays: number[] = DEFAULT_HOLIDAY_DAYS
-): boolean {
-  if (!win) return false;
-  if (t.holidayOnly && !isHolidayToday(holidayDays)) return false;
-  const slots = t.slots && t.slots.length ? t.slots : ALL_SLOTS;
-  return slots.includes(win);
+export function timeRangeLabel(startTime: string, endTime: string): string {
+  const start = normalizeTimeStr(startTime, '00:00');
+  const end = normalizeTimeStr(endTime, '23:59');
+  if (start === end || (start === '00:00' && end === '23:59')) return '全天';
+  return `${start}–${end}`;
 }
 
-// 抽下一条：本时段 + 今天没做过 + 符合休息日限制；没有可抽返回 0（待机）
+export function weekdaysLabel(days: number[]): string {
+  const ordered = normalizeWeekdays(days, ALL_WEEKDAYS);
+  if (ordered.length === 7) return '每天';
+  if (ordered.length === 5 && [1, 2, 3, 4, 5].every((d, i) => ordered[i] === d)) {
+    return '工作日';
+  }
+  if (ordered.length === 2 && ordered[0] === 6 && ordered[1] === 0) {
+    return '周末';
+  }
+  const labels = ordered.map((d) => WEEKDAY_OPTIONS.find((w) => w.day === d)?.label || '');
+  return `周${labels.join('')}`;
+}
+
+function timeToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export function isTaskScheduledNow(task: TaskItem, now: Date = new Date()): boolean {
+  const days = normalizeWeekdays(task.weekdays);
+  const start = normalizeTimeStr(task.startTime, '00:00');
+  const end = normalizeTimeStr(task.endTime, '23:59');
+  const s = timeToMinutes(start);
+  const e = timeToMinutes(end);
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const todayDay = now.getDay();
+
+  if (s === e) {
+    return days.includes(todayDay);
+  }
+  if (s < e) {
+    const inTime = e === 1439 ? nowMins >= s && nowMins <= e : nowMins >= s && nowMins < e;
+    return inTime && days.includes(todayDay);
+  }
+  // 跨午夜时段（如 22:00–02:00）：下半段归属前一天设置的星期
+  if (nowMins >= s) return days.includes(todayDay);
+  if (nowMins < e) return days.includes((todayDay + 6) % 7);
+  return false;
+}
+
+export function isTaskEligible(task: TaskItem, now: Date = new Date()): boolean {
+  if (!isTaskScheduledNow(task, now)) return false;
+  if (task.repeatMode === 'multi') return true;
+  return task.doneDate !== todayStr(now);
+}
+
+// 纯随机等权抽取符合当前时段与星期的可派发任务，不降权、不做均匀干预
 export function pickNextTask(
   tasks: TaskItem[],
-  win: Slot | null,
-  excludeId: number,
-  holidayDays: number[] = DEFAULT_HOLIDAY_DAYS
+  excludeId = 0,
+  now: Date = new Date()
 ): number {
-  if (!win) return 0;
-  const today = todayStr();
-  const pool = tasks.filter(
-    (t) => t.id !== excludeId && taskInWindow(t, win, holidayDays) && t.doneDate !== today
-  );
+  const pool = tasks.filter((t) => t.id !== excludeId && isTaskEligible(t, now));
   if (!pool.length) return 0;
   return pool[Math.floor(Math.random() * pool.length)].id;
 }
@@ -350,7 +410,7 @@ export interface PeriodSummary {
   entries: LedgerEntry[];
 }
 
-function round2(n: number): number {
+export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
@@ -551,9 +611,87 @@ export function nowStamp(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export function todayStr(): string {
-  const d = new Date();
+export function todayStr(d: Date = new Date()): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+const LEGACY_SLOT_BOUNDS: Record<string, [number, number]> = {
+  morning: [360, 720],
+  day: [720, 1290],
+  evening: [1290, 1380]
+};
+
+function minsToHHMM(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function legacySlotsToTime(rawSlots: unknown, legacySlot?: unknown): { startTime: string; endTime: string } {
+  const list = Array.isArray(rawSlots)
+    ? rawSlots.map((s) => String(s))
+    : typeof legacySlot === 'string'
+      ? [legacySlot]
+      : [];
+  let minStart = Infinity;
+  let maxEnd = -Infinity;
+  for (const s of list) {
+    const b = LEGACY_SLOT_BOUNDS[s];
+    if (!b) continue;
+    if (b[0] < minStart) minStart = b[0];
+    if (b[1] > maxEnd) maxEnd = b[1];
+  }
+  if (!Number.isFinite(minStart) || !Number.isFinite(maxEnd)) {
+    return { startTime: '06:00', endTime: '23:00' };
+  }
+  return { startTime: minsToHHMM(minStart), endTime: minsToHHMM(maxEnd) };
+}
+
+function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem {
+  const t = (rawTask && typeof rawTask === 'object' ? rawTask : {}) as Record<string, unknown>;
+  const rawMin = Number(t.minutes);
+  const minutes = Number.isFinite(rawMin) ? Math.max(0, Math.min(300, Math.trunc(rawMin))) : 15;
+  const legacyCoins =
+    Number.isFinite(Number(t.coins)) && Number(t.coins) > 0 ? Number(t.coins) : 20;
+  const rawRate = Number(t.ratePerMin);
+  const ratePerMin =
+    Number.isFinite(rawRate) && rawRate > 0
+      ? round2(rawRate)
+      : minutes > 0
+        ? round2(Math.max(0.01, legacyCoins / minutes))
+        : round2(legacyCoins);
+  const coins = calcTaskReward(ratePerMin, minutes);
+
+  const fallbackWindow = legacySlotsToTime(t.slots, t.slot);
+  const startTime = normalizeTimeStr(t.startTime, fallbackWindow.startTime);
+  const endTime = normalizeTimeStr(t.endTime, fallbackWindow.endTime);
+
+  const hasWeekdays = Array.isArray(t.weekdays) && t.weekdays.length > 0;
+  const weekdays = hasWeekdays
+    ? normalizeWeekdays(t.weekdays, ALL_WEEKDAYS)
+    : t.holidayOnly
+      ? [...legacyHolidayDays]
+      : [...ALL_WEEKDAYS];
+
+  const repeatMode: RepeatMode = t.repeatMode === 'multi' ? 'multi' : 'once';
+
+  const normalized: TaskItem = {
+    id: Number.isFinite(Number(t.id)) ? Number(t.id) : 1,
+    title: typeof t.title === 'string' && t.title.trim() ? t.title : '未命名指令',
+    desc: typeof t.desc === 'string' ? t.desc : '',
+    minutes,
+    ratePerMin,
+    coins,
+    startTime,
+    endTime,
+    weekdays,
+    repeatMode,
+    completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
+  };
+  if (typeof t.doneDate === 'string' && t.doneDate) normalized.doneDate = t.doneDate;
+  if (typeof t.todayDate === 'string' && t.todayDate) normalized.todayDate = t.todayDate;
+  if (Number.isFinite(Number(t.todayCount))) normalized.todayCount = Number(t.todayCount);
+  return normalized;
 }
 
 export function normalizeHostState(raw: unknown): HostState {
@@ -561,6 +699,7 @@ export function normalizeHostState(raw: unknown): HostState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
 
   const rawV2 = raw as Record<string, unknown>;
+  const legacyHolidayDays = normalizeWeekdays(rawV2.holidayDays, [6, 0]);
   const rawMistakes = Array.isArray(rawV2.mistakes) ? (rawV2.mistakes as MistakeItem[]) : null;
   const mistakesTouched = Boolean(rawV2.mistakesTouched);
   const mistakes =
@@ -568,18 +707,28 @@ export function normalizeHostState(raw: unknown): HostState {
       ? rawMistakes
       : DEFAULT_MISTAKES.map((m) => ({ ...m }));
 
+  const rawTasks = Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks;
+  const normalizedTasks = rawTasks.map((t) => normalizeTask(t, legacyHolidayDays));
+
   const merged: HostState = {
     ...base,
     ...(rawV2 as Partial<HostState>),
     themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
     style: normalizeStyleTheme(rawV2.style),
-    holidayDays: normalizeHolidayDays(rawV2.holidayDays),
-    coins: Number.isFinite(Number(rawV2.coins)) ? Number(rawV2.coins) : 0,
-    tasks: Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? (rawV2.tasks as TaskItem[]) : base.tasks,
+    coins: Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0,
+    currentTaskId:
+      rawV2.currentTaskId !== null &&
+      rawV2.currentTaskId !== undefined &&
+      Number.isInteger(Number(rawV2.currentTaskId)) &&
+      Number(rawV2.currentTaskId) >= 0
+        ? Number(rawV2.currentTaskId)
+        : base.currentTaskId,
+    tasks: normalizedTasks,
     demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],
     mistakes,
     mistakesTouched,
     bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
+    deferredTaskIds: [],
     ledger: Array.isArray(rawV2.ledger)
       ? rawV2.ledger.map((e: { type?: string; amount: number; id?: number; title?: string; at?: string }) => ({
           id: Number(e.id ?? Date.now()),
@@ -595,44 +744,54 @@ export function normalizeHostState(raw: unknown): HostState {
       : []
   };
 
-  if (!merged.tasks.some((t) => t.id === merged.currentTaskId)) {
-    merged.currentTaskId = merged.tasks[0]?.id ?? 1;
-  }
+  // 移除已废弃的旧字段
+  const legacyObj = merged as unknown as Record<string, unknown>;
+  delete legacyObj.holidayDays;
+  delete legacyObj.lastWindow;
+  delete legacyObj.pending;
 
-  // 预设升级：内置指令刷新赏金与时段，自定义指令补时段，完成次数保留
+  // 预设升级：v5 以前升级替换内置任务并保留自定义任务（id ≥ 100）
   const storedVer = Number(rawV2.poolVer ?? 1);
   if (storedVer < 5) {
-    // 内置指令池换成新版 7 条：保留自建指令（id ≥ 100）与赏金、完成统计
     const custom = merged.tasks.filter((t) => t.id >= 100);
-    merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d })), ...custom];
-    merged.pending = { morning: null, day: null, evening: null };
+    merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d, weekdays: [...d.weekdays] })), ...custom];
     merged.currentTaskId = 0;
-    merged.lastWindow = windowNow() ?? 'evening';
+    merged.deferredTaskIds = [];
     merged.poolVer = CONFIG.poolVer;
-  } else if (storedVer < CONFIG.poolVer) {
-    const toSlots = (t: TaskItem): Slot[] => {
-      if (Array.isArray(t.slots) && t.slots.length) return t.slots;
-      const legacy = (t as unknown as { slot?: string }).slot;
-      if (legacy === 'morning') return ['morning'];
-      if (legacy === 'evening') return ['evening'];
-      return [...ALL_SLOTS];
-    };
-    merged.tasks = merged.tasks.map((t) => {
-      const def = DEFAULT_TASKS.find((d) => d.id === t.id);
-      if (def) return { ...t, coins: def.coins, slots: def.slots };
-      return { ...t, slots: toSlots(t) };
-    });
+  } else {
     merged.poolVer = CONFIG.poolVer;
-    // 时段机制上线：旧当前指令归入对应时段待办，重新按当前时段派发
-    merged.pending = { morning: null, day: null, evening: null };
-    const cur = merged.tasks.find((t) => t.id === merged.currentTaskId);
-    if (cur && cur.doneDate !== todayStr()) {
-      const win = cur.slots && cur.slots.length === 1 ? cur.slots[0] : windowNow();
-      if (win) merged.pending[win] = cur.id;
-    }
-    merged.currentTaskId = 0;
-    merged.lastWindow = windowNow() ?? 'evening';
   }
+
+  const taskIds = new Set(merged.tasks.map((t) => t.id));
+  if (merged.currentTaskId !== 0 && !taskIds.has(merged.currentTaskId)) {
+    merged.currentTaskId = 0;
+  }
+
+  // 迁移暂存队列（支持新版 deferredTaskIds 或旧版 pending map）
+  const rawDeferred = Array.isArray(rawV2.deferredTaskIds)
+    ? rawV2.deferredTaskIds
+    : rawV2.pending && typeof rawV2.pending === 'object'
+      ? Object.values(rawV2.pending as Record<string, unknown>)
+      : [];
+  const seenDeferred = new Set<number>();
+  const deferredTaskIds: number[] = [];
+  if (storedVer >= 5) {
+    for (const item of rawDeferred) {
+      const id = Number(item);
+      if (
+        item !== null &&
+        item !== undefined &&
+        Number.isInteger(id) &&
+        taskIds.has(id) &&
+        id !== merged.currentTaskId &&
+        !seenDeferred.has(id)
+      ) {
+        seenDeferred.add(id);
+        deferredTaskIds.push(id);
+      }
+    }
+  }
+  merged.deferredTaskIds = deferredTaskIds;
 
   const rawTimer = rawV2.timer as Partial<TimerState> | null | undefined;
   merged.timer =
@@ -650,8 +809,6 @@ export function normalizeHostState(raw: unknown): HostState {
   merged.rerollLockedId = Number.isFinite(Number(rawV2.rerollLockedId))
     ? Number(rawV2.rerollLockedId)
     : null;
-  merged.pending = merged.pending || { morning: null, day: null, evening: null };
-  merged.lastWindow = merged.lastWindow || windowNow() || 'evening';
   // 重抽次数每日重置
   if (merged.rerollDate !== todayStr()) {
     merged.rerollDate = todayStr();
@@ -686,15 +843,23 @@ export function loadHostState(): HostState {
       const customV1: TaskItem[] = Array.isArray(rawV1.tasks)
         ? rawV1.tasks
             .filter((t: { id?: number }) => t && (t.id ?? 0) > 30)
-            .map((t: { id: number; title: string; desc?: string; exp?: number }) => ({
-              id: t.id,
-              title: t.title,
-              desc: t.desc || '按系统指令完成本项行动。',
-              minutes: 15,
-              coins: Math.max(10, Number(t.exp ?? 20)),
-              slots: [...ALL_SLOTS],
-              completedCount: 0
-            }))
+            .map((t: { id: number; title: string; desc?: string; exp?: number }) => {
+              const total = Math.max(10, Number(t.exp ?? 20));
+              const ratePerMin = round2(total / 15);
+              return {
+                id: t.id,
+                title: t.title,
+                desc: t.desc || '按系统指令完成本项行动。',
+                minutes: 15,
+                ratePerMin,
+                coins: calcTaskReward(ratePerMin, 15),
+                startTime: '06:00',
+                endTime: '23:00',
+                weekdays: [...ALL_WEEKDAYS],
+                repeatMode: 'once' as RepeatMode,
+                completedCount: 0
+              };
+            })
         : [];
       return {
         ...base,

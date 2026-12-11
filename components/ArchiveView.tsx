@@ -2,42 +2,40 @@
 
 import { useState, type FormEvent } from 'react';
 import {
-  ALL_SLOTS,
-  slotsLabel,
+  ALL_WEEKDAYS,
+  WEEKDAY_OPTIONS,
+  calcTaskReward,
+  round2,
+  timeRangeLabel,
   todayStr,
+  weekdaysLabel,
   type HostState,
-  type Slot,
+  type RepeatMode,
   type TaskItem
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
-import { IconCheck, IconPlus } from '@/components/Icons';
+import { IconPlus } from '@/components/Icons';
 
 export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
+
+export interface TaskFormPayload {
+  title: string;
+  desc: string;
+  minutes: number;
+  ratePerMin: number;
+  startTime: string;
+  endTime: string;
+  weekdays: number[];
+  repeatMode: RepeatMode;
+}
 
 interface ArchiveViewProps {
   state: HostState;
   subtab: ArchiveSubtab;
   onChangeSubtab: (subtab: ArchiveSubtab) => void;
-  onAddTask: (payload: {
-    title: string;
-    desc: string;
-    minutes: number;
-    coins: number;
-    slots: Slot[];
-    holidayOnly?: boolean;
-  }) => void;
-  onEditTask: (
-    id: number,
-    patch: {
-      title: string;
-      desc: string;
-      minutes: number;
-      coins: number;
-      slots: Slot[];
-      holidayOnly?: boolean;
-    }
-  ) => void;
+  onAddTask: (payload: TaskFormPayload) => void;
+  onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
   onTriggerMistake: (id: number) => void;
   onAddMistake: (title: string, cost: number) => void;
@@ -47,11 +45,29 @@ interface ArchiveViewProps {
   onDeleteLedger: (id: number) => void;
 }
 
-const SLOT_TEXT: Record<Slot, string> = {
-  morning: '早 06–12',
-  day: '下午 12–21',
-  evening: '晚 21:30–23'
-};
+interface TaskDraft {
+  title: string;
+  desc: string;
+  minutes: string;
+  ratePerMin: string;
+  startTime: string;
+  endTime: string;
+  weekdays: number[];
+  repeatMode: RepeatMode;
+}
+
+function createInitialDraft(): TaskDraft {
+  return {
+    title: '',
+    desc: '',
+    minutes: '15',
+    ratePerMin: '5',
+    startTime: '08:00',
+    endTime: '22:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once'
+  };
+}
 
 function toInt(raw: string, min: number, max: number, fallback: number): number {
   const n = parseInt(raw, 10);
@@ -59,57 +75,187 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
   return Math.max(min, Math.min(max, n));
 }
 
-function SlotPicker({
-  value,
+function parseRate(raw: string): number {
+  const n = parseFloat(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return round2(Math.min(1000, Math.max(0.01, n)));
+}
+
+function TaskFormFields({
+  draft,
   onChange,
-  holidayOnly,
-  onToggleHolidayOnly
+  titlePlaceholder
 }: {
-  value: Slot[];
-  onChange: (next: Slot[]) => void;
-  holidayOnly: boolean;
-  onToggleHolidayOnly: () => void;
+  draft: TaskDraft;
+  onChange: (next: TaskDraft) => void;
+  titlePlaceholder?: string;
 }) {
-  const toggle = (slot: Slot) => {
-    onChange(value.includes(slot) ? value.filter((s) => s !== slot) : [...value, slot]);
+  const mins = toInt(draft.minutes, 0, 300, 0);
+  const rate = parseRate(draft.ratePerMin);
+  const previewReward = rate > 0 ? calcTaskReward(rate, mins) : 0;
+
+  const toggleDay = (day: number) => {
+    const rawNext = draft.weekdays.includes(day)
+      ? draft.weekdays.filter((d) => d !== day)
+      : [...draft.weekdays, day];
+    const ordered = WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => rawNext.includes(d));
+    onChange({ ...draft, weekdays: ordered });
   };
+
   return (
-    <div>
-      <span className="text-xs text-text-muted block mb-1.5">执行条件（可多选）</span>
-      <div className="grid grid-cols-2 gap-1.5">
-        {ALL_SLOTS.map((slot) => {
-          const on = value.includes(slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              onClick={() => toggle(slot)}
-              className={`min-h-[38px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
-                on
-                  ? 'border-primary/60 bg-primary/15 text-glow'
-                  : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
-              }`}
-            >
-              {on && <IconCheck className="w-3.5 h-3.5 shrink-0" />}
-              <span>{SLOT_TEXT[slot]}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={onToggleHolidayOnly}
-          className={`min-h-[38px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1 ${
-            holidayOnly
-              ? 'border-primary/60 bg-primary/15 text-glow'
-              : 'border-line-strong bg-panel-sub text-text-muted hover:text-text-main'
-          }`}
-        >
-          {holidayOnly && <IconCheck className="w-3.5 h-3.5 shrink-0" />}
-          <span>仅休息日</span>
-        </button>
+    <>
+      <input
+        type="text"
+        required
+        maxLength={36}
+        value={draft.title}
+        onChange={(e) => onChange({ ...draft, title: e.target.value })}
+        placeholder={titlePlaceholder || '指令名称'}
+        className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+      />
+      <input
+        type="text"
+        maxLength={80}
+        value={draft.desc}
+        onChange={(e) => onChange({ ...draft, desc: e.target.value })}
+        placeholder="具体要求（选填）"
+        className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="text-xs text-text-muted block mb-1">坚持时长（分钟）</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={300}
+            value={draft.minutes}
+            onChange={(e) => onChange({ ...draft, minutes: e.target.value })}
+            placeholder="0"
+            className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label className="block">
+          <span className="text-xs text-text-muted block mb-1">单价（元/分）</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={0.01}
+            max={1000}
+            value={draft.ratePerMin}
+            onChange={(e) => onChange({ ...draft, ratePerMin: e.target.value })}
+            placeholder="5"
+            className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+          />
+        </label>
       </div>
-      {value.length === 0 && <p className="text-xs text-negative mt-1">至少勾选一个时段</p>}
-    </div>
+
+      <div className="text-xs text-text-muted font-hud tabular-hud">
+        {rate <= 0 ? (
+          <span className="text-negative">请输入大于 0 的每分钟单价</span>
+        ) : mins > 0 ? (
+          <span>
+            系统折算：¥{rate}/分 × {mins} 分 ={' '}
+            <b className="text-positive">+¥{previewReward}</b>
+          </span>
+        ) : (
+          <span>
+            即时任务：完成直接入账 <b className="text-positive">+¥{previewReward}</b>
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block min-w-0">
+          <span className="text-xs text-text-muted block mb-1">开始时间</span>
+          <input
+            type="time"
+            required
+            value={draft.startTime}
+            onChange={(e) => onChange({ ...draft, startTime: e.target.value })}
+            className="w-full min-w-0 max-w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label className="block min-w-0">
+          <span className="text-xs text-text-muted block mb-1">结束时间</span>
+          <input
+            type="time"
+            required
+            value={draft.endTime}
+            onChange={(e) => onChange({ ...draft, endTime: e.target.value })}
+            className="w-full min-w-0 max-w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+          />
+        </label>
+      </div>
+      {draft.startTime && draft.endTime && draft.startTime === draft.endTime && (
+        <p className="text-[11px] text-text-muted">起止相同表示全天可派发</p>
+      )}
+      {draft.startTime && draft.endTime && draft.startTime > draft.endTime && (
+        <p className="text-[11px] text-text-muted">跨午夜时段，至次日 {draft.endTime} 结束</p>
+      )}
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-text-muted">适用星期</span>
+          <span
+            className={`text-[11px] font-hud ${
+              draft.weekdays.length === 0 ? 'text-negative' : 'text-text-muted'
+            }`}
+          >
+            {draft.weekdays.length === 0 ? '至少选 1 天' : weekdaysLabel(draft.weekdays)}
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {WEEKDAY_OPTIONS.map((w) => {
+            const active = draft.weekdays.includes(w.day);
+            return (
+              <button
+                key={w.day}
+                type="button"
+                onClick={() => toggleDay(w.day)}
+                className={`min-h-[34px] rounded-lg text-xs border transition-colors ${
+                  active
+                    ? 'border-primary bg-primary/15 text-glow font-bold'
+                    : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
+                }`}
+              >
+                {w.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <span className="text-xs text-text-muted block mb-1.5">每日频率</span>
+        <div className="grid grid-cols-2 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
+          {(
+            [
+              { key: 'once', label: '单次' },
+              { key: 'multi', label: '一日多次' }
+            ] as const
+          ).map((opt) => {
+            const active = draft.repeatMode === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => onChange({ ...draft, repeatMode: opt.key })}
+                className={`min-h-[36px] py-1.5 rounded-lg text-xs transition-colors ${
+                  active
+                    ? 'bg-primary text-btn-ink font-bold'
+                    : 'text-text-sub hover:text-text-main font-medium'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -128,61 +274,62 @@ export function ArchiveView({
   onDeleteLedger
 }: ArchiveViewProps) {
   const [managingTasks, setManagingTasks] = useState(false);
-  const [taskTitle, setTaskTitle] = useState('');
-  const [taskDesc, setTaskDesc] = useState('');
-  const [taskMinutes, setTaskMinutes] = useState('15');
-  const [taskCoins, setTaskCoins] = useState('20');
-  const [taskSlots, setTaskSlots] = useState<Slot[]>([...ALL_SLOTS]);
-  const [taskHolidayOnly, setTaskHolidayOnly] = useState(false);
-
+  const [addDraft, setAddDraft] = useState<TaskDraft>(createInitialDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-  const [editDesc, setEditDesc] = useState('');
-  const [editMinutes, setEditMinutes] = useState('0');
-  const [editCoins, setEditCoins] = useState('50');
-  const [editSlots, setEditSlots] = useState<Slot[]>([...ALL_SLOTS]);
-  const [editHolidayOnly, setEditHolidayOnly] = useState(false);
+  const [editDraft, setEditDraft] = useState<TaskDraft>(createInitialDraft);
 
   const startEdit = (task: TaskItem) => {
     setEditingId(task.id);
-    setEditTitle(task.title);
-    setEditDesc(task.desc);
-    setEditMinutes(String(task.minutes));
-    setEditCoins(String(task.coins));
-    setEditSlots(task.slots && task.slots.length ? [...task.slots] : [...ALL_SLOTS]);
-    setEditHolidayOnly(Boolean(task.holidayOnly));
+    setEditDraft({
+      title: task.title,
+      desc: task.desc,
+      minutes: String(task.minutes),
+      ratePerMin: String(task.ratePerMin),
+      startTime: task.startTime || '08:00',
+      endTime: task.endTime || '22:00',
+      weekdays: task.weekdays && task.weekdays.length ? [...task.weekdays] : [...ALL_WEEKDAYS],
+      repeatMode: task.repeatMode === 'multi' ? 'multi' : 'once'
+    });
+  };
+
+  const toPayload = (draft: TaskDraft): TaskFormPayload | null => {
+    const title = draft.title.trim();
+    const ratePerMin = parseRate(draft.ratePerMin);
+    if (!title || draft.weekdays.length === 0 || ratePerMin <= 0 || !draft.startTime || !draft.endTime) {
+      return null;
+    }
+    return {
+      title,
+      desc: draft.desc.trim(),
+      minutes: toInt(draft.minutes, 0, 300, 0),
+      ratePerMin,
+      startTime: draft.startTime,
+      endTime: draft.endTime,
+      weekdays: WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => draft.weekdays.includes(d)),
+      repeatMode: draft.repeatMode
+    };
   };
 
   const handleTaskSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const title = taskTitle.trim();
-    if (!title || taskSlots.length === 0) return;
-    onAddTask({
-      title,
-      desc: taskDesc.trim(),
-      minutes: toInt(taskMinutes, 0, 180, 0),
-      coins: toInt(taskCoins, 1, 5000, 1),
-      slots: ALL_SLOTS.filter((s) => taskSlots.includes(s)),
-      holidayOnly: taskHolidayOnly
-    });
-    setTaskTitle('');
-    setTaskDesc('');
-    setTaskHolidayOnly(false);
+    const payload = toPayload(addDraft);
+    if (!payload) return;
+    onAddTask(payload);
+    setAddDraft((prev) => ({ ...prev, title: '', desc: '' }));
   };
 
   const handleEditSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (editingId === null || !editTitle.trim() || editSlots.length === 0) return;
-    onEditTask(editingId, {
-      title: editTitle.trim(),
-      desc: editDesc.trim(),
-      minutes: toInt(editMinutes, 0, 180, 0),
-      coins: toInt(editCoins, 1, 5000, 1),
-      slots: ALL_SLOTS.filter((s) => editSlots.includes(s)),
-      holidayOnly: editHolidayOnly
-    });
+    if (editingId === null) return;
+    const payload = toPayload(editDraft);
+    if (!payload) return;
+    onEditTask(editingId, payload);
     setEditingId(null);
   };
+
+  const today = todayStr();
+  const addCanSubmit = Boolean(toPayload(addDraft));
+  const editCanSubmit = Boolean(toPayload(editDraft));
 
   return (
     <section className="space-y-3">
@@ -259,13 +406,17 @@ export function ArchiveView({
             <div className="divide-y divide-line">
               {state.tasks.map((task) => {
                 const isCurrent = task.id === state.currentTaskId;
-                const slotText = slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS);
+                const isDeferred = !isCurrent && state.deferredTaskIds.includes(task.id);
+                const isMulti = task.repeatMode === 'multi';
+                const reward = calcTaskReward(task.ratePerMin, task.minutes);
                 const durText = task.minutes > 0 ? `${task.minutes}m` : '即时';
+                const timeText = timeRangeLabel(task.startTime, task.endTime);
+                const dayText = weekdaysLabel(task.weekdays);
                 return (
                   <div key={task.id} className="py-3 first:pt-1 last:pb-1">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-semibold text-text-main leading-snug">
                             {task.title}
                           </span>
@@ -274,18 +425,32 @@ export function ArchiveView({
                               当前
                             </span>
                           )}
-                          {task.doneDate === todayStr() && (
+                          {isDeferred && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                              暂存
+                            </span>
+                          )}
+                          {isMulti && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow">
+                              多次
+                            </span>
+                          )}
+                          {!isMulti && task.doneDate === today && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive">
                               今日已完成
                             </span>
                           )}
+                          {isMulti && task.todayDate === today && (task.todayCount || 0) > 0 && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive font-hud tabular-hud">
+                              今日 {task.todayCount} 次
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
-                          {slotText}
-                          {task.holidayOnly ? ' · 休息日' : ''} · {durText} · 完成{' '}
+                          {timeText} · {dayText} · {durText} · ¥{task.ratePerMin}/分 · 完成{' '}
                           {task.completedCount || 0} 次
                           {managingTasks && (
-                            <span className="text-positive"> · +¥{task.coins}</span>
+                            <span className="text-positive"> · +¥{reward}</span>
                           )}
                         </div>
                       </div>
@@ -311,7 +476,7 @@ export function ArchiveView({
                         </div>
                       ) : (
                         <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
-                          +¥{task.coins}
+                          +¥{reward}
                         </span>
                       )}
                     </div>
@@ -321,61 +486,12 @@ export function ArchiveView({
                         onSubmit={handleEditSubmit}
                         className="mt-3 pt-3 border-t border-line space-y-2.5"
                       >
-                        <input
-                          type="text"
-                          required
-                          maxLength={36}
-                          value={editTitle}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-                        />
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={editDesc}
-                          onChange={(e) => setEditDesc(e.target.value)}
-                          placeholder="具体要求（选填）"
-                          className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <label className="block">
-                            <span className="text-xs text-text-muted block mb-1">计时分钟</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              max={180}
-                              value={editMinutes}
-                              onChange={(e) => setEditMinutes(e.target.value)}
-                              placeholder="0"
-                              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-xs text-text-muted block mb-1">赏金（元）</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              max={5000}
-                              value={editCoins}
-                              onChange={(e) => setEditCoins(e.target.value)}
-                              placeholder="1"
-                              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                            />
-                          </label>
-                        </div>
-                        <SlotPicker
-                          value={editSlots}
-                          onChange={setEditSlots}
-                          holidayOnly={editHolidayOnly}
-                          onToggleHolidayOnly={() => setEditHolidayOnly((v) => !v)}
-                        />
+                        <TaskFormFields draft={editDraft} onChange={setEditDraft} />
                         <button
                           type="submit"
-                          disabled={editSlots.length === 0}
+                          disabled={!editCanSubmit}
                           className={`btn-hud-primary w-full py-2.5 text-xs ${
-                            editSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
+                            !editCanSubmit ? 'opacity-40 cursor-not-allowed' : ''
                           }`}
                         >
                           保存
@@ -392,62 +508,16 @@ export function ArchiveView({
                 onSubmit={handleTaskSubmit}
                 className="pt-3 border-t border-line space-y-2.5"
               >
-                <input
-                  type="text"
-                  required
-                  maxLength={36}
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  placeholder="新增指令名称"
-                  className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-                />
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={taskDesc}
-                  onChange={(e) => setTaskDesc(e.target.value)}
-                  placeholder="具体要求（选填）"
-                  className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block">
-                    <span className="text-xs text-text-muted block mb-1">计时分钟（0=不计时）</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={180}
-                      value={taskMinutes}
-                      onChange={(e) => setTaskMinutes(e.target.value)}
-                      placeholder="0"
-                      className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs text-text-muted block mb-1">赏金（元）</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={5000}
-                      value={taskCoins}
-                      onChange={(e) => setTaskCoins(e.target.value)}
-                      placeholder="1"
-                      className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
-                    />
-                  </label>
-                </div>
-                <SlotPicker
-                  value={taskSlots}
-                  onChange={setTaskSlots}
-                  holidayOnly={taskHolidayOnly}
-                  onToggleHolidayOnly={() => setTaskHolidayOnly((v) => !v)}
+                <TaskFormFields
+                  draft={addDraft}
+                  onChange={setAddDraft}
+                  titlePlaceholder="新增指令名称"
                 />
                 <button
                   type="submit"
-                  disabled={taskSlots.length === 0}
+                  disabled={!addCanSubmit}
                   className={`btn-hud-primary w-full py-2.5 text-xs flex items-center justify-center gap-1.5 ${
-                    taskSlots.length === 0 ? 'opacity-40 cursor-not-allowed' : ''
+                    !addCanSubmit ? 'opacity-40 cursor-not-allowed' : ''
                   }`}
                 >
                   <IconPlus className="w-4 h-4" />

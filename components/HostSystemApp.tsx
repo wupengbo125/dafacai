@@ -10,17 +10,17 @@ import {
   loadHostState,
   normalizeHostState,
   saveHostState,
-  ALL_SLOTS,
   backfillLedger,
+  calcTaskReward,
+  isTaskEligible,
   pickNextTask,
   rerollCost,
-  taskInWindow,
+  round2,
   todayStr,
-  windowNow,
   type HostState,
+  type RepeatMode,
   type ResolvedThemeMode,
   type StyleTheme,
-  type Slot,
   type TaskItem,
   type ThemeMode
 } from '@/lib/host-data';
@@ -92,6 +92,8 @@ export function HostSystemApp() {
   const syncReadyRef = useRef(false);
   const bootedTodayLocalRef = useRef(false);
   const lastPullAtRef = useRef(0);
+  const completedTaskRef = useRef<TaskItem | null>(null);
+  completedTaskRef.current = completedTask;
 
   const pushToast = useCallback((msg: string, type: ToastItem['type'] = 'info') => {
     const id = ++toastSeq.current;
@@ -241,57 +243,104 @@ export function HostSystemApp() {
     [flushCloudSync]
   );
 
+  // 校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
+  const ensureCurrent = useCallback(() => {
+    updateState((prev) => {
+      if (prev.currentTaskId === 0 && completedTaskRef.current) return prev;
+      const now = new Date();
+      const today = todayStr(now);
+      const cur = prev.tasks.find((t) => t.id === prev.currentTaskId) || null;
+
+      if (cur && isTaskEligible(cur, now)) return prev;
+
+      const taskIds = new Set(prev.tasks.map((t) => t.id));
+      const deferred = prev.deferredTaskIds.filter((id) => taskIds.has(id));
+      if (cur && (cur.repeatMode === 'multi' || cur.doneDate !== today) && !deferred.includes(cur.id)) {
+        deferred.push(cur.id);
+      }
+
+      const restoredId =
+        deferred.find((id) => {
+          const candidate = prev.tasks.find((t) => t.id === id);
+          return !!candidate && isTaskEligible(candidate, now);
+        }) ?? 0;
+
+      const nextDeferred = restoredId ? deferred.filter((id) => id !== restoredId) : deferred;
+      const nextId = restoredId || pickNextTask(prev.tasks, 0, now);
+
+      const deferredSame =
+        nextDeferred.length === prev.deferredTaskIds.length &&
+        nextDeferred.every((id, idx) => id === prev.deferredTaskIds[idx]);
+      if (nextId === prev.currentTaskId && deferredSame) return prev;
+
+      return {
+        ...prev,
+        deferredTaskIds: nextDeferred,
+        currentTaskId: nextId,
+        timer: nextId !== prev.currentTaskId ? null : prev.timer,
+        directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
+      };
+    });
+  }, [updateState]);
+
   useEffect(() => {
     const onHide = () => {
       if (dirtyRef.current && tokenRef.current) {
         void flushCloudSync(true);
       }
     };
-    const pullCloudIfClean = () => {
+    const pullCloudAndCheck = () => {
       const nowTs = Date.now();
-      if (nowTs - lastPullAtRef.current < 2000) return;
-      lastPullAtRef.current = nowTs;
       const token = tokenRef.current;
       if (!token || !syncReadyRef.current) return;
       if (dirtyRef.current) {
-        void flushCloudSync(false);
+        void flushCloudSync(false).finally(() => ensureCurrent());
         return;
       }
-      void apiFetchState(token).then((res) => {
-        if (!res.ok || !res.state || dirtyRef.current) return;
-        const remote = normalizeHostState(res.state);
-        const merged =
-          bootedTodayLocalRef.current && remote.bootDate !== todayStr()
-            ? { ...remote, booted: true, bootDate: todayStr() }
-            : remote;
-        const prevState = latestStateRef.current;
-        if (JSON.stringify(merged) !== JSON.stringify(prevState)) {
-          const addedLedger = merged.ledger.length - prevState.ledger.length;
-          const coinsDelta = Math.round((merged.coins - prevState.coins) * 100) / 100;
-          latestStateRef.current = merged;
-          saveHostState(merged);
-          SoundFX.enabled = merged.sound !== false;
-          applyAppearance(merged.themeMode, merged.style);
-          setState(merged);
-          if (addedLedger > 0) {
-            pushToast(
-              `云端同步：新增 ${addedLedger} 笔账目（${coinsDelta >= 0 ? '+' : '-'}¥${Math.abs(coinsDelta)}）`,
-              coinsDelta >= 0 ? 'ok' : 'warn'
-            );
+      if (nowTs - lastPullAtRef.current < 2000) {
+        ensureCurrent();
+        return;
+      }
+      lastPullAtRef.current = nowTs;
+      void apiFetchState(token)
+        .then((res) => {
+          if (!res.ok || !res.state || dirtyRef.current) return;
+          const remote = normalizeHostState(res.state);
+          const merged =
+            bootedTodayLocalRef.current && remote.bootDate !== todayStr()
+              ? { ...remote, booted: true, bootDate: todayStr() }
+              : remote;
+          const prevState = latestStateRef.current;
+          if (JSON.stringify(merged) !== JSON.stringify(prevState)) {
+            const addedLedger = merged.ledger.length - prevState.ledger.length;
+            const coinsDelta = round2(merged.coins - prevState.coins);
+            latestStateRef.current = merged;
+            saveHostState(merged);
+            SoundFX.enabled = merged.sound !== false;
+            applyAppearance(merged.themeMode, merged.style);
+            setState(merged);
+            if (addedLedger > 0) {
+              pushToast(
+                `云端同步：新增 ${addedLedger} 笔账目（${coinsDelta >= 0 ? '+' : '-'}¥${Math.abs(coinsDelta)}）`,
+                coinsDelta >= 0 ? 'ok' : 'warn'
+              );
+            }
           }
-        }
-        setSyncStatus('synced');
-      });
+          setSyncStatus('synced');
+        })
+        .finally(() => {
+          ensureCurrent();
+        });
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         onHide();
         return;
       }
-      pullCloudIfClean();
+      pullCloudAndCheck();
     };
     const onFocus = () => {
-      pullCloudIfClean();
+      pullCloudAndCheck();
     };
     const onOnline = () => {
       if (dirtyRef.current && tokenRef.current && syncReadyRef.current) {
@@ -309,7 +358,7 @@ export function HostSystemApp() {
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('online', onOnline);
     };
-  }, [flushCloudSync, pushToast]);
+  }, [ensureCurrent, flushCloudSync, pushToast]);
 
   useEffect(() => {
     applyAppearance(state.themeMode, state.style);
@@ -321,6 +370,7 @@ export function HostSystemApp() {
   }, [state.themeMode, state.style]);
 
   const currentTask = state.tasks.find((t) => t.id === state.currentTaskId) || null;
+  const displayTask = currentTask || completedTask;
 
   const handleSetThemeMode = (themeMode: ThemeMode) => {
     applyAppearance(themeMode, state.style);
@@ -334,12 +384,6 @@ export function HostSystemApp() {
     SoundFX.ding();
   };
 
-  const handleSetHolidayDays = (holidayDays: number[]) => {
-    updateState((prev) => ({ ...prev, holidayDays }));
-    SoundFX.ding();
-    setTimeout(ensureCurrent, 0);
-  };
-
   const handleToggleSound = () => {
     const nextEnabled = !state.sound;
     SoundFX.enabled = nextEnabled;
@@ -347,125 +391,63 @@ export function HostSystemApp() {
     if (nextEnabled) SoundFX.ding();
   };
 
-  // 时段守护：跨时段自动换班（未完成指令按时段存放，回来还是它）；无当前指令时补抽；
-  // 当前指令不属于本时段（如新建/编辑时段后）也换班，未完成的那条存入它自己的时段
-  const ensureCurrent = useCallback(() => {
-    updateState((prev) => {
-      const win = windowNow();
-      const today = todayStr();
-      const cur = prev.tasks.find((t) => t.id === prev.currentTaskId);
-
-      // 23:00–06:00 不属于任何时段：不下发指令，未完成的收进它自己的时段
-      if (!win) {
-        if (!cur) return prev;
-        const slots = cur.slots && cur.slots.length ? cur.slots : ALL_SLOTS;
-        const pending = { ...prev.pending, [slots[0]]: cur.id };
-        return { ...prev, pending, currentTaskId: 0 };
-      }
-
-      const belongs = (t: TaskItem | undefined | null) =>
-        !!t && taskInWindow(t, win, prev.holidayDays) && t.doneDate !== today;
-      const restore = (pending: Record<string, number | null>) => {
-        const savedId = pending[win];
-        const saved = savedId != null ? prev.tasks.find((t) => t.id === savedId) : undefined;
-        return belongs(saved) ? saved!.id : pickNextTask(prev.tasks, win, 0, prev.holidayDays);
-      };
-
-      const windowChanged = prev.lastWindow !== win;
-      const curMismatch = !!cur && !taskInWindow(cur, win, prev.holidayDays);
-
-      if (!windowChanged && !curMismatch && cur) return prev;
-
-      const pending = { ...prev.pending };
-      if (cur && cur.doneDate !== today) {
-        // 存到它自己所属的时段（多时段则存第一个非当前时段，全时段则存原时段）
-        const slots = cur.slots && cur.slots.length ? cur.slots : ALL_SLOTS;
-        const home = slots.find((s) => s !== win) || slots[0];
-        pending[home] = cur.id;
-        if (pending[prev.lastWindow] === cur.id && prev.lastWindow !== home) {
-          pending[prev.lastWindow] = null;
-        }
-      }
-      const nextId = restore(pending);
-      if (nextId === prev.currentTaskId && pending[win] === prev.pending[win] && !windowChanged) {
-        return prev;
-      }
-      return {
-        ...prev,
-        pending,
-        lastWindow: win,
-        currentTaskId: nextId,
-        directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
-      };
-    });
-  }, [updateState]);
-
-  // 当前是否处在某个时段内（23:00–06:00 不属于任何时段，只显示待机，不提时段）
-  const [offSlot, setOffSlot] = useState(false);
-  useEffect(() => {
-    const sync = () => setOffSlot(windowNow() === null);
-    sync();
-    const t = window.setInterval(sync, 30000);
-    window.addEventListener('focus', sync);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      window.clearInterval(t);
-      window.removeEventListener('focus', sync);
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, []);
-
   useEffect(() => {
     if (!hydrated || !authToken || !syncReady) return;
     ensureCurrent();
-    const timer = window.setInterval(ensureCurrent, 30000);
-    const onFocus = () => ensureCurrent();
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onFocus);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onFocus);
-    };
   }, [hydrated, authToken, syncReady, ensureCurrent]);
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
-    updateState((prev) => {
-      const win = windowNow();
-      const pending = { ...prev.pending };
-      if (win && pending[win] === currentTask.id) pending[win] = null;
-      return {
-        ...prev,
-        coins: prev.coins + currentTask.coins,
-        completed: prev.completed + 1,
-        streak: prev.streak + 1,
-        pending,
-        ledger: [
-          ...prev.ledger,
-          { id: Date.now(), title: currentTask.title, amount: currentTask.coins, at: nowStamp() }
-        ],
-        tasks: prev.tasks.map((t) =>
-          t.id === currentTask.id
-            ? { ...t, completedCount: (t.completedCount || 0) + 1, doneDate: todayStr() }
-            : t
-        )
-      };
-    });
+    const reward = calcTaskReward(currentTask.ratePerMin, currentTask.minutes);
+    const snapshot: TaskItem = { ...currentTask, coins: reward };
+    const today = todayStr();
+    const at = nowStamp();
+    updateState((prev) => ({
+      ...prev,
+      coins: round2(prev.coins + reward),
+      completed: prev.completed + 1,
+      streak: prev.streak + 1,
+      currentTaskId: 0,
+      timer: null,
+      deferredTaskIds: prev.deferredTaskIds.filter((id) => id !== currentTask.id),
+      ledger: [
+        ...prev.ledger,
+        { id: Date.now(), title: currentTask.title, amount: reward, at }
+      ],
+      tasks: prev.tasks.map((t) =>
+        t.id === currentTask.id
+          ? {
+              ...t,
+              completedCount: (t.completedCount || 0) + 1,
+              doneDate: today,
+              todayDate: today,
+              todayCount: (t.todayDate === today ? t.todayCount || 0 : 0) + 1
+            }
+          : t
+      )
+    }));
     SoundFX.levelUp();
-    setCompletedTask(currentTask);
+    setCompletedTask(snapshot);
   };
 
   const handleConfirmNextDirective = () => {
     setCompletedTask(null);
     updateState((prev) => {
-      const win = windowNow();
-      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId, prev.holidayDays);
-      const pending = win ? { ...prev.pending, [win]: nextId || null } : prev.pending;
+      const now = new Date();
+      const restoredId =
+        prev.deferredTaskIds.find((id) => {
+          const candidate = prev.tasks.find((t) => t.id === id);
+          return !!candidate && isTaskEligible(candidate, now);
+        }) ?? 0;
+      const deferredTaskIds = restoredId
+        ? prev.deferredTaskIds.filter((id) => id !== restoredId)
+        : prev.deferredTaskIds;
+      const nextId = restoredId || pickNextTask(prev.tasks, 0, now);
       return {
         ...prev,
-        pending,
+        deferredTaskIds,
         currentTaskId: nextId,
+        timer: null,
         directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
       };
     });
@@ -476,7 +458,7 @@ export function HostSystemApp() {
   const handleManualEntry = (title: string, amount: number) => {
     updateState((prev) => ({
       ...prev,
-      coins: prev.coins + amount,
+      coins: round2(prev.coins + amount),
       ledger: [...prev.ledger, { id: Date.now(), title, amount, at: nowStamp() }]
     }));
     setDemeritOpen(false);
@@ -493,9 +475,11 @@ export function HostSystemApp() {
     title: string;
     desc: string;
     minutes: number;
-    coins: number;
-    slots: Slot[];
-    holidayOnly?: boolean;
+    ratePerMin: number;
+    startTime: string;
+    endTime: string;
+    weekdays: number[];
+    repeatMode: RepeatMode;
   }) => {
     const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
     const newTask: TaskItem = {
@@ -503,9 +487,12 @@ export function HostSystemApp() {
       title: payload.title,
       desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
       minutes: payload.minutes,
-      coins: payload.coins,
-      slots: payload.slots,
-      holidayOnly: Boolean(payload.holidayOnly),
+      ratePerMin: payload.ratePerMin,
+      coins: calcTaskReward(payload.ratePerMin, payload.minutes),
+      startTime: payload.startTime,
+      endTime: payload.endTime,
+      weekdays: payload.weekdays,
+      repeatMode: payload.repeatMode,
       completedCount: 0
     };
     updateState((prev) => ({
@@ -523,47 +510,50 @@ export function HostSystemApp() {
       title: string;
       desc: string;
       minutes: number;
-      coins: number;
-      slots: Slot[];
-      holidayOnly?: boolean;
+      ratePerMin: number;
+      startTime: string;
+      endTime: string;
+      weekdays: number[];
+      repeatMode: RepeatMode;
     }
   ) => {
+    const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
     updateState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t))
+      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch, coins } : t))
     }));
     SoundFX.ding();
     pushToast('指令已更新', 'ok');
-    // 改完时段后立刻校验：当前指令若不再属于本时段，马上换班，不等 30 秒轮询
+    // 改完时间或星期后立刻校验：当前指令若不在时段内则暂存换班
     setTimeout(ensureCurrent, 0);
   };
 
   const handleReroll = () => {
-    const win = windowNow();
-    if (!win) return;
-    const today = todayStr();
+    const now = new Date();
+    const today = todayStr(now);
     const used = state.rerollDate === today ? state.rerollCount : 0;
     if (used >= CONFIG.rerollMax) {
       pushToast(`今日换签已达上限（${CONFIG.rerollMax}/${CONFIG.rerollMax}）`, 'warn');
       return;
     }
-    const candidateId = pickNextTask(state.tasks, win, state.currentTaskId, state.holidayDays);
+    const candidateId = pickNextTask(state.tasks, state.currentTaskId, now);
     if (!candidateId) {
-      pushToast('本时段没有别的指令可换', 'warn');
+      pushToast('当前时间没有别的指令可换', 'warn');
       return;
     }
     const cost = rerollCost(used);
     updateState((prev) => {
-      const prevToday = todayStr();
+      const checkNow = new Date();
+      const prevToday = todayStr(checkNow);
       const prevUsed = prev.rerollDate === prevToday ? prev.rerollCount : 0;
       if (prevUsed >= CONFIG.rerollMax) return prev;
-      const nextId = pickNextTask(prev.tasks, win, prev.currentTaskId, prev.holidayDays);
+      const nextId = pickNextTask(prev.tasks, prev.currentTaskId, checkNow);
       if (!nextId) return prev;
       const stepCost = rerollCost(prevUsed);
       return {
         ...prev,
-        coins: prev.coins - stepCost,
-        pending: { ...prev.pending, [win]: nextId },
+        coins: round2(prev.coins - stepCost),
+        deferredTaskIds: prev.deferredTaskIds.filter((tid) => tid !== nextId),
         currentTaskId: nextId,
         directiveSeq: prev.directiveSeq + 1,
         timer: null,
@@ -587,14 +577,27 @@ export function HostSystemApp() {
     }
     updateState((prev) => {
       const remaining = prev.tasks.filter((t) => t.id !== id);
-      const win = windowNow();
-      const pending = { ...prev.pending };
-      (Object.keys(pending) as (keyof typeof pending)[]).forEach((k) => {
-        if (pending[k] === id) pending[k] = null;
-      });
-      const currentTaskId =
-        prev.currentTaskId === id ? pickNextTask(remaining, win, 0, prev.holidayDays) : prev.currentTaskId;
-      return { ...prev, tasks: remaining, pending, currentTaskId };
+      const nextDeferred = prev.deferredTaskIds.filter((tid) => tid !== id);
+      if (prev.currentTaskId !== id) {
+        return { ...prev, tasks: remaining, deferredTaskIds: nextDeferred };
+      }
+      const now = new Date();
+      const restoredId =
+        nextDeferred.find((tid) => {
+          const candidate = remaining.find((t) => t.id === tid);
+          return !!candidate && isTaskEligible(candidate, now);
+        }) ?? 0;
+      const finalDeferred = restoredId
+        ? nextDeferred.filter((tid) => tid !== restoredId)
+        : nextDeferred;
+      const nextId = restoredId || pickNextTask(remaining, 0, now);
+      return {
+        ...prev,
+        tasks: remaining,
+        deferredTaskIds: finalDeferred,
+        currentTaskId: nextId,
+        timer: null
+      };
     });
     pushToast('指令已移除', 'info');
   };
@@ -638,7 +641,7 @@ export function HostSystemApp() {
     updateState((prev) => ({
       ...prev,
       mistakesTouched: true,
-      coins: prev.coins - target.cost,
+      coins: round2(prev.coins - target.cost),
       ledger: [...prev.ledger, { id: entryId, title: target.title, amount: -target.cost, at }],
       mistakes: prev.mistakes.map((m) =>
         m.id === id
@@ -661,7 +664,7 @@ export function HostSystemApp() {
     const diff = amount - target.amount;
     updateState((prev) => ({
       ...prev,
-      coins: prev.coins + diff,
+      coins: round2(prev.coins + diff),
       ledger: prev.ledger.map((e) => (e.id === id ? { ...e, title, amount } : e))
     }));
     SoundFX.ding();
@@ -673,7 +676,7 @@ export function HostSystemApp() {
     if (!target) return;
     updateState((prev) => ({
       ...prev,
-      coins: prev.coins - target.amount,
+      coins: round2(prev.coins - target.amount),
       ledger: prev.ledger.filter((e) => e.id !== id)
     }));
     SoundFX.ding();
@@ -905,7 +908,7 @@ export function HostSystemApp() {
       <div className="app-shell">
 
 
-        {activeTab === 'directive' && !currentTask && (
+        {activeTab === 'directive' && !displayTask && (
           <section className="flex-1 flex flex-col justify-center py-4 pb-6">
             <div className="hud-float-stage">
               <div className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop">
@@ -918,11 +921,9 @@ export function HostSystemApp() {
                   <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
                     SYSTEM STANDBY
                   </div>
-                  <h2 className="text-xl font-bold text-glow">
-                    {offSlot ? '系统待机' : '本时段指令已全部完成'}
-                  </h2>
+                  <h2 className="text-xl font-bold text-glow">系统待机</h2>
                   <p className="text-sm text-text-muted leading-relaxed">
-                    当前无待办指令，到点自动派发
+                    当前时间暂无可派发指令，到点进入自动派发
                   </p>
                 </div>
               </div>
@@ -931,10 +932,10 @@ export function HostSystemApp() {
           </section>
         )}
 
-        {activeTab === 'directive' && currentTask && (
+        {activeTab === 'directive' && displayTask && (
           <DirectiveTerminal
             state={state}
-            task={currentTask}
+            task={displayTask}
             onComplete={handleCompleteCurrentTask}
             onReroll={handleReroll}
             rerollCount={state.rerollDate === todayStr() ? state.rerollCount : 0}
@@ -966,6 +967,7 @@ export function HostSystemApp() {
           hasPenalty={false}
           onSwitchTab={(tab) => {
             setActiveTab(tab);
+            if (tab === 'directive') ensureCurrent();
             SoundFX.ding();
           }}
         />
@@ -999,7 +1001,6 @@ export function HostSystemApp() {
         hostName={state.name}
         themeMode={state.themeMode}
         styleTheme={state.style}
-        holidayDays={state.holidayDays}
         soundEnabled={state.sound}
         authToken={authToken}
         syncStatus={syncStatus}
@@ -1007,7 +1008,6 @@ export function HostSystemApp() {
         onSaveName={handleSaveName}
         onSetThemeMode={handleSetThemeMode}
         onSetStyle={handleSetStyle}
-        onSetHolidayDays={handleSetHolidayDays}
         onToggleSound={handleToggleSound}
         onCopyToken={handleCopyToken}
         onCopyApiGuide={handleCopyApiGuide}

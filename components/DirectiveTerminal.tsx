@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  ALL_SLOTS,
+  calcTaskReward,
   rerollCost,
-  slotsLabel,
+  timeRangeLabel,
   type HostState,
   type TaskItem,
   type TimerState
@@ -41,6 +41,7 @@ export function DirectiveTerminal({
   const rerollExhausted = rerollCount >= rerollMax;
   const nextRerollCost = rerollExhausted ? 0 : rerollCost(rerollCount);
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
+  const reward = task ? calcTaskReward(task.ratePerMin, task.minutes) : 0;
   const timer =
     task && state.timer && state.timer.taskId === task.id && state.timer.totalSec === totalSec
       ? state.timer
@@ -126,7 +127,7 @@ export function DirectiveTerminal({
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 flex-wrap min-w-0">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow font-hud tabular-hud">
                         {task.minutes > 0 ? (
                           <>
@@ -140,17 +141,20 @@ export function DirectiveTerminal({
                           </>
                         )}
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub">
-                        {slotsLabel(task.slots && task.slots.length ? task.slots : ALL_SLOTS)}
+                      <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub font-hud tabular-hud">
+                        {timeRangeLabel(task.startTime, task.endTime)}
                       </span>
-                      {task.holidayOnly && (
+                      {task.repeatMode === 'multi' && (
                         <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
-                          休息日
+                          一日多次
                         </span>
                       )}
                     </span>
-                    <span className="font-hud tabular-hud text-sm font-bold text-positive shrink-0">
-                      +¥{task.coins}
+                    <span className="inline-flex items-baseline gap-1.5 shrink-0 font-hud tabular-hud">
+                      {task.minutes > 0 && (
+                        <span className="text-[11px] text-text-muted">¥{task.ratePerMin}/分</span>
+                      )}
+                      <span className="text-sm font-bold text-positive">+¥{reward}</span>
                     </span>
                   </div>
 
@@ -220,7 +224,7 @@ export function DirectiveTerminal({
                     className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
                   >
                     <IconBolt className="w-4 h-4" />
-                    <span>确认完成 · 入账 ¥{task.coins}</span>
+                    <span>确认完成 · 入账 ¥{reward}</span>
                   </button>
 
                   <button

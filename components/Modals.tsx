@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ACCENT_OPTIONS,
   MODE_OPTIONS,
-  WEEKDAY_OPTIONS,
+  calcTaskReward,
   type StyleTheme,
   type TaskItem,
   type ThemeMode
@@ -71,6 +71,7 @@ export function CompleteModal({
   onConfirmNext: () => void;
 }) {
   if (!task) return null;
+  const reward = calcTaskReward(task.ratePerMin, task.minutes);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[390px] animate-modal-pop">
@@ -85,9 +86,16 @@ export function CompleteModal({
           <p className="text-sm text-text-muted mb-4 line-clamp-2">{task.title}</p>
 
           <div className="rounded-xl bg-panel-sub border border-line p-4 mb-5 space-y-2.5 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-text-muted">赏金入账</span>
-              <b className="font-hud tabular-hud text-glow">+¥{task.coins}</b>
+              <span className="inline-flex items-baseline gap-1.5 font-hud tabular-hud">
+                {task.minutes > 0 && (
+                  <span className="text-xs text-text-muted">
+                    ¥{task.ratePerMin}/分 × {task.minutes}分 =
+                  </span>
+                )}
+                <b className="text-glow">+¥{reward}</b>
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-muted">连续执行</span>
@@ -216,7 +224,6 @@ export function SettingsModal({
   hostName,
   themeMode,
   styleTheme,
-  holidayDays,
   soundEnabled,
   authToken,
   syncStatus,
@@ -224,7 +231,6 @@ export function SettingsModal({
   onSaveName,
   onSetThemeMode,
   onSetStyle,
-  onSetHolidayDays,
   onToggleSound,
   onCopyToken,
   onCopyApiGuide,
@@ -237,7 +243,6 @@ export function SettingsModal({
   hostName: string;
   themeMode: ThemeMode;
   styleTheme: StyleTheme;
-  holidayDays: number[];
   soundEnabled: boolean;
   authToken?: string | null;
   syncStatus?: SyncStatus;
@@ -245,7 +250,6 @@ export function SettingsModal({
   onSaveName: (name: string) => void;
   onSetThemeMode: (mode: ThemeMode) => void;
   onSetStyle: (style: StyleTheme) => void;
-  onSetHolidayDays: (days: number[]) => void;
   onToggleSound: () => void;
   onCopyToken?: () => void;
   onCopyApiGuide?: () => void;
@@ -351,41 +355,6 @@ export function SettingsModal({
                     );
                   })}
                 </div>
-              </div>
-            </div>
-
-            <div className="pt-1 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-text-sub">休息日（按周）</span>
-                <span className="text-[11px] text-text-muted font-hud tabular-hud">
-                  {holidayDays.length === 0 ? '未设' : `每周 ${holidayDays.length} 天`}
-                </span>
-              </div>
-              <div className="grid grid-cols-7 gap-1">
-                {WEEKDAY_OPTIONS.map((w) => {
-                  const active = holidayDays.includes(w.day);
-                  return (
-                    <button
-                      key={w.day}
-                      type="button"
-                      onClick={() => {
-                        const next = active
-                          ? holidayDays.filter((d) => d !== w.day)
-                          : [...holidayDays, w.day];
-                        onSetHolidayDays(
-                          WEEKDAY_OPTIONS.map((o) => o.day).filter((d) => next.includes(d))
-                        );
-                      }}
-                      className={`min-h-[34px] rounded-lg text-xs border transition-colors ${
-                        active
-                          ? 'border-primary bg-primary/15 text-glow font-bold'
-                          : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
-                      }`}
-                    >
-                      {w.label}
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
