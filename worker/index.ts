@@ -232,16 +232,36 @@ async function loadAuthedAccount(
 }
 
 const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'jade', minCoins: 5_000 },
-  { key: 'lab_canola', minCoins: 15_000 },
-  { key: 'celestial', minCoins: 40_000 },
-  { key: 'lab_cloud', minCoins: 90_000 },
-  { key: 'amethyst', minCoins: 180_000 },
-  { key: 'lab_crystal', minCoins: 360_000 },
-  { key: 'lab_halo', minCoins: 700_000 },
-  { key: 'lab_meadow', minCoins: 2_000_000 },
-  { key: 'lab_cow', minCoins: 5_000_000 },
-  { key: 'sovereign', minCoins: 10_000_000 }
+  { key: 'jade', minCoins: 3_000 },
+  { key: 'lab_canola', minCoins: 5_000 },
+  { key: 'celestial', minCoins: 8_000 },
+  { key: 'lab_canola_legendary', minCoins: 12_000 },
+  { key: 'lab_cow', minCoins: 18_000 },
+  { key: 'lab_canola_mythic', minCoins: 25_000 },
+  { key: 'lab_cloud', minCoins: 35_000 },
+  { key: 'jade_legendary', minCoins: 50_000 },
+  { key: 'lab_cow_legendary', minCoins: 70_000 },
+  { key: 'amethyst', minCoins: 90_000 },
+  { key: 'lab_cow_mythic', minCoins: 120_000 },
+  { key: 'lab_crystal', minCoins: 160_000 },
+  { key: 'celestial_legendary', minCoins: 220_000 },
+  { key: 'lab_halo', minCoins: 300_000 },
+  { key: 'jade_mythic', minCoins: 400_000 },
+  { key: 'lab_cloud_legendary', minCoins: 550_000 },
+  { key: 'lab_meadow', minCoins: 750_000 },
+  { key: 'lab_halo_legendary', minCoins: 950_000 },
+  { key: 'celestial_mythic', minCoins: 1_200_000 },
+  { key: 'amethyst_legendary', minCoins: 1_600_000 },
+  { key: 'lab_halo_mythic', minCoins: 2_000_000 },
+  { key: 'lab_crystal_legendary', minCoins: 2_600_000 },
+  { key: 'sovereign', minCoins: 3_200_000 },
+  { key: 'lab_cloud_mythic', minCoins: 4_000_000 },
+  { key: 'lab_meadow_legendary', minCoins: 4_800_000 },
+  { key: 'amethyst_mythic', minCoins: 5_600_000 },
+  { key: 'sovereign_legendary', minCoins: 6_500_000 },
+  { key: 'lab_crystal_mythic', minCoins: 7_500_000 },
+  { key: 'lab_meadow_mythic', minCoins: 8_800_000 },
+  { key: 'sovereign_mythic', minCoins: 10_000_000 }
 ];
 
 function enforceStyleEligibility(state: Record<string, unknown>): void {

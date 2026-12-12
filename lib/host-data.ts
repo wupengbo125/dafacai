@@ -1,10 +1,6 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
-export type AccentTheme =
-  | 'cyber'
-  | 'moss'
-  | 'mist'
-  | 'mauve'
+export type TieredBaseSkin =
   | 'jade'
   | 'celestial'
   | 'amethyst'
@@ -15,12 +11,23 @@ export type AccentTheme =
   | 'lab_cloud'
   | 'lab_crystal'
   | 'lab_meadow';
+
+export type BaseVisualTheme =
+  | 'cyber'
+  | 'moss'
+  | 'mist'
+  | 'mauve'
+  | TieredBaseSkin;
+
+export type AccentTheme =
+  | BaseVisualTheme
+  | `${TieredBaseSkin}_legendary`
+  | `${TieredBaseSkin}_mythic`;
 export type StyleTheme = AccentTheme;
 
-export type RarityTier = 'rare' | 'epic' | 'legendary' | 'mythic';
+export type RarityTier = 'epic' | 'legendary' | 'mythic';
 
 export const RARITY_META: Record<RarityTier, { label: string }> = {
-  rare: { label: '稀有' },
   epic: { label: '史诗' },
   legendary: { label: '传说' },
   mythic: { label: '典藏' }
@@ -28,6 +35,7 @@ export const RARITY_META: Record<RarityTier, { label: string }> = {
 
 export interface ThemeOption {
   key: AccentTheme;
+  visualKey?: BaseVisualTheme;
   label: string;
   swatch: string;
   swatchGradient?: string;
@@ -104,110 +112,143 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
   { key: 'mauve', label: '藕灰', swatch: '#C49FC0' }
 ];
 
-export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
+interface SkinPaletteDef {
+  base: TieredBaseSkin;
+  label: string;
+  swatch: string;
+  swatchGradient: string;
+  topBarColor?: string;
+  topBarColorDark?: string;
+  tiers: {
+    epic: [number, string];
+    legendary: [number, string];
+    mythic: [number, string];
+  };
+}
+
+const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
   {
-    key: 'jade',
+    base: 'jade',
     label: '青瓷雅韵',
     swatch: '#6FA395',
     swatchGradient: 'linear-gradient(135deg, #9ec4b8, #6fa395, #4b7368)',
-    minCoins: 5_000,
-    tierTag: '¥5千',
-    rarity: 'rare'
+    tiers: { epic: [3_000, '¥3千'], legendary: [50_000, '¥5万'], mythic: [400_000, '¥40万'] }
   },
   {
-    key: 'lab_canola',
+    base: 'lab_canola',
     label: '樱雾粉霞',
     swatch: '#DE8BB3',
     swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
     topBarColor: '#f4e2ec',
     topBarColorDark: '#09090d',
-    minCoins: 15_000,
-    tierTag: '¥1.5万',
-    rarity: 'mythic'
+    tiers: { epic: [5_000, '¥5千'], legendary: [12_000, '¥1.2万'], mythic: [25_000, '¥2.5万'] }
   },
   {
-    key: 'celestial',
+    base: 'celestial',
     label: '雾岚空间',
     swatch: '#7FA6C4',
     swatchGradient: 'linear-gradient(135deg, #c2d8e8, #7fa6c4, #557691)',
-    minCoins: 40_000,
-    tierTag: '¥4万',
-    rarity: 'epic'
+    tiers: { epic: [8_000, '¥8千'], legendary: [220_000, '¥22万'], mythic: [1_200_000, '¥120万'] }
   },
   {
-    key: 'lab_cloud',
-    label: '极光晨雾',
-    swatch: '#7FB3D9',
-    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
-    topBarColor: '#d9e8f8',
-    topBarColorDark: '#09090d',
-    minCoins: 90_000,
-    tierTag: '¥9万',
-    rarity: 'legendary'
-  },
-  {
-    key: 'amethyst',
-    label: '灰紫星谕',
-    swatch: '#9E8FB2',
-    swatchGradient: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
-    minCoins: 180_000,
-    tierTag: '¥18万',
-    rarity: 'rare'
-  },
-  {
-    key: 'lab_crystal',
-    label: '琉璃水波',
-    swatch: '#73B9D9',
-    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
-    topBarColor: '#d6eef4',
-    topBarColorDark: '#09090d',
-    minCoins: 360_000,
-    tierTag: '¥36万',
-    rarity: 'epic'
-  },
-  {
-    key: 'lab_halo',
-    label: '碎钻粉紫',
-    swatch: '#B98AE0',
-    swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
-    topBarColor: '#ece0f4',
-    topBarColorDark: '#09090d',
-    minCoins: 700_000,
-    tierTag: '¥70万',
-    rarity: 'mythic'
-  },
-  {
-    key: 'lab_meadow',
-    label: '青岚玉露',
-    swatch: '#6BA368',
-    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
-    topBarColor: '#dcece4',
-    topBarColorDark: '#09090d',
-    minCoins: 2_000_000,
-    tierTag: '¥200万',
-    rarity: 'rare'
-  },
-  {
-    key: 'lab_cow',
+    base: 'lab_cow',
     label: '星梦浅紫',
     swatch: '#9B8CE0',
     swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
     topBarColor: '#e6dff5',
     topBarColorDark: '#09090d',
-    minCoins: 5_000_000,
-    tierTag: '¥500万',
-    rarity: 'legendary'
+    tiers: { epic: [18_000, '¥1.8万'], legendary: [70_000, '¥7万'], mythic: [120_000, '¥12万'] }
   },
   {
-    key: 'sovereign',
+    base: 'lab_cloud',
+    label: '极光晨雾',
+    swatch: '#7FB3D9',
+    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
+    topBarColor: '#d9e8f8',
+    topBarColorDark: '#09090d',
+    tiers: { epic: [35_000, '¥3.5万'], legendary: [550_000, '¥55万'], mythic: [4_000_000, '¥400万'] }
+  },
+  {
+    base: 'amethyst',
+    label: '灰紫星谕',
+    swatch: '#9E8FB2',
+    swatchGradient: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
+    tiers: { epic: [90_000, '¥9万'], legendary: [1_600_000, '¥160万'], mythic: [5_600_000, '¥560万'] }
+  },
+  {
+    base: 'lab_crystal',
+    label: '琉璃水波',
+    swatch: '#73B9D9',
+    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
+    topBarColor: '#d6eef4',
+    topBarColorDark: '#09090d',
+    tiers: { epic: [160_000, '¥16万'], legendary: [2_600_000, '¥260万'], mythic: [7_500_000, '¥750万'] }
+  },
+  {
+    base: 'lab_halo',
+    label: '碎钻粉紫',
+    swatch: '#B98AE0',
+    swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
+    topBarColor: '#ece0f4',
+    topBarColorDark: '#09090d',
+    tiers: { epic: [300_000, '¥30万'], legendary: [950_000, '¥95万'], mythic: [2_000_000, '¥200万'] }
+  },
+  {
+    base: 'lab_meadow',
+    label: '青岚玉露',
+    swatch: '#6BA368',
+    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
+    topBarColor: '#dcece4',
+    topBarColorDark: '#09090d',
+    tiers: { epic: [750_000, '¥75万'], legendary: [4_800_000, '¥480万'], mythic: [8_800_000, '¥880万'] }
+  },
+  {
+    base: 'sovereign',
     label: '星曜御令',
     swatch: '#B8C4E8',
     swatchGradient: 'linear-gradient(135deg, #1b1f33 0%, #8f9ed4 52%, #d8c8f5 100%)',
-    minCoins: 10_000_000,
-    tierTag: '¥1000万',
-    rarity: 'mythic'
+    tiers: { epic: [3_200_000, '¥320万'], legendary: [6_500_000, '¥650万'], mythic: [10_000_000, '¥1000万'] }
   }
 ];
+
+export const TIERED_SKIN_OPTIONS: ThemeOption[] = SKIN_PALETTE_DEFS.flatMap((def): ThemeOption[] => [
+  {
+    key: def.base,
+    visualKey: def.base,
+    label: def.label,
+    swatch: def.swatch,
+    swatchGradient: def.swatchGradient,
+    topBarColor: def.topBarColor,
+    topBarColorDark: def.topBarColorDark,
+    minCoins: def.tiers.epic[0],
+    tierTag: def.tiers.epic[1],
+    rarity: 'epic'
+  },
+  {
+    key: `${def.base}_legendary`,
+    visualKey: def.base,
+    label: def.label,
+    swatch: def.swatch,
+    swatchGradient: def.swatchGradient,
+    topBarColor: def.topBarColor,
+    topBarColorDark: def.topBarColorDark,
+    minCoins: def.tiers.legendary[0],
+    tierTag: def.tiers.legendary[1],
+    rarity: 'legendary'
+  },
+  {
+    key: `${def.base}_mythic`,
+    visualKey: def.base,
+    label: def.label,
+    swatch: def.swatch,
+    swatchGradient: def.swatchGradient,
+    topBarColor: def.topBarColor,
+    topBarColorDark: def.topBarColorDark,
+    minCoins: def.tiers.mythic[0],
+    tierTag: def.tiers.mythic[1],
+    rarity: 'mythic'
+  }
+]).sort((a, b) => (a.minCoins ?? 0) - (b.minCoins ?? 0));
 
 export const ACCENT_OPTIONS: ThemeOption[] = [
   ...BASE_ACCENT_OPTIONS,
@@ -266,6 +307,11 @@ export function resolveAllowedSoundTheme(
 
 export function getThemeOption(key: StyleTheme): ThemeOption {
   return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS.find((t) => t.key === 'mist') || BASE_ACCENT_OPTIONS[0];
+}
+
+export function getSkinVisualKey(key: StyleTheme): BaseVisualTheme {
+  const opt = getThemeOption(key);
+  return (opt.visualKey || opt.key) as BaseVisualTheme;
 }
 
 export function getThemeTopBarColor(key: StyleTheme, resolvedMode: ResolvedThemeMode): string {
@@ -360,14 +406,14 @@ export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '专属免费', category: 'system', motion: 'run' },
-  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 2_000, tierTag: '¥2千', rarity: 'rare', category: 'system', motion: 'run' },
+  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 2_000, tierTag: '¥2千', rarity: 'epic', category: 'system', motion: 'run' },
   { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 25_000, tierTag: '¥2.5万', rarity: 'epic', category: 'system', motion: 'fly' },
   { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 60_000, tierTag: '¥6万', rarity: 'mythic', category: 'system', motion: 'fly' },
-  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', rarity: 'rare', category: 'system', motion: 'fly' },
-  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 450_000, tierTag: '¥45万', rarity: 'rare', category: 'system', motion: 'fly' },
+  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', rarity: 'epic', category: 'system', motion: 'fly' },
+  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 450_000, tierTag: '¥45万', rarity: 'epic', category: 'system', motion: 'fly' },
   { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 1_500_000, tierTag: '¥150万', rarity: 'epic', category: 'system', motion: 'run' },
   { key: 'butterfly_dress', label: '霓裳蝶灵', title: '轻纱彩蝶灵', minCoins: 2_800_000, tierTag: '¥280万', rarity: 'mythic', category: 'system', motion: 'fly' },
-  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 3_800_000, tierTag: '¥380万', rarity: 'rare', category: 'system', motion: 'fly' },
+  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 3_800_000, tierTag: '¥380万', rarity: 'epic', category: 'system', motion: 'fly' },
   { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 6_500_000, tierTag: '¥650万', rarity: 'legendary', category: 'system', motion: 'fly' },
   { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 8_000_000, tierTag: '¥800万', rarity: 'epic', category: 'system', motion: 'fly' },
   { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 8_800_000, tierTag: '¥880万', rarity: 'epic', category: 'system', motion: 'fly' }

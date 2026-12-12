@@ -15,6 +15,7 @@ import {
   isSoundUnlocked,
   isSpiritUnlocked,
   isThemeUnlocked,
+  type RarityTier,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
@@ -286,6 +287,7 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
+  const [skinFilter, setSkinFilter] = useState<'all' | 'free' | RarityTier>('all');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -364,6 +366,18 @@ export function SettingsModal({
                   const nextRank = getNextWealthRank(coins);
                   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
                   const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
+                  const filteredSkins = officialSkins.filter((opt) => {
+                    if (skinFilter === 'all') return true;
+                    if (skinFilter === 'free') return !opt.rarity;
+                    return opt.rarity === skinFilter;
+                  });
+                  const filterTabs: { key: 'all' | 'free' | RarityTier; label: string }[] = [
+                    { key: 'all', label: '全部' },
+                    { key: 'free', label: '免费' },
+                    { key: 'epic', label: '史诗' },
+                    { key: 'legendary', label: '传说' },
+                    { key: 'mythic', label: '典藏' }
+                  ];
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -373,8 +387,24 @@ export function SettingsModal({
                           {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
                         </span>
                       </div>
+                      <div className="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar">
+                        {filterTabs.map((tab) => (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setSkinFilter(tab.key)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 border ${
+                              skinFilter === tab.key
+                                ? 'border-primary bg-primary/15 text-glow'
+                                : 'border-line bg-panel-sub/70 text-text-muted hover:text-text-main'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
                       <div className="grid grid-cols-2 gap-1.5">
-                        {officialSkins.map((opt) => {
+                        {filteredSkins.map((opt) => {
                           const minCoins = opt.minCoins ?? 0;
                           const unlocked = isThemeUnlocked(opt.key, coins);
                           const active = styleTheme === opt.key;

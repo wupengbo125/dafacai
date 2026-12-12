@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   calcStreakMultiplier,
   calcTaskRewardWithStreak,
+  getSkinVisualKey,
   getThemeOption,
   rerollCost,
   type HostState,
@@ -457,7 +458,8 @@ export function DirectiveTerminal({
 
   const handleCelebratedComplete = () => {
     if (haloBurst) return;
-    if (spirit || activeStyle === 'lab_halo') {
+    const visualStyle = getSkinVisualKey(activeStyle);
+    if (spirit || visualStyle === 'lab_halo') {
       setHaloBurst(true);
       window.setTimeout(() => {
         setHaloBurst(false);
@@ -469,7 +471,8 @@ export function DirectiveTerminal({
   };
 
   const renderWorldLabCard = () => {
-    const slug = activeStyle.startsWith('lab_') ? activeStyle.slice(4) : activeStyle;
+    const visualStyle = getSkinVisualKey(activeStyle);
+    const slug = visualStyle.startsWith('lab_') ? visualStyle.slice(4) : visualStyle;
     const metaMap: Record<string, { badge: string; seal?: string }> = {
       halo: { badge: '碎钻粉紫 · PRISM' },
       canola: { badge: '樱雾粉霞 · SAKURA' },
@@ -578,12 +581,13 @@ export function DirectiveTerminal({
     );
   };
 
+  const visualStyle = getSkinVisualKey(activeStyle);
   const useCompactCard =
     isWorldLabTheme(activeStyle) ||
-    activeStyle === 'jade' ||
-    activeStyle === 'amethyst' ||
-    activeStyle === 'sovereign';
-  const body = activeStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout();
+    visualStyle === 'jade' ||
+    visualStyle === 'amethyst' ||
+    visualStyle === 'sovereign';
+  const body = visualStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout();
 
   const activeRarity = getThemeOption(activeStyle).rarity;
   const isMythicSkin = activeRarity === 'legendary' || activeRarity === 'mythic';

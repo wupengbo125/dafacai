@@ -1336,16 +1336,6 @@ html[data-mode="dark"] .world-art-meadow .atmos-orb-c { background: radial-gradi
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-.rarity-pill-rare {
-  color: #3b82f6;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.28);
-}
-html[data-mode="dark"] .rarity-pill-rare {
-  color: #7cc0ff;
-  background: rgba(104, 181, 255, 0.14);
-  border-color: rgba(104, 181, 255, 0.30);
-}
 .rarity-pill-epic {
   color: #8b5cf6;
   background: rgba(139, 92, 246, 0.14);

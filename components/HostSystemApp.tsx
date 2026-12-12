@@ -16,6 +16,7 @@ import {
   formatCompactAmount,
   getSoundOption,
   getSpiritOption,
+  getSkinVisualKey,
   getThemeOption,
   isSoundUnlocked,
   isSpiritUnlocked,
@@ -76,12 +77,13 @@ function resolveThemeMode(mode: ThemeMode): ResolvedThemeMode {
 function applyAppearance(mode: ThemeMode, accent: StyleTheme): void {
   const resolved = resolveThemeMode(mode);
   document.documentElement.setAttribute('data-mode', resolved);
+  const visualKey = getSkinVisualKey(accent);
   const rarity = getThemeOption(accent).rarity || 'common';
-  document.documentElement.setAttribute('data-accent', accent);
+  document.documentElement.setAttribute('data-accent', visualKey);
   document.documentElement.setAttribute('data-rarity', rarity);
   document.documentElement.removeAttribute('data-style');
   document.body.setAttribute('data-mode', resolved);
-  document.body.setAttribute('data-accent', accent);
+  document.body.setAttribute('data-accent', visualKey);
   document.body.setAttribute('data-rarity', rarity);
   document.body.removeAttribute('data-style');
   const topBarColor = getThemeTopBarColor(accent, resolved);

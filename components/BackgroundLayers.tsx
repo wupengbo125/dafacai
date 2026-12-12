@@ -1,14 +1,15 @@
 'use client';
 
-import type { StyleTheme } from '@/lib/host-data';
+import { getSkinVisualKey, type StyleTheme } from '@/lib/host-data';
 
 export function isWorldLabTheme(styleTheme: StyleTheme): boolean {
-  return styleTheme.startsWith('lab_');
+  return getSkinVisualKey(styleTheme).startsWith('lab_');
 }
 
 export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
-  const isWorldLab = isWorldLabTheme(styleTheme);
-  const worldSlug = isWorldLab ? styleTheme.slice(4) : '';
+  const visual = getSkinVisualKey(styleTheme);
+  const isWorldLab = visual.startsWith('lab_');
+  const worldSlug = isWorldLab ? visual.slice(4) : '';
   return (
     <>
       {isWorldLab && (
@@ -19,14 +20,14 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
           <div className="atmos-top-seam" />
         </div>
       )}
-      {styleTheme === 'jade' && (
+      {visual === 'jade' && (
         <div className="theme-stage theme-stage-jade" aria-hidden="true">
           <span className="crystal-orb crystal-orb-a" />
           <span className="crystal-orb crystal-orb-b" />
         </div>
       )}
 
-      {styleTheme === 'celestial' && (
+      {visual === 'celestial' && (
         <div className="theme-stage theme-stage-celestial" aria-hidden="true">
           <div className="aurora-curtain aurora-curtain-a" />
           <div className="aurora-curtain aurora-curtain-b" />
@@ -38,7 +39,7 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
         </div>
       )}
 
-      {styleTheme === 'amethyst' && (
+      {visual === 'amethyst' && (
         <div className="theme-stage theme-stage-amethyst" aria-hidden="true">
           <div className="astral-stars" />
           <div className="astral-nebula-a" />
@@ -61,7 +62,7 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
       )}
 
 
-      {styleTheme === 'sovereign' && (
+      {visual === 'sovereign' && (
         <div className="theme-stage theme-stage-sovereign" aria-hidden="true">
           <div className="sovereign-rays" />
           <div className="sovereign-halo" />
