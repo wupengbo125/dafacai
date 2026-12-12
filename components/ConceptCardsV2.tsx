@@ -1,6 +1,5 @@
 'use client';
 
-import { taskTimeWindowsLabel } from '@/lib/host-data';
 import type { ConceptCardProps } from '@/components/ConceptCards';
 import { IconBolt, IconRefresh } from '@/components/Icons';
 
@@ -16,6 +15,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
     state,
     task,
     reward,
+    streakMult,
     totalSec,
     secondsLeft,
     running,
@@ -32,7 +32,8 @@ export function ConceptCardV2(p: ConceptCardProps) {
   } = p;
 
   const seq = String(state.directiveSeq).padStart(3, '0');
-  const winLabel = taskTimeWindowsLabel(task);
+  const streakTag = streakMult > 1 ? `${state.streak} (×${streakMult})` : `${state.streak}`;
+  const durLabel = task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认';
   const rerollShort = rerollExhausted
     ? '已用完'
     : nextRerollCost === 0
@@ -57,7 +58,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
           <div className="gv11-screen p-3 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-hud tabular-hud">
               <span className="text-glow font-bold">+¥{reward}</span>
-              <span className="text-text-muted truncate max-w-[160px]">{winLabel}</span>
+              <span className="text-text-muted">{durLabel}</span>
             </div>
             <h2 className="text-lg font-bold leading-snug text-text-main line-clamp-2">
               {task.title}
@@ -130,7 +131,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
       <div className="grid grid-cols-12 gap-2">
         {/* 左上主任务块 */}
         <div className="col-span-8 gv12-tile p-3.5 flex flex-col justify-between min-h-[126px]">
-          <div className="text-[10px] font-hud tracking-widest text-glow">#{seq} · {winLabel}</div>
+          <div className="text-[10px] font-hud tracking-widest text-glow">#{seq} · {durLabel}</div>
           <div className="space-y-1 mt-1">
             <h2 className="text-lg font-bold leading-snug text-text-main line-clamp-2">{task.title}</h2>
             <p className="text-[11px] text-text-sub leading-snug line-clamp-2">{task.desc}</p>
@@ -142,7 +143,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
           <span className="text-[10px] font-hud tracking-wider opacity-80">BOUNTY</span>
           <div className="font-hud tabular-hud">
             <div className="text-xl font-black leading-none">¥{reward}</div>
-            <div className="text-[10px] opacity-80 mt-1">连胜 {state.streak}</div>
+            <div className="text-[10px] opacity-80 mt-1">连胜 {streakTag}</div>
           </div>
         </div>
 
@@ -236,7 +237,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
                 </button>
               </div>
             )}
-            <span className="text-[10px] font-hud text-text-muted">{winLabel} · 连胜 {state.streak}</span>
+            <span className="text-[10px] font-hud text-text-muted">{durLabel} · 连胜 {streakTag}</span>
           </div>
         </div>
 
@@ -270,7 +271,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
     return (
       <div className="space-y-2.5 px-1">
         <div className="text-center text-[10px] font-hud text-text-muted">
-          系统消息 · #{seq} · {winLabel}
+          系统消息 · #{seq} · {durLabel}
         </div>
 
         {/* 左：系统气泡 1 */}
@@ -336,7 +337,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
         <div className="gv15-plaque p-4 space-y-2.5 text-center">
           <div className="flex items-center justify-between text-[10px] font-hud text-text-muted border-b border-line pb-1.5">
             <span>悬赏令 · {seq}</span>
-            <span>连胜 {state.streak}</span>
+            <span>连胜 {streakTag}</span>
           </div>
 
           <div className="inline-block px-3 py-0.5 border border-primary/50 text-xs font-hud tabular-hud text-positive font-bold">
@@ -357,7 +358,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
             </div>
           )}
 
-          <div className="text-[10px] font-hud text-text-muted">{winLabel}</div>
+          
 
           <div className="flex items-center gap-2 pt-1">
             <button type="button" onClick={onComplete} className="btn-hud-primary flex-1 py-2.5 text-sm tracking-widest">
@@ -418,7 +419,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
               {timerBtnLabel}
             </button>
           ) : (
-            <span className="text-[11px] font-hud text-text-muted">{winLabel}</span>
+            <span className="text-[11px] font-hud text-text-muted">{durLabel}</span>
           )}
 
           <button type="button" onClick={onComplete} className="gv16-ignition">
@@ -458,7 +459,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
           <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
 
           <div className="text-[11px] font-hud text-text-muted">
-            {winLabel} · 连胜 {state.streak}
+            {durLabel} · 连胜 {streakTag}
           </div>
 
           {task.minutes > 0 && (
@@ -523,7 +524,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
           </div>
           <div className="flex items-center justify-between text-[11px] font-hud tabular-hud text-text-muted">
             <span>{task.minutes > 0 ? fmt(secondsLeft) : 'INSTANT'}</span>
-            <span>{winLabel} · 连胜 {state.streak}</span>
+            <span>{durLabel} · 连胜 {streakTag}</span>
           </div>
         </div>
 
@@ -584,9 +585,9 @@ export function ConceptCardV2(p: ConceptCardProps) {
 
           <div className="flex items-end justify-between font-hud tabular-hud pt-2 border-t border-line/60">
             <div>
-              <div className="text-[9px] tracking-[0.22em] text-text-muted">CARDHOLDER · STREAK {state.streak}</div>
+              <div className="text-[9px] tracking-[0.22em] text-text-muted">CARDHOLDER · 连胜 {streakTag}</div>
               <div className="text-sm font-bold tracking-[0.18em] text-glow mt-0.5">
-                {seq} · {task.minutes > 0 ? fmt(secondsLeft) : 'INSTANT'} · {winLabel}
+                {seq} · {task.minutes > 0 ? fmt(secondsLeft) : 'INSTANT'}
               </div>
             </div>
             {task.minutes > 0 && (
@@ -620,7 +621,7 @@ export function ConceptCardV2(p: ConceptCardProps) {
   return (
     <div className="px-2 py-2 space-y-4 text-center">
       <div className="text-[11px] font-hud tracking-[0.28em] text-text-muted">
-        DIRECTIVE {seq} · {winLabel} · STREAK {state.streak}
+        DIRECTIVE {seq} · 连胜 {streakTag}
       </div>
 
       <div className="font-hud tabular-hud text-[52px] font-extralight tracking-tight text-glow leading-none">

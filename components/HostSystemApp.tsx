@@ -12,6 +12,7 @@ import {
   saveHostState,
   backfillLedger,
   calcTaskReward,
+  calcTaskRewardWithStreak,
   formatCompactAmount,
   getSoundOption,
   getSpiritOption,
@@ -577,7 +578,7 @@ export function HostSystemApp() {
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
-    const reward = calcTaskReward(currentTask.ratePerMin, currentTask.minutes);
+    const reward = calcTaskRewardWithStreak(currentTask.ratePerMin, currentTask.minutes, state.streak);
     const snapshot: TaskItem = { ...currentTask, coins: reward };
     const today = todayStr();
     const at = nowStamp();
@@ -635,14 +636,24 @@ export function HostSystemApp() {
 
   // 主动汇报违纪：记一笔过，直接扣赏金（可扣成负数，欠账）
   const handleManualEntry = (title: string, amount: number) => {
+    const isDeduction = amount < 0;
+    const hadStreak = isDeduction && state.streak > 0;
     updateState((prev) => ({
       ...prev,
+      streak: isDeduction ? 0 : prev.streak,
       coins: round2(prev.coins + amount),
       ledger: [...prev.ledger, { id: Date.now(), title, amount, at: nowStamp() }]
     }));
     setDemeritOpen(false);
     SoundFX.ding();
-    pushToast(amount > 0 ? `已记账，增加 ¥${amount}` : `已记账，扣除 ¥${-amount}`, amount > 0 ? 'ok' : 'warn');
+    pushToast(
+      amount > 0
+        ? `已记账，增加 ¥${amount}`
+        : hadStreak
+          ? `已记账，扣除 ¥${-amount}，连胜已归零`
+          : `已记账，扣除 ¥${-amount}`,
+      amount > 0 ? 'ok' : 'warn'
+    );
   };
 
   const handleTimerDone = useCallback(() => {

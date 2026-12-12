@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  calcTaskReward,
+  calcStreakMultiplier,
+  calcTaskRewardWithStreak,
   rerollCost,
-  taskTimeWindowsLabel,
   type HostState,
   type SpiritKey,
   type StyleTheme,
@@ -55,7 +55,9 @@ export function DirectiveTerminal({
   const rerollExhausted = rerollCount >= rerollMax;
   const nextRerollCost = rerollExhausted ? 0 : rerollCost(rerollCount);
   const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
-  const reward = task ? calcTaskReward(task.ratePerMin, task.minutes) : 0;
+  const streakMult = calcStreakMultiplier(state.streak);
+  const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, task.minutes, state.streak) : 0;
+  const streakTag = streakMult > 1 ? `${state.streak} (×${streakMult})` : `${state.streak}`;
   const timer =
     task && state.timer && state.timer.taskId === task.id && state.timer.totalSec === totalSec
       ? state.timer
@@ -210,7 +212,7 @@ export function DirectiveTerminal({
           </span>
         </div>
         <span className="text-[11px] font-hud tabular-hud text-text-muted">
-          完成 <b className="text-text-main">{state.completed}</b> · 连胜 <b className="text-positive">{state.streak}</b>
+          完成 <b className="text-text-main">{state.completed}</b> · 连胜 <b className="text-positive">{streakTag}</b>
         </span>
       </div>
 
@@ -224,9 +226,9 @@ export function DirectiveTerminal({
           </div>
         </div>
         <div className="rounded-lg bg-panel-sub/90 border border-line px-3 py-2.5">
-          <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">窗口 / 时长</div>
+          <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">执行时长</div>
           <div className="text-xs font-semibold text-glow mt-1.5 font-hud tabular-hud truncate">
-            {task.minutes > 0 ? `${task.minutes}m` : '即时'} · {taskTimeWindowsLabel(task)}
+            {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
           </div>
         </div>
       </div>
@@ -296,7 +298,7 @@ export function DirectiveTerminal({
             <span>·</span>
             <span>已执行 {state.completed}</span>
             <span>·</span>
-            <span className="text-positive">连胜 {state.streak}</span>
+            <span className="text-positive">连胜 {streakTag}</span>
           </span>
         </div>
 
@@ -357,9 +359,6 @@ export function DirectiveTerminal({
         )}
 
         <div className="flex items-center justify-center gap-2 flex-wrap text-[11px] text-text-muted font-hud tabular-hud">
-          <span className="px-2.5 py-1 rounded-full bg-panel-sub/70 border border-line">
-            {taskTimeWindowsLabel(task)}
-          </span>
           {task.minutes > 0 && (
             <span className="px-2.5 py-1 rounded-full bg-panel-sub/70 border border-line">
               {task.minutes} 分钟 · ¥{task.ratePerMin}/分
@@ -402,8 +401,6 @@ export function DirectiveTerminal({
       <div className="flex items-center justify-center gap-2.5 text-xs font-hud tabular-hud text-text-sub py-2 border-y border-line">
         <span>{task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}</span>
         <span className="text-primary/60">◆</span>
-        <span>{taskTimeWindowsLabel(task)}</span>
-        <span className="text-primary/60">◆</span>
         <span className="font-bold text-positive">+¥{reward}</span>
       </div>
 
@@ -429,7 +426,7 @@ export function DirectiveTerminal({
       )}
 
       <div className="text-[11px] text-text-muted font-hud tabular-hud">
-        已历 {state.completed} 签 · 连胜 {state.streak} 次{task.repeatMode === 'multi' ? ' · 一日多次' : ''}
+        已历 {state.completed} 签 · 连胜 {streakTag} 次{task.repeatMode === 'multi' ? ' · 一日多次' : ''}
       </div>
 
       {renderActions(`应谕归账 · ¥${reward}`)}
@@ -457,7 +454,7 @@ export function DirectiveTerminal({
         <div className="flex items-center gap-2 text-[11px] font-hud tracking-[0.18em] text-glow">
           <span>CHRONO NO.{seqPadded}</span>
           <span className="h-px w-8 bg-primary/50" />
-          <span className="text-text-muted">连胜 {state.streak}</span>
+          <span className="text-text-muted">连胜 {streakTag}</span>
         </div>
         <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main pr-12">
           {task.title}
@@ -467,7 +464,7 @@ export function DirectiveTerminal({
 
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-line text-xs font-hud tabular-hud">
         <span className="text-text-muted">
-          {taskTimeWindowsLabel(task)} · {task.minutes > 0 ? `${task.minutes}m` : '即时'}
+          {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
           {task.repeatMode === 'multi' ? ' · 多次' : ''}
         </span>
         <span className="text-base font-bold text-positive">+¥{reward}</span>
@@ -519,7 +516,7 @@ export function DirectiveTerminal({
             天命御令 · 第 {seqPadded} 诏
           </div>
           <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
-            {state.name || '宿主'}亲启 · 已成 {state.completed} · 连胜 {state.streak}
+            {state.name || '宿主'}亲启 · 已成 {state.completed} · 连胜 {streakTag}
           </div>
         </div>
         {/* 御赐赏金印章 */}
@@ -542,9 +539,6 @@ export function DirectiveTerminal({
       <div className="flex items-center gap-2 flex-wrap text-xs font-hud tabular-hud text-text-muted">
         <span className="px-2.5 py-1 rounded-md bg-panel-sub/80 border border-line text-glow">
           {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
-        </span>
-        <span className="px-2.5 py-1 rounded-md bg-panel-sub/80 border border-line">
-          {taskTimeWindowsLabel(task)}
         </span>
         {task.repeatMode === 'multi' && (
           <span className="px-2.5 py-1 rounded-md bg-primary/12 text-glow">一日多次</span>
@@ -618,9 +612,6 @@ export function DirectiveTerminal({
                   <span>即时确认</span>
                 </>
               )}
-            </span>
-            <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub font-hud tabular-hud">
-              {taskTimeWindowsLabel(task)}
             </span>
             {task.repeatMode === 'multi' && (
               <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
@@ -714,6 +705,7 @@ export function DirectiveTerminal({
               state={state}
               task={task}
               reward={reward}
+              streakMult={streakMult}
               totalSec={totalSec}
               secondsLeft={secondsLeft}
               running={running}

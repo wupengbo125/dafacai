@@ -628,6 +628,21 @@ export function calcTaskReward(ratePerMin: number, minutes: number): number {
   return round2(rate * effectiveMins);
 }
 
+/** 连胜赏金倍率：每满 5 连胜线性 +5%，100 连胜封顶 2.0 倍 */
+export function calcStreakMultiplier(streak: number): number {
+  const safe = Math.max(0, Math.floor(Number.isFinite(streak) ? streak : 0));
+  const steps = Math.min(20, Math.floor(safe / 5));
+  return Math.round((1 + steps * 0.05) * 100) / 100;
+}
+
+/** 计算含连胜加成的实际赏金（有加成时四舍五入） */
+export function calcTaskRewardWithStreak(ratePerMin: number, minutes: number, streak: number): number {
+  const base = calcTaskReward(ratePerMin, minutes);
+  const mult = calcStreakMultiplier(streak);
+  if (mult <= 1) return base;
+  return Math.round(base * mult);
+}
+
 export function timeRangeLabel(startTime: string, endTime: string): string {
   const start = normalizeTimeStr(startTime, '00:00');
   const end = normalizeTimeStr(endTime, '23:59');
