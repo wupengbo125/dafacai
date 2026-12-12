@@ -12,7 +12,7 @@ import {
   type TimerState
 } from '@/lib/host-data';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
-import { TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
+import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { ConceptCard, isConceptTheme } from '@/components/ConceptCards';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
 
@@ -132,7 +132,8 @@ export function DirectiveTerminal({
     <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
-        onClick={onComplete}
+        disabled={haloBurst}
+        onClick={handleCelebratedComplete}
         className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
       >
         <IconBolt className="w-4 h-4" />
@@ -678,13 +679,17 @@ export function DirectiveTerminal({
     </div>
   );
 
-  const handleHaloComplete = () => {
+  const handleCelebratedComplete = () => {
     if (haloBurst) return;
-    setHaloBurst(true);
-    window.setTimeout(() => {
-      setHaloBurst(false);
+    if (spirit || activeStyle === 'lab_halo') {
+      setHaloBurst(true);
+      window.setTimeout(() => {
+        setHaloBurst(false);
+        onComplete();
+      }, 960);
+    } else {
       onComplete();
-    }, 980);
+    }
   };
 
   const handleHaloSpiritTap = () => {
@@ -713,8 +718,8 @@ export function DirectiveTerminal({
             <span className="halo-stardust halo-stardust-3" aria-hidden="true" />
             <span className="halo-stardust halo-stardust-4" aria-hidden="true" />
             <img
-              src="/lab-skins/halo-spirit.webp"
-              alt="光翼小灵"
+              src={`/spirits/${spirit || 'fox'}.webp`}
+              alt="护法神兽"
               className="halo-spirit-img w-full h-full object-contain pointer-events-none select-none"
             />
           </button>
@@ -787,7 +792,7 @@ export function DirectiveTerminal({
         <button
           type="button"
           disabled={haloBurst}
-          onClick={handleHaloComplete}
+          onClick={handleCelebratedComplete}
           className="halo-cta-pill w-full max-w-[260px]"
         >
           {haloBurst && <span className="halo-starburst" aria-hidden="true" />}
@@ -827,7 +832,11 @@ export function DirectiveTerminal({
       canola: { badge: '盛夏油菜花 · CANOLA' },
       cow: { badge: '奶油奶牛 · DAIRY' },
       crystal: { badge: '晶莹剔透 · PRISM' },
-      guofeng: { badge: '烟雨国风 · 雅令', seal: '令' }
+      guofeng: { badge: '烟雨国风 · 雅令', seal: '令' },
+      dunhuang: { badge: '敦煌飞天 · 藻井令', seal: '煌' },
+      kyoto: { badge: '京都苔寺 · 静雨' },
+      venice: { badge: '威尼斯琉璃 · MURANO' },
+      iceland: { badge: '冰岛钻石黑滩 · POLAR' }
     };
     const meta = metaMap[slug] || { badge: '世界实验室' };
 
@@ -940,6 +949,7 @@ export function DirectiveTerminal({
 
   return (
     <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
+      <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="hud-float-stage relative">
         {activeStyle !== 'lab_halo' && (
           <TaskCardSpirit
@@ -947,6 +957,7 @@ export function DirectiveTerminal({
             mood={spiritMood}
             dispatchKey={`${task.id}-${state.directiveSeq}`}
             isPreview={isSpiritPreview}
+            celebrating={haloBurst}
             onTap={onSpiritTap}
           />
         )}

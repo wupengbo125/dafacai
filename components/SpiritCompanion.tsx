@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSpiritOption, type SpiritKey } from '@/lib/host-data';
 
 export type CompanionMood = 'idle' | 'focus' | 'happy' | 'sad';
@@ -13,255 +13,185 @@ interface SpiritAvatarProps {
   animated?: boolean;
 }
 
+const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
+  fox: 'rgba(182, 224, 240, 0.55)',
+  crane: 'rgba(218, 226, 205, 0.55)',
+  phoenix: 'rgba(116, 214, 194, 0.55)',
+  dragon: 'rgba(148, 188, 246, 0.62)'
+};
+
 export function SpiritAvatar({
   spirit,
   mood = 'idle',
-  size = 84,
+  size = 96,
   className = '',
   animated = true
 }: SpiritAvatarProps) {
-  const uid = `sp-${spirit}-${size}`;
   const isHappy = mood === 'happy';
-  const isSad = mood === 'sad';
-  const isFocus = mood === 'focus';
-  const anim = animated ? 'spirit-live' : '';
+  const glow = SPIRIT_GLOW_COLOR[spirit] || 'rgba(220, 198, 145, 0.55)';
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 120 120"
-      fill="none"
-      className={`${anim} ${className}`}
+    <div
+      style={{
+        width: size,
+        height: size,
+        filter: `drop-shadow(0 8px 18px ${glow})`
+      }}
+      className={`relative select-none pointer-events-none ${animated ? 'spirit-hd-float' : ''} ${
+        isHappy ? 'scale-105' : ''
+      } ${className}`}
       aria-hidden="true"
     >
-      <defs>
-        <radialGradient id={`${uid}-glow`} cx="50%" cy="54%" r="48%">
-          <stop offset="0%" stopColor="var(--primary-bright)" stopOpacity="0.32" />
-          <stop offset="68%" stopColor="var(--primary)" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${uid}-fur`} x1="20%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor="#FAF9F6" />
-          <stop offset="60%" stopColor="#E6E9EC" />
-          <stop offset="100%" stopColor="#C4CED6" />
-        </linearGradient>
-        <linearGradient id={`${uid}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F3E5C2" />
-          <stop offset="55%" stopColor="#C8AD72" />
-          <stop offset="100%" stopColor="#947B46" />
-        </linearGradient>
-        <linearGradient id={`${uid}-phoenix`} x1="15%" y1="10%" x2="85%" y2="95%">
-          <stop offset="0%" stopColor="#D7ECE8" />
-          <stop offset="50%" stopColor="#7BAFA8" />
-          <stop offset="100%" stopColor="#587C94" />
-        </linearGradient>
-        <linearGradient id={`${uid}-dragon`} x1="15%" y1="15%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor="#E9E4F2" />
-          <stop offset="48%" stopColor="#A9B5D4" />
-          <stop offset="100%" stopColor="#7781A8" />
-        </linearGradient>
-      </defs>
+      <img
+        src={`/spirits/${spirit}.webp`}
+        alt=""
+        width={size}
+        height={size}
+        decoding="async"
+        className="w-full h-full object-contain spirit-hd-wing"
+      />
+    </div>
+  );
+}
 
-      <circle cx="60" cy="64" r="46" fill={`url(#${uid}-glow)`} className="spirit-aura-pulse" />
+/**
+ * 实时 60fps HTML5 Canvas 流光星尘粒子引擎（完成任务时触发真实金光与仙气粒子爆发）
+ */
+export function StarlightBurstCanvas({
+  active,
+  spirit
+}: {
+  active: boolean;
+  spirit?: SpiritKey | null;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-      {/* 九尾白狐：多尾独立摇曳 + 灵耳抖动 + 呼吸 + 眨眼 + 前爪趴边 */}
-      {spirit === 'fox' && (
-        <g className="spirit-body-breath">
-          <g className="spirit-tail-a">
-            <path d="M72 86 C98 88, 110 62, 98 42 C92 56, 86 64, 74 72Z" fill={`url(#${uid}-fur)`} opacity="0.94" />
-          </g>
-          <g className="spirit-tail-b">
-            <path d="M76 92 C104 94, 112 76, 104 60 C98 70, 90 76, 76 82Z" fill="#D8E2E8" opacity="0.88" />
-          </g>
-          <g className="spirit-tail-c">
-            <path d="M46 86 C22 88, 12 66, 22 48 C28 60, 36 66, 46 74Z" fill={`url(#${uid}-fur)`} opacity="0.9" />
-          </g>
+  useEffect(() => {
+    if (!active) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-          <ellipse cx="60" cy="84" rx="22" ry="18" fill={`url(#${uid}-fur)`} />
-          <path d="M47 72 Q60 82 73 72 Q66 88 60 89 Q54 88 47 72Z" fill="#FFFFFF" />
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, rect.width);
+    const h = Math.max(200, rect.height);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.scale(dpr, dpr);
 
-          {/* 头部（独立微歪头） */}
-          <g className="spirit-head-tilt">
-            <g className="spirit-ear-l">
-              <path d="M42 48 L34 19 L54 38Z" fill={`url(#${uid}-fur)`} />
-              <path d="M43 43 L38 26 L50 38Z" fill="#D9A7B0" opacity="0.78" />
-            </g>
-            <g className="spirit-ear-r">
-              <path d="M78 48 L86 19 L66 38Z" fill={`url(#${uid}-fur)`} />
-              <path d="M77 43 L82 26 L70 38Z" fill="#D9A7B0" opacity="0.78" />
-            </g>
-            <path d="M39 53 C39 39, 81 39, 81 53 C81 66, 68 74, 60 74 C52 74, 39 66, 39 53Z" fill={`url(#${uid}-fur)`} />
-            <path d="M60 44 L62.8 48.8 L60 51.4 L57.2 48.8Z" fill="#C97B8B" />
+    const paletteMap: Record<string, string[]> = {
+      fox: ['#ffffff', '#d8f3ff', '#f7e2a8', '#b8e0f5'],
+      crane: ['#ffffff', '#e6f5ea', '#f5dca2', '#c8e4d8'],
+      phoenix: ['#ffffff', '#a8f0df', '#f4dc9c', '#74d6c4'],
+      dragon: ['#ffffff', '#b8d8ff', '#f7df9c', '#8eb6f5']
+    };
+    const colors = paletteMap[spirit || 'fox'] || paletteMap.fox;
 
-            <g className="spirit-eye-blink">
-              {isFocus ? (
-                <>
-                  <path d="M46 56 Q51 58.5 55 56" stroke="#2D3748" strokeWidth="1.9" strokeLinecap="round" />
-                  <path d="M65 56 Q69 58.5 74 56" stroke="#2D3748" strokeWidth="1.9" strokeLinecap="round" />
-                </>
-              ) : isHappy ? (
-                <>
-                  <path d="M46 56 Q51 51.5 55 56" stroke="#2D3748" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M65 56 Q69 51.5 74 56" stroke="#2D3748" strokeWidth="2" strokeLinecap="round" />
-                </>
-              ) : (
-                <>
-                  <path d="M46 55 Q51 52 55 56 Q51 58.5 46 55Z" fill="#2A3447" />
-                  <circle cx="50.2" cy="54.7" r="1" fill="#A8E6DC" />
-                  <path d="M74 55 Q69 52 65 56 Q69 58.5 74 55Z" fill="#2A3447" />
-                  <circle cx="69.8" cy="54.7" r="1" fill="#A8E6DC" />
-                </>
-              )}
-            </g>
-            <circle cx="60" cy="62" r="1.6" fill="#C98A96" />
-            {isSad ? (
-              <path d="M56.5 67 Q60 64.2 63.5 67" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
-            ) : (
-              <path d="M56.5 64.8 Q60 67.4 63.5 64.8" stroke="#B87A88" strokeWidth="1.5" strokeLinecap="round" />
-            )}
-          </g>
+    type Particle = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      life: number;
+      maxLife: number;
+      color: string;
+    };
 
-          {/* 趴在卡片边缘的小前爪 */}
-          <ellipse cx="47" cy="99" rx="6.5" ry="4.2" fill="#FAF9F6" stroke="#C4CED6" strokeWidth="1" />
-          <ellipse cx="73" cy="99" rx="6.5" ry="4.2" fill="#FAF9F6" stroke="#C4CED6" strokeWidth="1" />
-        </g>
-      )}
+    const cx = w / 2;
+    const cy = h * 0.56;
+    const particles: Particle[] = [];
+    for (let i = 0; i < 64; i++) {
+      const angle = (Math.PI * 2 * i) / 64 + (Math.random() - 0.5) * 0.25;
+      const speed = 1.6 + Math.random() * 4.6;
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 28,
+        y: cy + (Math.random() - 0.5) * 24,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.6,
+        r: 1.4 + Math.random() * 2.8,
+        life: 0,
+        maxLife: 34 + Math.random() * 26,
+        color: colors[i % colors.length]
+      });
+    }
 
-      {/* 云岫仙鹤：双翼独立轻扇 + 仙颈优雅点头 + 祥云微浮 */}
-      {spirit === 'crane' && (
-        <g className="spirit-body-breath">
-          <g className="spirit-wing-l">
-            <path d="M44 68 C20 56, 12 38, 24 31 C33 43, 40 50, 48 58Z" fill={`url(#${uid}-fur)`} />
-            <path d="M24 31 C19 39, 22 49, 32 57" stroke="#334155" strokeWidth="3.2" strokeLinecap="round" opacity="0.82" />
-          </g>
-          <g className="spirit-wing-r">
-            <path d="M76 68 C100 56, 108 38, 96 31 C87 43, 80 50, 72 58Z" fill={`url(#${uid}-fur)`} />
-            <path d="M96 31 C101 39, 98 49, 88 57" stroke="#334155" strokeWidth="3.2" strokeLinecap="round" opacity="0.82" />
-          </g>
+    let raf = 0;
+    let frame = 0;
+    const tick = () => {
+      frame++;
+      ctx.clearRect(0, 0, w, h);
 
-          <ellipse cx="60" cy="78" rx="19" ry="19" fill={`url(#${uid}-fur)`} />
-          <path d="M49 90 Q60 102 71 90 Q64 95 60 95 Q56 95 49 90Z" fill="#334155" opacity="0.82" />
+      // 绕卡流光弧线粒子补充
+      if (frame < 42 && frame % 2 === 0) {
+        const t = (frame / 42) * Math.PI * 2;
+        const ox = cx + Math.cos(t - Math.PI / 4) * (w * 0.42);
+        const oy = h * 0.48 + Math.sin(t - Math.PI / 4) * (h * 0.40);
+        for (let k = 0; k < 2; k++) {
+          particles.push({
+            x: ox + (Math.random() - 0.5) * 10,
+            y: oy + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: (Math.random() - 0.5) * 1.1 - 0.4,
+            r: 1.6 + Math.random() * 2.2,
+            life: 0,
+            maxLife: 24 + Math.random() * 14,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
 
-          <g className="spirit-head-tilt">
-            <path d="M55 62 C54 47, 56 37, 60 34 C64 37, 66 47, 65 62Z" fill={`url(#${uid}-fur)`} />
-            <circle cx="60" cy="35" r="11.5" fill={`url(#${uid}-fur)`} />
-            <ellipse cx="60" cy="26" rx="5.4" ry="3.2" fill="#C96A76" />
-            <path d="M68 34 L84 37 L68 40Z" fill={`url(#${uid}-gold)`} />
-            <g className="spirit-eye-blink">
-              {isFocus ? (
-                <path d="M58 35 Q61 37 64 35" stroke="#243040" strokeWidth="1.8" strokeLinecap="round" />
-              ) : (
-                <>
-                  <circle cx="62" cy="34.8" r="2.1" fill="#1F2937" />
-                  <circle cx="61.4" cy="34.1" r="0.8" fill="#FFFFFF" />
-                </>
-              )}
-            </g>
-          </g>
-          <path d="M36 99 Q48 92 60 97 Q72 92 84 99" stroke="#DCE8EE" strokeWidth="3.4" strokeLinecap="round" opacity="0.82" />
-        </g>
-      )}
+      let alive = false;
+      for (const p of particles) {
+        p.life++;
+        if (p.life >= p.maxLife) continue;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.965;
+        p.vy *= 0.965;
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.color;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
-      {/* 碧霄青鸾：尾羽舒展 + 双翼轻振 + 金冠闪耀 */}
-      {spirit === 'phoenix' && (
-        <g className="spirit-body-breath">
-          <g className="spirit-tail-a">
-            <path d="M46 78 C22 90, 14 72, 22 52 C29 65, 37 70, 48 70Z" fill={`url(#${uid}-phoenix)`} opacity="0.86" />
-          </g>
-          <g className="spirit-tail-b">
-            <path d="M74 78 C98 90, 106 72, 98 52 C91 65, 83 70, 72 70Z" fill={`url(#${uid}-phoenix)`} opacity="0.86" />
-          </g>
-          <g className="spirit-wing-l">
-            <path d="M46 64 C20 49, 16 30, 31 28 C38 41, 44 49, 52 56Z" fill={`url(#${uid}-phoenix)`} />
-          </g>
-          <g className="spirit-wing-r">
-            <path d="M74 64 C100 49, 104 30, 89 28 C82 41, 76 49, 68 56Z" fill={`url(#${uid}-phoenix)`} />
-          </g>
+      if (alive && frame < 72) {
+        raf = window.requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    };
 
-          <ellipse cx="60" cy="76" rx="18" ry="18" fill={`url(#${uid}-phoenix)`} />
-          <ellipse cx="60" cy="78" rx="10" ry="12" fill="#E9F5F2" opacity="0.72" />
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [active, spirit]);
 
-          <g className="spirit-head-tilt">
-            <circle cx="60" cy="46" r="13.5" fill={`url(#${uid}-phoenix)`} />
-            <path d="M60 33 L55.5 18 L60 26 L64.5 18 L60 33Z" fill={`url(#${uid}-gold)`} />
-            <circle cx="55.5" cy="17.5" r="2.2" fill="#F5E8C4" />
-            <circle cx="64.5" cy="17.5" r="2.2" fill="#F5E8C4" />
-            <path d="M57 50 L60 56.5 L63 50Z" fill={`url(#${uid}-gold)`} />
-            <g className="spirit-eye-blink">
-              {isFocus ? (
-                <>
-                  <path d="M51 45 Q54 47.2 57 45" stroke="#1E2F36" strokeWidth="1.8" strokeLinecap="round" />
-                  <path d="M63 45 Q66 47.2 69 45" stroke="#1E2F36" strokeWidth="1.8" strokeLinecap="round" />
-                </>
-              ) : (
-                <>
-                  <circle cx="54" cy="45" r="2.3" fill="#1E2F36" />
-                  <circle cx="53.4" cy="44.3" r="0.85" fill="#F7EED2" />
-                  <circle cx="66" cy="45" r="2.3" fill="#1E2F36" />
-                  <circle cx="65.4" cy="44.3" r="0.85" fill="#F7EED2" />
-                </>
-              )}
-            </g>
-          </g>
-        </g>
-      )}
+  if (!active) return null;
 
-      {/* 星渊应龙：龙身盘游 + 龙须飘动 + 额珠微光 */}
-      {spirit === 'dragon' && (
-        <g className="spirit-body-breath">
-          <g className="spirit-tail-a">
-            <path
-              d="M32 90 C18 78, 24 58, 42 58 C54 58, 56 76, 68 79 C86 82, 96 64, 88 50"
-              stroke={`url(#${uid}-dragon)`}
-              strokeWidth="12.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M32 90 C18 78, 24 58, 42 58 C54 58, 56 76, 68 79 C86 82, 96 64, 88 50"
-              stroke="#FFFFFF"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              opacity="0.45"
-            />
-          </g>
-
-          <g className="spirit-head-tilt">
-            <path d="M49 38 L40 18 M45 28 L38 26.5" stroke={`url(#${uid}-gold)`} strokeWidth="2.9" strokeLinecap="round" />
-            <path d="M71 38 L80 18 M75 28 L82 26.5" stroke={`url(#${uid}-gold)`} strokeWidth="2.9" strokeLinecap="round" />
-            <ellipse cx="60" cy="48" rx="18" ry="14.5" fill={`url(#${uid}-dragon)`} />
-            <g className="spirit-wing-l">
-              <path d="M43 52 C32 54, 27 63, 21 60" stroke={`url(#${uid}-gold)`} strokeWidth="1.8" strokeLinecap="round" />
-            </g>
-            <g className="spirit-wing-r">
-              <path d="M77 52 C88 54, 93 63, 99 60" stroke={`url(#${uid}-gold)`} strokeWidth="1.8" strokeLinecap="round" />
-            </g>
-            <g className="spirit-eye-blink">
-              {isFocus ? (
-                <>
-                  <path d="M49 47 Q52.5 49.2 56 47" stroke="#1D2742" strokeWidth="1.9" strokeLinecap="round" />
-                  <path d="M64 47 Q67.5 49.2 71 47" stroke="#1D2742" strokeWidth="1.9" strokeLinecap="round" />
-                </>
-              ) : (
-                <>
-                  <circle cx="52.5" cy="47" r="2.5" fill="#1D2742" />
-                  <circle cx="51.9" cy="46.2" r="0.95" fill="#F5E6BC" />
-                  <circle cx="67.5" cy="47" r="2.5" fill="#1D2742" />
-                  <circle cx="66.9" cy="46.2" r="0.95" fill="#F5E6BC" />
-                </>
-              )}
-            </g>
-            <circle cx="60" cy="39" r="3.2" fill={`url(#${uid}-gold)`} />
-          </g>
-        </g>
-      )}
-    </svg>
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-40 w-full h-full"
+    />
   );
 }
 
 const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy: string[]; sad: string[] }> = {
   fox: {
-    idle: ['宿主，这条指令我亲自盯着你做', '快开始吧，做完赏金立马到账', '摇摇尾巴，今天也要稳住身家'],
+    idle: ['宿主，这条指令我亲自盯着你做', '快开始吧，做完赏金立马到账', '今日灵气充沛，稳住身家'],
     focus: ['专注中，别分神，我在上面守着', '稳住节奏，时间一到就领赏'],
     happy: ['干得漂亮！赏金入账了', '连胜起势，不愧是我挑的宿主'],
     sad: ['别泄气，下一条赚回来']
@@ -293,19 +223,20 @@ export function TaskCardSpirit({
   mood,
   dispatchKey,
   isPreview = false,
+  celebrating = false,
   onTap
 }: {
   spirit: SpiritKey | null;
   mood: CompanionMood;
   dispatchKey?: string | number;
   isPreview?: boolean;
+  celebrating?: boolean;
   onTap?: (msg: string) => void;
 }) {
   const [hop, setHop] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
   const [spot, setSpot] = useState<PerchSpot>('left');
 
-  // 新任务派发时，立刻跃回任务卡片左上角派发
   useEffect(() => {
     if (!spirit) return;
     setSpot('left');
@@ -315,15 +246,11 @@ export function TaskCardSpirit({
     return () => window.clearTimeout(t);
   }, [spirit, dispatchKey]);
 
-  // 自主巡游：每隔 8 秒在卡片左上 / 右上 / 顶部之间轻盈跳动换位，不再死定在一处
   useEffect(() => {
     if (!spirit) return;
     const order: PerchSpot[] = ['left', 'right', 'center'];
     const id = window.setInterval(() => {
-      setSpot((prev) => {
-        const next = order[(order.indexOf(prev) + 1) % order.length];
-        return next;
-      });
+      setSpot((prev) => order[(order.indexOf(prev) + 1) % order.length]);
       setHop(true);
       window.setTimeout(() => setHop(false), 520);
     }, 8500);
@@ -335,7 +262,7 @@ export function TaskCardSpirit({
   const opt = getSpiritOption(spirit);
   const pool = DISPATCH_LINES[spirit][mood] || DISPATCH_LINES[spirit].idle;
   const bubbleText = isPreview
-    ? `预览「${opt.label}」· 我会在任务卡上自由跳动并给你派发任务`
+    ? `预览「${opt.label}」· 确认任务时我会绽放灵光绕卡飞舞`
     : pool[lineIdx % pool.length];
 
   const handleClick = () => {
@@ -356,36 +283,40 @@ export function TaskCardSpirit({
     <div
       className={`spirit-perch-bar ${
         isRight ? 'flex-row-reverse' : isCenter ? 'justify-center' : ''
-      }`}
+      } ${celebrating ? 'spirit-celebrate-orbit' : ''}`}
     >
       <button
         type="button"
         onClick={handleClick}
         title={opt.label}
         aria-label={`${opt.label}：${bubbleText}`}
-        className={`spirit-perch-actor focus:outline-none ${hop ? 'spirit-perch-hop' : ''}`}
+        className={`spirit-perch-actor focus:outline-none ${hop ? 'spirit-perch-hop' : ''} ${
+          celebrating ? 'halo-spirit-radiant' : ''
+        }`}
       >
         <div className={`transition-transform duration-500 ${isRight ? '-scale-x-100' : ''}`}>
-          <SpiritAvatar spirit={spirit} mood={mood} size={88} />
+          <SpiritAvatar spirit={spirit} mood={mood} size={104} />
         </div>
       </button>
 
-      <button
-        type="button"
-        onClick={handleClick}
-        className={`spirit-speech-bubble ${isRight ? 'text-right spirit-speech-bubble-right' : 'text-left'}`}
-      >
-        <span
-          className={`spirit-speech-tail ${isRight ? 'spirit-speech-tail-right' : ''}`}
-          aria-hidden="true"
-        />
-        <span className="text-[10px] font-bold tracking-wider text-glow block leading-none mb-0.5">
-          {opt.label}
-        </span>
-        <span className="text-xs text-text-main leading-snug block">
-          {bubbleText}
-        </span>
-      </button>
+      {!celebrating && (
+        <button
+          type="button"
+          onClick={handleClick}
+          className={`spirit-speech-bubble ${isRight ? 'text-right spirit-speech-bubble-right' : 'text-left'}`}
+        >
+          <span
+            className={`spirit-speech-tail ${isRight ? 'spirit-speech-tail-right' : ''}`}
+            aria-hidden="true"
+          />
+          <span className="text-[10px] font-bold tracking-wider text-glow block leading-none mb-0.5">
+            {opt.label}
+          </span>
+          <span className="text-xs text-text-main leading-snug block">
+            {bubbleText}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

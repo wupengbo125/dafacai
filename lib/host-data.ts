@@ -33,6 +33,10 @@ export type AccentTheme =
   | 'gv19'
   | 'gv20'
   | 'lab_halo'
+  | 'lab_dunhuang'
+  | 'lab_kyoto'
+  | 'lab_venice'
+  | 'lab_iceland'
   | 'lab_cloud'
   | 'lab_meadow'
   | 'lab_canola'
@@ -185,6 +189,10 @@ export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
 
 export const WORLD_LAB_OPTIONS: ThemeOption[] = [
   { key: 'lab_halo', label: '光翼云镜', swatch: '#D9C396', artSrc: '/lab-skins/halo.webp' },
+  { key: 'lab_dunhuang', label: '敦煌飞天', swatch: '#3F7D8C', artSrc: '/lab-skins/dunhuang.webp' },
+  { key: 'lab_kyoto', label: '京都苔寺', swatch: '#4F7A5A', artSrc: '/lab-skins/kyoto.webp' },
+  { key: 'lab_venice', label: '威尼斯琉璃', swatch: '#D6A154', artSrc: '/lab-skins/venice.webp' },
+  { key: 'lab_iceland', label: '冰岛黑滩', swatch: '#6F98B2', artSrc: '/lab-skins/iceland.webp' },
   { key: 'lab_cloud', label: '软绵云海', swatch: '#7FB3D9', artSrc: '/lab-skins/cloud.webp' },
   { key: 'lab_meadow', label: '晴日青草', swatch: '#6BA368', artSrc: '/lab-skins/meadow.webp' },
   { key: 'lab_canola', label: '盛夏油菜花', swatch: '#D6A83A', artSrc: '/lab-skins/canola.webp' },
