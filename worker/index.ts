@@ -279,6 +279,7 @@ const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
 const FREE_SPIRIT_KEYS = new Set<string>([
   'mycat',
   'butterfly',
+  'butterfly_dress',
   'orb',
   'scroll',
   'lantern',

@@ -12,8 +12,7 @@ import {
   type TimerState
 } from '@/lib/host-data';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
-import { StarlightBurstCanvas, SpiritAvatar, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
-import { ConceptCard, isConceptTheme } from '@/components/ConceptCards';
+import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
 
 interface DirectiveTerminalProps {
@@ -66,7 +65,6 @@ export function DirectiveTerminal({
   const running = !!(timer && timer.endsAt);
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
-  const [haloSpiritPop, setHaloSpiritPop] = useState(false);
 
   useEffect(() => {
     setNow(Date.now());
@@ -692,149 +690,15 @@ export function DirectiveTerminal({
     }
   };
 
-  const handleHaloSpiritTap = () => {
-    setHaloSpiritPop(true);
-    window.setTimeout(() => setHaloSpiritPop(false), 520);
-    onSpiritTap?.('光翼小灵正在为你加油，专注当下就能入账赏金！');
-  };
-
-  const renderHaloGlassStage = () => (
-    <div className="halo-stage-wrap w-full flex flex-col items-center">
-      {/* 居中半透明通透磨砂玻璃主卡 + 右上角 3D 发光带翅膀小精灵 */}
-      <div className="halo-glass-card w-full px-5 pt-5 pb-3.5 relative">
-        {/* 3D 发光光翼小灵：平时绕卡上方自由巡飞，点击完成时绽放金光绕卡片飞完整一圈 */}
-        <div
-          className={`halo-flight-carrier ${haloBurst ? 'halo-flight-victory' : ''}`}
-        >
-          <button
-            type="button"
-            onClick={handleHaloSpiritTap}
-            aria-label="互动光翼小灵"
-            className={`halo-spirit-actor ${haloSpiritPop ? 'halo-spirit-pop' : ''} ${haloBurst ? 'halo-spirit-radiant' : ''}`}
-          >
-            <span className="halo-aura-ring" aria-hidden="true" />
-            <span className="halo-stardust halo-stardust-1" aria-hidden="true" />
-            <span className="halo-stardust halo-stardust-2" aria-hidden="true" />
-            <span className="halo-stardust halo-stardust-3" aria-hidden="true" />
-            <span className="halo-stardust halo-stardust-4" aria-hidden="true" />
-            <div className="halo-spirit-img w-full h-full flex items-center justify-center pointer-events-none select-none">
-              <SpiritAvatar spirit={spirit || 'fox'} mood={haloBurst ? 'happy' : 'idle'} size={80} renderMode="sprite" />
-            </div>
-          </button>
-        </div>
-
-        {/* 任务标题 */}
-        <div className="text-center space-y-1 px-2">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-sub/90">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span>{task.minutes > 0 ? `${task.minutes} 分钟专注` : '即时确认'}</span>
-            {task.repeatMode === 'multi' && <span>· 一日多次</span>}
-          </div>
-          <h2 className="text-[19px] font-bold leading-snug tracking-tight text-text-main line-clamp-2">
-            {task.title}
-          </h2>
-          {task.desc && (
-            <p className="text-xs text-text-sub/85 leading-snug line-clamp-1">{task.desc}</p>
-          )}
-        </div>
-
-        {/* 居中安静大计时器（仅计时任务显示） */}
-        {task.minutes > 0 && (
-          <div className="mt-2.5 flex flex-col items-center gap-1.5">
-            <div
-              className={`font-hud tabular-hud text-[30px] font-bold leading-none tracking-tight ${
-                secondsLeft === 0 ? 'text-positive' : 'text-text-main'
-              }`}
-            >
-              {formatSeconds(secondsLeft)}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTimerToggle}
-                className="halo-mini-pill"
-              >
-                {timerBtnLabel}
-              </button>
-              {(secondsLeft < totalSec || running) && (
-                <button
-                  type="button"
-                  onClick={() => onTimerChange(null)}
-                  className="halo-mini-pill"
-                >
-                  重置
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 3D 发光虹彩六边形带翅膀赏金徽章 */}
-        <div className="mt-2 flex flex-col items-center justify-center relative">
-          <div className={`halo-medallion-wrap ${haloBurst ? 'halo-medallion-burst' : ''}`}>
-            <img
-              src="/lab-skins/halo-badge.webp"
-              alt=""
-              className="w-full h-full object-contain pointer-events-none select-none"
-            />
-            <div className="halo-medallion-value font-hud tabular-hud">
-              <span>¥{reward}</span>
-              {streakMult > 1 && <em className="halo-medallion-mult">×{streakMult}</em>}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 卡片下方：珠光白胶囊「完成」主按钮（带点击金光爆发） */}
-      <div className="w-full px-3 mt-3.5 relative flex flex-col items-center gap-2">
-        <button
-          type="button"
-          disabled={haloBurst}
-          onClick={handleCelebratedComplete}
-          className="halo-cta-pill w-full max-w-[260px]"
-        >
-          {haloBurst && <span className="halo-starburst" aria-hidden="true" />}
-          <span className="relative z-[1]">完成 · 入账 ¥{reward}</span>
-        </button>
-
-        {/* 底部极简暗色磨砂胶囊：连续达标 + 换一条 */}
-        <div className="flex items-center justify-center gap-2">
-          <span className="halo-streak-capsule font-hud tabular-hud">
-            连续达标 {state.streak} 次{streakMult > 1 ? ` · ×${streakMult}` : ''}
-          </span>
-          <button
-            type="button"
-            onClick={onReroll}
-            disabled={rerollExhausted}
-            className={`halo-reroll-capsule ${rerollExhausted ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            <IconRefresh className="w-3 h-3" />
-            <span>
-              {rerollExhausted
-                ? '已用完'
-                : nextRerollCost === 0
-                  ? '换一条'
-                  : `换一条 ¥${nextRerollCost}`}
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
   const renderWorldLabCard = () => {
     const slug = activeStyle.slice(4);
     const metaMap: Record<string, { badge: string; seal?: string }> = {
-      cloud: { badge: '软绵云海 · CLOUD' },
-      meadow: { badge: '晴日青草 · MEADOW' },
-      canola: { badge: '盛夏油菜花 · CANOLA' },
-      cow: { badge: '奶油奶牛 · DAIRY' },
-      crystal: { badge: '晶莹剔透 · PRISM' },
-      guofeng: { badge: '烟雨国风 · 雅令', seal: '令' },
-      dunhuang: { badge: '敦煌飞天 · 藻井令', seal: '煌' },
-      kyoto: { badge: '京都苔寺 · 静雨' },
-      venice: { badge: '威尼斯琉璃 · MURANO' },
-      iceland: { badge: '冰岛钻石黑滩 · POLAR' }
+      halo: { badge: '碎钻粉紫 · PRISM' },
+      canola: { badge: '樱雾粉霞 · SAKURA' },
+      cow: { badge: '星梦浅紫 · LAVENDER' },
+      cloud: { badge: '极光晨雾 · AURORA' },
+      crystal: { badge: '琉璃水波 · CRYSTAL' },
+      meadow: { badge: '青岚玉露 · JADE MIST' }
     };
     const meta = metaMap[slug] || { badge: '世界实验室' };
 
@@ -957,30 +821,7 @@ export function DirectiveTerminal({
           celebrating={haloBurst}
           onTap={onSpiritTap}
         />
-        {isConceptTheme(activeStyle) ? (
-          <div key={`${task.id}-${state.directiveSeq}-${activeStyle}`} className="animate-dispatch-pop">
-            <ConceptCard
-              style={activeStyle}
-              state={state}
-              task={task}
-              reward={reward}
-              streakMult={streakMult}
-              totalSec={totalSec}
-              secondsLeft={secondsLeft}
-              running={running}
-              progressRatio={progressRatio}
-              timerBtnLabel={timerBtnLabel}
-              rerollCount={rerollCount}
-              rerollMax={rerollMax}
-              rerollExhausted={rerollExhausted}
-              nextRerollCost={nextRerollCost}
-              onTimerToggle={handleTimerToggle}
-              onTimerReset={() => onTimerChange(null)}
-              onComplete={onComplete}
-              onReroll={onReroll}
-            />
-          </div>
-        ) : isWorldLabTheme(activeStyle) ? (
+        {isWorldLabTheme(activeStyle) ? (
           <div
             key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
             className="animate-dispatch-pop"

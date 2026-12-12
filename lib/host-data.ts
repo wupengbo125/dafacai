@@ -4,7 +4,6 @@ export type AccentTheme =
   | 'gold'
   | 'cyber'
   | 'moss'
-  | 'clay'
   | 'mist'
   | 'mauve'
   | 'jade'
@@ -12,37 +11,12 @@ export type AccentTheme =
   | 'amethyst'
   | 'aurora'
   | 'sovereign'
-  | 'gv01'
-  | 'gv02'
-  | 'gv03'
-  | 'gv04'
-  | 'gv05'
-  | 'gv06'
-  | 'gv07'
-  | 'gv08'
-  | 'gv09'
-  | 'gv10'
-  | 'gv11'
-  | 'gv12'
-  | 'gv13'
-  | 'gv14'
-  | 'gv15'
-  | 'gv16'
-  | 'gv17'
-  | 'gv18'
-  | 'gv19'
-  | 'gv20'
   | 'lab_halo'
-  | 'lab_dunhuang'
-  | 'lab_kyoto'
-  | 'lab_venice'
-  | 'lab_iceland'
-  | 'lab_cloud'
-  | 'lab_meadow'
   | 'lab_canola'
   | 'lab_cow'
+  | 'lab_cloud'
   | 'lab_crystal'
-  | 'lab_guofeng';
+  | 'lab_meadow';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
@@ -51,6 +25,7 @@ export interface ThemeOption {
   swatch: string;
   swatchGradient?: string;
   topBarColor?: string;
+  topBarColorDark?: string;
   minCoins?: number;
   tierTag?: string;
   rankLabel?: string;
@@ -118,7 +93,6 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
   { key: 'gold', label: '曜金', swatch: '#C9A24B' },
   { key: 'cyber', label: '青石', swatch: '#4FACB8' },
   { key: 'moss', label: '松烟', swatch: '#78A388' },
-  { key: 'clay', label: '陶土', swatch: '#C78672' },
   { key: 'mist', label: '雾蓝', swatch: '#7296BA' },
   { key: 'mauve', label: '藕灰', swatch: '#A88AA2' }
 ];
@@ -158,35 +132,13 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   },
   {
     key: 'sovereign',
-    label: '墨金御令',
-    swatch: '#C8AD72',
+    label: '星曜御令',
+    swatch: '#B8C4E8',
+    swatchGradient: 'linear-gradient(135deg, #1b1f33 0%, #8f9ed4 52%, #d8c8f5 100%)',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
     rankLabel: '亿万主宰'
   }
-];
-
-export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
-  { key: 'gv11', label: '11 复古掌机', swatch: '#9E8FB2' },
-  { key: 'gv12', label: '12 积木组件墙', swatch: '#9E8FB2' },
-  { key: 'gv13', label: '13 魔法圆阵', swatch: '#9E8FB2' },
-  { key: 'gv14', label: '14 系统对话流', swatch: '#9E8FB2' },
-  { key: 'gv15', label: '15 悬赏木牌', swatch: '#9E8FB2' },
-  { key: 'gv16', label: '16 超跑仪表盘', swatch: '#9E8FB2' },
-  { key: 'gv17', label: '17 图钉便利贴', swatch: '#9E8FB2' },
-  { key: 'gv18', label: '18 声波播放台', swatch: '#9E8FB2' },
-  { key: 'gv19', label: '19 金属黑卡', swatch: '#9E8FB2' },
-  { key: 'gv20', label: '20 无框画廊', swatch: '#9E8FB2' },
-  { key: 'gv01', label: '01 卷轴谕旨', swatch: '#9E8FB2' },
-  { key: 'gv02', label: '02 黑胶唱片', swatch: '#9E8FB2' },
-  { key: 'gv03', label: '03 机密档案', swatch: '#9E8FB2' },
-  { key: 'gv04', label: '04 复古终端', swatch: '#9E8FB2' },
-  { key: 'gv05', label: '05 塔罗神谕', swatch: '#9E8FB2' },
-  { key: 'gv06', label: '06 尊享登机牌', swatch: '#9E8FB2' },
-  { key: 'gv07', label: '07 宿主日报', swatch: '#9E8FB2' },
-  { key: 'gv08', label: '08 机械表盘', swatch: '#9E8FB2' },
-  { key: 'gv09', label: '09 极简海报', swatch: '#9E8FB2' },
-  { key: 'gv10', label: '10 棱镜玉简', swatch: '#9E8FB2' }
 ];
 
 export const WORLD_LAB_OPTIONS: ThemeOption[] = [
@@ -195,42 +147,48 @@ export const WORLD_LAB_OPTIONS: ThemeOption[] = [
     label: '碎钻粉紫',
     swatch: '#B98AE0',
     swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
-    topBarColor: '#ece0f4'
+    topBarColor: '#ece0f4',
+    topBarColorDark: '#120d1d'
   },
   {
     key: 'lab_canola',
     label: '樱雾粉霞',
     swatch: '#DE8BB3',
     swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
-    topBarColor: '#f4e2ec'
+    topBarColor: '#f4e2ec',
+    topBarColorDark: '#190d16'
   },
   {
     key: 'lab_cow',
     label: '星梦浅紫',
     swatch: '#9B8CE0',
     swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
-    topBarColor: '#e6dff5'
+    topBarColor: '#e6dff5',
+    topBarColorDark: '#0f1022'
   },
   {
     key: 'lab_cloud',
     label: '极光晨雾',
     swatch: '#7FB3D9',
     swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
-    topBarColor: '#d9e8f8'
+    topBarColor: '#d9e8f8',
+    topBarColorDark: '#0c1322'
   },
   {
     key: 'lab_crystal',
     label: '琉璃水波',
     swatch: '#73B9D9',
     swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
-    topBarColor: '#d6eef4'
+    topBarColor: '#d6eef4',
+    topBarColorDark: '#0a1620'
   },
   {
     key: 'lab_meadow',
     label: '青岚玉露',
     swatch: '#6BA368',
     swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
-    topBarColor: '#dcece4'
+    topBarColor: '#dcece4',
+    topBarColorDark: '#0b1815'
   }
 ];
 
@@ -292,12 +250,13 @@ export function resolveAllowedSoundTheme(
 }
 
 export function getThemeOption(key: StyleTheme): ThemeOption {
-  return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS[4];
+  return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS.find((t) => t.key === 'mist') || BASE_ACCENT_OPTIONS[0];
 }
 
 export function getThemeTopBarColor(key: StyleTheme, resolvedMode: ResolvedThemeMode): string {
   const opt = getThemeOption(key);
-  if (opt.topBarColor) return opt.topBarColor;
+  if (resolvedMode === 'dark' && opt.topBarColorDark) return opt.topBarColorDark;
+  if (resolvedMode === 'light' && opt.topBarColor) return opt.topBarColor;
   return MODE_BG[resolvedMode];
 }
 
@@ -357,6 +316,7 @@ export type SystemSpiritKey =
   | 'tea'
   | 'coin'
   | 'butterfly'
+  | 'butterfly_dress'
   | 'clock';
 export type SpiritKey = MythicalSpiritKey | SystemSpiritKey;
 
@@ -385,6 +345,7 @@ export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
   { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'butterfly_dress', label: '幻梦蝶灵·纱裙', title: '纱裙彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
   { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
   { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
   { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },

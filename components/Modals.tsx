@@ -595,7 +595,7 @@ export function SettingsModal({
                       }`}
                     >
                       <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                        <SpiritAvatar spirit={opt.key} size={30} renderMode="sprite" />
+                        <SpiritAvatar spirit={opt.key} size={30} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
