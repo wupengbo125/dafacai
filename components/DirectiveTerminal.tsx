@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   calcStreakMultiplier,
   calcTaskRewardWithStreak,
+  getThemeOption,
   rerollCost,
   type HostState,
   type SpiritKey,
@@ -281,100 +282,74 @@ export function DirectiveTerminal({
   );
 
   // 2) 雾岚空间（celestial）：居中悬浮玻璃剧场 + 圆形光环倒计时
-  const renderCelestialLayout = () => {
-    const r = 46;
-    const circ = 2 * Math.PI * r;
-    const dashOffset = circ * (1 - progressRatio);
-    return (
-      <div className="hud-frame-body p-4 space-y-3 relative text-center">
-        <div className="holo-scanner" aria-hidden="true" />
-        <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-        <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-        <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-        <span className="hud-corner hud-corner-br" aria-hidden="true" />
+  const renderCelestialLayout = () => (
+    <div className="hud-frame-body p-4 space-y-3 relative text-center">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
 
-        <div className="flex justify-center">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-panel-sub/80 border border-line text-[11px] text-text-sub font-hud tabular-hud">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span>#{seqPadded}</span>
-            <span>·</span>
-            <span>已执行 {state.completed}</span>
-            <span>·</span>
-            <span className="text-positive">连胜 {streakTag}</span>
-          </span>
-        </div>
-
-        <div className="space-y-2 pt-1">
-          <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
-            {task.title}
-          </h2>
-          <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto line-clamp-2">
-            {task.desc}
-          </p>
-        </div>
-
-        {/* 空间视觉焦点：环形计时器 或 悬浮赏金圆章 */}
-        {task.minutes > 0 ? (
-          <div className="flex flex-col items-center gap-3 py-1">
-            <div className="relative w-[104px] h-[104px] flex items-center justify-center">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 108 108">
-                <circle cx="54" cy="54" r={r} stroke="var(--border-subtle)" strokeWidth="5" fill="none" />
-                <circle
-                  cx="54"
-                  cy="54"
-                  r={r}
-                  stroke="var(--primary)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  fill="none"
-                  strokeDasharray={circ}
-                  strokeDashoffset={dashOffset}
-                  style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`font-hud tabular-hud text-2xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
-                  {formatSeconds(secondsLeft)}
-                </span>
-                <span className="text-[11px] text-positive font-hud tabular-hud mt-1.5 font-semibold">
-                  +¥{reward}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2">
-              <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[36px] px-4 py-1 text-xs font-semibold">
-                {timerBtnLabel}
-              </button>
-              {(secondsLeft < totalSec || running) && (
-                <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[36px] px-3.5 py-1 text-xs">
-                  重置
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-panel-sub/80 border border-line mx-auto font-hud tabular-hud">
-            <span className="text-xs text-text-muted">即时赏金</span>
-            <span className="text-xl font-bold text-positive">+¥{reward}</span>
-          </div>
-        )}
-
-        <div className="flex items-center justify-center gap-2 flex-wrap text-[11px] text-text-muted font-hud tabular-hud">
-          {task.minutes > 0 && (
-            <span className="px-2.5 py-1 rounded-full bg-panel-sub/70 border border-line">
-              {task.minutes} 分钟 · ¥{task.ratePerMin}/分
-            </span>
-          )}
-          {task.repeatMode === 'multi' && (
-            <span className="px-2.5 py-1 rounded-full bg-primary/12 text-glow">一日多次</span>
-          )}
-        </div>
-
-        {renderActions(`完成并入账 ¥${reward}`)}
+      <div className="flex justify-center">
+        <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-panel-sub/80 border border-line text-[11px] text-text-sub font-hud tabular-hud">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+          <span>#{seqPadded}</span>
+          <span>·</span>
+          <span>已执行 {state.completed}</span>
+          <span>·</span>
+          <span className="text-positive">连胜 {streakTag}</span>
+        </span>
       </div>
-    );
-  };
+
+      <div className="space-y-1.5 pt-0.5">
+        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
+          {task.title}
+        </h2>
+        <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto line-clamp-2">
+          {task.desc}
+        </p>
+      </div>
+
+      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-panel-sub/80 border border-line mx-auto font-hud tabular-hud">
+        <span className="text-[11px] text-text-muted">
+          {task.minutes > 0 ? `${task.minutes} 分钟专注` : '即时赏金'}
+        </span>
+        <span className="text-lg font-bold text-positive">+¥{reward}</span>
+        {streakMult > 1 && <span className="text-[10px] font-semibold text-glow">×{streakMult}</span>}
+      </div>
+
+      {task.minutes > 0 && (
+        <div className="world-timer-box text-left">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className={`font-hud tabular-hud text-xl font-bold leading-none shrink-0 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+              {formatSeconds(secondsLeft)}
+            </span>
+            <div className="h-1.5 flex-1 rounded-full bg-border-subtle overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.round(progressRatio * 100)}%`,
+                  background: 'linear-gradient(90deg, var(--primary), var(--primary-bright))'
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold">
+              {timerBtnLabel}
+            </button>
+            {(secondsLeft < totalSec || running) && (
+              <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs">
+                重置
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {renderActions(`完成并入账 ¥${reward}`)}
+    </div>
+  );
 
   // 3) 灰紫星谕（amethyst）：莫兰迪灰紫对称神谕卡 + 菱形星轨分隔线
   const renderAmethystLayout = () => (
@@ -704,6 +679,7 @@ export function DirectiveTerminal({
 
     return (
       <div className={`world-card world-card-${slug} p-4 space-y-3 relative`}>
+        {mythicSparkles}
         {slug === 'crystal' && <div className="world-crystal-sheen" aria-hidden="true" />}
         {slug === 'guofeng' && <div className="world-guofeng-inner-border" aria-hidden="true" />}
 
@@ -809,6 +785,16 @@ export function DirectiveTerminal({
               ? renderSovereignLayout()
               : renderClassicLayout();
 
+  const isMythicSkin = getThemeOption(activeStyle).rarity === 'mythic';
+  const mythicSparkles = isMythicSkin ? (
+    <div className="mythic-sparkles" aria-hidden="true">
+      <span className="mythic-spark mythic-spark-1" />
+      <span className="mythic-spark mythic-spark-2" />
+      <span className="mythic-spark mythic-spark-3" />
+      <span className="mythic-spark mythic-spark-4" />
+    </div>
+  ) : null;
+
   return (
     <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
@@ -833,6 +819,7 @@ export function DirectiveTerminal({
             key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
             className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
           >
+            {mythicSparkles}
             {body}
           </div>
         )}
