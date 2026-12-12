@@ -462,7 +462,7 @@ export function SettingsModal({
 
                       <div className="pt-3 mt-3 border-t border-line">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[13px] font-medium text-text-sub">世界原画实验室（6 种全新画风）</span>
+                          <span className="text-[13px] font-medium text-text-sub">世界原画实验室（7 种全新画风）</span>
                           <span className="text-[11px] text-text-muted">点即切换</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">

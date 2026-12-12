@@ -2041,3 +2041,220 @@ html[data-accent="lab_guofeng"] .btn-hud-primary {
     animation: none !important;
   }
 }
+
+/* 10.0 光翼云镜（lab_halo · 1:1 复刻视频通透磨砂玻璃 + 3D 光翼小灵 + 虹彩六边形赏金徽章） */
+html[data-accent="lab_halo"],
+body[data-accent="lab_halo"],
+html[data-mode="light"][data-accent="lab_halo"],
+html[data-mode="dark"][data-accent="lab_halo"] {
+  --bg-base: #cfd8e8;
+  --panel-bg: rgba(255, 255, 255, 0.72);
+  --panel-sub-bg: rgba(255, 255, 255, 0.48);
+  --text-main: #2d3545;
+  --text-sub: #535f73;
+  --text-muted: #768296;
+  --btn-ink: #2d3545;
+  --primary: #c99a4a;
+  --primary-bright: #a6782e;
+  --primary-rgb: 201, 154, 74;
+  --secondary: #8ea6cc;
+  --secondary-rgb: 142, 166, 204;
+  --accent-wealth: #b88735;
+  --positive: #288565;
+  --border-subtle: rgba(255, 255, 255, 0.45);
+  --border-strong: rgba(255, 255, 255, 0.72);
+  --ghost-bg: rgba(255, 255, 255, 0.45);
+  --toast-bg: rgba(255, 255, 255, 0.94);
+  --shadow-card: 0 18px 46px rgba(45, 58, 86, 0.14);
+  --shadow-dock: 0 10px 28px rgba(45, 58, 86, 0.14);
+  color-scheme: light;
+}
+
+.halo-glass-card {
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 252, 248, 0.36) 55%, rgba(244, 247, 255, 0.46) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    0 24px 54px -14px rgba(56, 70, 102, 0.22),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 12px rgba(255, 232, 198, 0.22);
+}
+
+.halo-spirit-actor {
+  position: absolute;
+  top: -46px;
+  right: -8px;
+  width: 106px;
+  height: 106px;
+  z-index: 15;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  filter: drop-shadow(0 12px 22px rgba(212, 168, 92, 0.36));
+  animation: haloSpiritHover 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.halo-spirit-pop {
+  animation: haloSpiritBounce 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.halo-stardust {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fffdf4 0%, #f5d384 55%, transparent 100%);
+  animation: haloSparkle 2.8s ease-in-out infinite;
+}
+.halo-stardust-1 { width: 8px; height: 8px; top: 8px; left: 4px; animation-delay: 0s; }
+.halo-stardust-2 { width: 6px; height: 6px; top: 24px; right: 2px; animation-delay: -0.9s; }
+.halo-stardust-3 { width: 5px; height: 5px; bottom: 18px; left: 10px; animation-delay: -1.7s; }
+
+.halo-mini-pill {
+  padding: 3px 12px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #3c4659;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.halo-mini-pill:active {
+  transform: scale(0.95);
+}
+
+.halo-medallion-wrap {
+  position: relative;
+  width: 176px;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 10px 24px rgba(224, 178, 108, 0.42));
+  animation: haloMedallionFloat 4.8s ease-in-out infinite;
+}
+
+.halo-medallion-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(140, 96, 36, 0.55), 0 0 18px rgba(255, 240, 200, 0.85);
+  pointer-events: none;
+}
+
+.halo-medallion-mult {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: -1px;
+  opacity: 0.95;
+}
+
+.halo-cta-pill {
+  position: relative;
+  overflow: visible;
+  min-height: 46px;
+  padding: 11px 28px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #2f3644;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 246, 238, 0.88) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 12px 28px rgba(72, 82, 108, 0.18),
+    0 0 22px rgba(255, 232, 184, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+.halo-cta-pill:active {
+  transform: scale(0.96);
+}
+
+.halo-starburst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240px;
+  height: 240px;
+  margin-left: -120px;
+  margin-top: -120px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 20;
+  background: radial-gradient(circle, rgba(255, 253, 240, 0.98) 0%, rgba(255, 224, 146, 0.88) 28%, rgba(255, 206, 112, 0.35) 58%, transparent 74%);
+  animation: haloBurstFlash 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.halo-streak-capsule {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  background: rgba(58, 66, 82, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.halo-reroll-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #3f4a5c;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes haloSpiritHover {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(2deg); }
+}
+@keyframes haloSpiritBounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.16) translateY(-10px); }
+  70% { transform: scale(0.95) translateY(2px); }
+  100% { transform: scale(1); }
+}
+@keyframes haloMedallionFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes haloSparkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+@keyframes haloBurstFlash {
+  0% { opacity: 0.95; transform: scale(0.25); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo-spirit-actor,
+  .halo-medallion-wrap,
+  .halo-stardust {
+    animation: none !important;
+  }
+}
