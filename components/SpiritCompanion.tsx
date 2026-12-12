@@ -37,14 +37,7 @@ export type SpiritRenderMode = 'vector' | 'hd' | 'sprite';
 const SPIRIT_MODE_KEY = 'dafacai_spirit_render_mode_v2';
 
 export function getSpiritRenderMode(): SpiritRenderMode {
-  if (typeof window === 'undefined') return 'sprite';
-  try {
-    const raw = window.localStorage.getItem(SPIRIT_MODE_KEY);
-    if (raw === 'vector' || raw === 'hd' || raw === 'sprite') return raw;
-    return 'sprite';
-  } catch {
-    return 'sprite';
-  }
+  return 'sprite';
 }
 
 export function setSpiritRenderMode(mode: SpiritRenderMode): void {

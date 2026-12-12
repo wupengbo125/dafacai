@@ -25,7 +25,7 @@ import {
 } from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
-import { SpiritAvatar, useSpiritRenderMode } from '@/components/SpiritCompanion';
+import { SpiritAvatar } from '@/components/SpiritCompanion';
 
 export interface ToastItem {
   id: number;
@@ -292,7 +292,6 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
-  const [spiritMode, setSpiritMode] = useSpiritRenderMode();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -609,41 +608,6 @@ export function SettingsModal({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
                 <div className="flex items-center gap-1.5">
-                  <div className="inline-flex rounded-lg bg-panel-sub border border-line p-0.5 text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => setSpiritMode('vector')}
-                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
-                        spiritMode === 'vector'
-                          ? 'bg-primary text-btn-ink'
-                          : 'text-text-muted hover:text-text-main'
-                      }`}
-                    >
-                      原版灵动
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSpiritMode('hd')}
-                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
-                        spiritMode === 'hd'
-                          ? 'bg-primary text-btn-ink'
-                          : 'text-text-muted hover:text-text-main'
-                      }`}
-                    >
-                      高清原画
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSpiritMode('sprite')}
-                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
-                        spiritMode === 'sprite'
-                          ? 'bg-primary text-btn-ink'
-                          : 'text-text-muted hover:text-text-main'
-                      }`}
-                    >
-                      序列帧跑宠
-                    </button>
-                  </div>
                   {spirit && (
                   <button
                     type="button"
