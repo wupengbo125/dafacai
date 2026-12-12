@@ -65,30 +65,37 @@ export function useSpiritRenderMode(): [SpiritRenderMode, (m: SpiritRenderMode) 
 }
 
 /**
- * 真实多动作序列帧跑宠（4x3 精灵图 + 60fps 行为状态机：真实迈腿小跑 / 停下坐姿眨眼 / 跃起庆祝）
+ * 真实多动作序列帧灵兽引擎（4 只灵兽独立 4x3 精灵图 + 16~17fps 高帧率 + 陆行奔跑 / 空中飞降双物理状态机）
  */
+const FLYING_SPIRITS = new Set<SpiritKey>(['crane', 'phoenix', 'dragon']);
+
 function SpriteFrameBox({
+  spirit,
   row,
   col,
-  size = 86,
-  facing = 1
+  size = 90,
+  facing = 1,
+  tiltDeg = 0
 }: {
+  spirit: SpiritKey;
   row: number;
   col: number;
   size?: number;
   facing?: 1 | -1;
+  tiltDeg?: number;
 }) {
   return (
     <div
       style={{
         width: size,
         height: size,
-        backgroundImage: 'url(/spirits/fox-sheet.webp)',
+        backgroundImage: `url(/spirits/${spirit}-sheet.webp)`,
         backgroundRepeat: 'no-repeat',
         backgroundSize: `${size * 4}px ${size * 3}px`,
         backgroundPosition: `-${col * size}px -${row * size}px`,
-        transform: facing === -1 ? 'scaleX(-1)' : 'none',
-        filter: 'drop-shadow(0 6px 12px rgba(24, 38, 56, 0.20))'
+        transform: `scaleX(${facing}) rotate(${tiltDeg.toFixed(1)}deg)`,
+        transformOrigin: 'center center',
+        filter: 'drop-shadow(0 8px 14px rgba(24, 38, 56, 0.22))'
       }}
       aria-hidden="true"
     />
@@ -110,29 +117,46 @@ function SpriteRunnerPet({
   celebrating?: boolean;
   onTap?: (msg: string) => void;
 }) {
+  const isFlyer = FLYING_SPIRITS.has(spirit);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [renderState, setRenderState] = useState<{
     x: number;
+    y: number;
+    tilt: number;
     facing: 1 | -1;
-    action: 'run' | 'sit' | 'jump';
+    action: 'move' | 'sit' | 'jump';
     frame: number;
-  }>({ x: 14, facing: 1, action: 'sit', frame: 0 });
+  }>({ x: 14, y: isFlyer ? -120 : 0, tilt: 0, facing: 1, action: 'move', frame: 0 });
   const [lineIdx, setLineIdx] = useState(0);
   const [showBubble, setShowBubble] = useState(true);
 
   const simRef = useRef({
     x: 14,
-    targetX: 14,
+    y: 0,
+    tilt: 0,
     facing: 1 as 1 | -1,
-    action: 'run' as 'run' | 'sit' | 'jump',
+    action: 'move' as 'move' | 'sit' | 'jump',
     frame: 0,
     frameAcc: 0,
     stateTimer: 0,
-    nextSitDuration: 3.2,
-    jumpLoopsLeft: 0
+    nextSitDuration: 3.0,
+    jumpLoopsLeft: 0,
+    jumpProgress: 0,
+    // 陆行参数（fox）
+    targetX: 160,
+    // 空中贝塞尔飞行参数（crane / phoenix / dragon）
+    flightT: 0,
+    flightDuration: 1.35,
+    p0x: -40,
+    p0y: -125,
+    p1x: 90,
+    p1y: -95,
+    p2x: 160,
+    p2y: 0,
+    initializedSpirit: '' as string
   });
 
-  // 触发跳跃庆祝（确认完成或新任务派发）
+  // 触发欢呼庆祝（完成任务时）
   useEffect(() => {
     const s = simRef.current;
     if (celebrating) {
@@ -140,30 +164,64 @@ function SpriteRunnerPet({
       s.frame = 0;
       s.frameAcc = 0;
       s.jumpLoopsLeft = 2;
+      s.jumpProgress = 0;
     }
   }, [celebrating]);
 
+  // 切换神兽或新任务派发时：飞行神兽直接从天际斜掠飞落到任务卡上！
   useEffect(() => {
     setLineIdx((n) => n + 1);
     setShowBubble(true);
-    const t = window.setTimeout(() => setShowBubble(false), 4500);
+    const t = window.setTimeout(() => setShowBubble(false), 4200);
+
+    const trackW = trackRef.current?.clientWidth || 320;
+    const petSize = 90;
+    const maxX = Math.max(20, trackW - petSize - 6);
+    const s = simRef.current;
+    s.initializedSpirit = spirit;
+
+    if (FLYING_SPIRITS.has(spirit)) {
+      const fromLeft = Math.random() > 0.45;
+      const landX = fromLeft ? maxX * (0.52 + Math.random() * 0.34) : maxX * (0.08 + Math.random() * 0.34);
+      s.p0x = fromLeft ? -56 : maxX + 56;
+      s.p0y = -132;
+      s.p1x = (s.p0x + landX) * 0.5;
+      s.p1y = -88;
+      s.p2x = landX;
+      s.p2y = 0;
+      s.x = s.p0x;
+      s.y = s.p0y;
+      s.facing = landX >= s.p0x ? 1 : -1;
+      s.flightT = 0;
+      s.flightDuration = 1.25;
+      s.action = 'move';
+      s.frame = 0;
+      s.frameAcc = 0;
+    } else {
+      s.y = 0;
+      s.tilt = 0;
+      s.targetX = s.x < maxX / 2 ? maxX * 0.78 : maxX * 0.12;
+      s.facing = s.targetX >= s.x ? 1 : -1;
+      s.action = 'move';
+    }
+
     return () => window.clearTimeout(t);
   }, [dispatchKey, spirit]);
 
-  // 60fps 行为状态机：跑 -> 到达停下坐好眨眼 -> 选新落点转身再跑
+  // 60fps 物理与行为状态机（高帧率 16~17fps 动作切帧）
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
 
-    const pickNewTarget = (curX: number, maxX: number) => {
+    const pickNewTargetX = (curX: number, maxX: number) => {
       const candidates = [
-        Math.max(4, maxX * 0.08),
+        Math.max(4, maxX * 0.06),
         maxX * 0.34,
-        maxX * 0.62,
-        Math.max(4, maxX * 0.88)
-      ].filter((c) => Math.abs(c - curX) > Math.max(44, maxX * 0.22));
-      const list = candidates.length ? candidates : [curX < maxX / 2 ? maxX * 0.82 : maxX * 0.12];
+        maxX * 0.64,
+        Math.max(4, maxX * 0.90)
+      ].filter((c) => Math.abs(c - curX) > Math.max(52, maxX * 0.24));
+      const list = candidates.length ? candidates : [curX < maxX / 2 ? maxX * 0.84 : maxX * 0.10];
       return list[Math.floor(Math.random() * list.length)];
     };
 
@@ -175,18 +233,17 @@ function SpriteRunnerPet({
       lastTs = ts;
 
       const trackW = trackRef.current?.clientWidth || 320;
-      const petSize = 86;
+      const petSize = 90;
       const maxX = Math.max(20, trackW - petSize - 6);
       const s = simRef.current;
-
-      // 初始化第一次起跑目标
-      if (s.action === 'run' && Math.abs(s.targetX - s.x) < 2) {
-        s.targetX = pickNewTarget(s.x, maxX);
-        s.facing = s.targetX >= s.x ? 1 : -1;
-      }
+      const flyer = FLYING_SPIRITS.has(spirit);
 
       if (s.action === 'jump') {
-        s.frameAcc += dt * 9.5; // 9.5 fps 欢呼跳跃
+        s.frameAcc += dt * 12; // 12 fps 欢呼跃起
+        s.jumpProgress += dt * 2.2;
+        // 庆祝时轻盈腾空弧线
+        s.y = flyer ? -Math.abs(Math.sin(s.jumpProgress * Math.PI)) * 34 : 0;
+        s.tilt = 0;
         if (s.frameAcc >= 1) {
           s.frameAcc -= 1;
           s.frame += 1;
@@ -196,46 +253,104 @@ function SpriteRunnerPet({
               s.frame = 0;
             } else {
               s.action = 'sit';
+              s.y = 0;
               s.frame = 0;
               s.stateTimer = 0;
-              s.nextSitDuration = 2.6 + Math.random() * 2.2;
+              s.nextSitDuration = 2.4 + Math.random() * 2.2;
             }
           }
         }
-      } else if (s.action === 'run') {
-        const speed = 104; // px/sec，与 11fps 迈腿步频严丝合缝
-        const diff = s.targetX - s.x;
-        if (Math.abs(diff) <= speed * dt + 1.5) {
-          s.x = Math.max(4, Math.min(maxX, s.targetX));
-          s.action = 'sit';
-          s.frame = 0;
-          s.frameAcc = 0;
-          s.stateTimer = 0;
-          s.nextSitDuration = 2.8 + Math.random() * 3.2;
-        } else {
-          const dir: 1 | -1 = diff > 0 ? 1 : -1;
-          s.facing = dir;
-          s.x = Math.max(4, Math.min(maxX, s.x + dir * speed * dt));
-          s.frameAcc += dt * 11; // 11 fps 真实迈腿小跑
+      } else if (s.action === 'move') {
+        if (flyer) {
+          // 空中二次贝塞尔曲线翱翔：起飞拉升 -> 空中滑翔 -> 优雅降落
+          s.flightT = Math.min(1, s.flightT + dt / s.flightDuration);
+          const u = s.flightT;
+          // 丝滑缓入缓出
+          const t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          const inv = 1 - t;
+          const nx = inv * inv * s.p0x + 2 * inv * t * s.p1x + t * t * s.p2x;
+          const ny = inv * inv * s.p0y + 2 * inv * t * s.p1y + t * t * s.p2y;
+          // 切线方向用于机身自然俯仰倾角
+          const dx = 2 * inv * (s.p1x - s.p0x) + 2 * t * (s.p2x - s.p1x);
+          const dy = 2 * inv * (s.p1y - s.p0y) + 2 * t * (s.p2y - s.p1y);
+          s.facing = dx >= 0 ? 1 : -1;
+          const rawAngle = (Math.atan2(dy, Math.abs(dx) + 1) * 180) / Math.PI;
+          s.tilt = Math.max(-18, Math.min(18, rawAngle * 0.42));
+          s.x = nx;
+          s.y = ny;
+
+          // 高帧率振翅：爬升/俯冲 17fps，临近落地稍缓 12fps
+          const wingFps = u > 0.78 ? 12.5 : 17;
+          s.frameAcc += dt * wingFps;
           if (s.frameAcc >= 1) {
             s.frameAcc -= 1;
             s.frame = (s.frame + 1) % 4;
           }
+
+          if (s.flightT >= 1) {
+            s.x = Math.max(4, Math.min(maxX, s.p2x));
+            s.y = 0;
+            s.tilt = 0;
+            s.action = 'sit';
+            s.frame = 0;
+            s.frameAcc = 0;
+            s.stateTimer = 0;
+            s.nextSitDuration = 2.6 + Math.random() * 2.8;
+          }
+        } else {
+          // 陆行九尾白狐：高帧率 16fps 真实迈腿小跑，带起停缓冲
+          const diff = s.targetX - s.x;
+          const dist = Math.abs(diff);
+          const speed = dist < 26 ? 92 : 138;
+          if (dist <= speed * dt + 1.5) {
+            s.x = Math.max(4, Math.min(maxX, s.targetX));
+            s.y = 0;
+            s.tilt = 0;
+            s.action = 'sit';
+            s.frame = 0;
+            s.frameAcc = 0;
+            s.stateTimer = 0;
+            s.nextSitDuration = 2.6 + Math.random() * 3.0;
+          } else {
+            const dir: 1 | -1 = diff > 0 ? 1 : -1;
+            s.facing = dir;
+            s.x = Math.max(4, Math.min(maxX, s.x + dir * speed * dt));
+            s.y = 0;
+            s.tilt = 0;
+            s.frameAcc += dt * 16; // 16 fps 丝滑迈腿奔跑
+            if (s.frameAcc >= 1) {
+              s.frameAcc -= 1;
+              s.frame = (s.frame + 1) % 4;
+            }
+          }
         }
       } else {
-        // sit 待机：呼吸、抬头、眨眼、摆尾
+        // 停下待机（坐姿/停栖呼吸、张望、闭眼眨眼）
+        s.y = 0;
+        s.tilt = 0;
         s.stateTimer += dt;
-        s.frameAcc += dt * 1.9;
-        if (s.frameAcc >= 1) {
-          s.frameAcc -= 1;
-          // 自然眨眼与摆尾顺序: 0 -> 1 -> 0 -> 2(眨眼) -> 3(收尾)
-          const seq = [0, 1, 0, 2, 0, 3];
-          s.frame = seq[Math.floor(s.stateTimer * 1.8) % seq.length];
-        }
+        const seq = [0, 1, 0, 2, 0, 3];
+        s.frame = seq[Math.floor(s.stateTimer * 2.1) % seq.length];
+
         if (s.stateTimer >= s.nextSitDuration) {
-          s.targetX = pickNewTarget(s.x, maxX);
-          s.facing = s.targetX >= s.x ? 1 : -1;
-          s.action = 'run';
+          const nextX = pickNewTargetX(s.x, maxX);
+          if (flyer) {
+            // 飞行神兽：起飞升空划出一道优美天空弧线，飞去新落点（偶尔甚至绕高空掠过）
+            const highArc = Math.random() > 0.35;
+            s.p0x = s.x;
+            s.p0y = 0;
+            s.p2x = nextX;
+            s.p2y = 0;
+            s.p1x = (s.x + nextX) * 0.5 + (Math.random() - 0.5) * 44;
+            s.p1y = highArc ? -(76 + Math.random() * 44) : -(50 + Math.random() * 24);
+            s.flightT = 0;
+            s.flightDuration = 1.15 + Math.random() * 0.45;
+            s.facing = nextX >= s.x ? 1 : -1;
+          } else {
+            s.targetX = nextX;
+            s.facing = nextX >= s.x ? 1 : -1;
+          }
+          s.action = 'move';
           s.frame = 0;
           s.frameAcc = 0;
         }
@@ -243,15 +358,19 @@ function SpriteRunnerPet({
 
       setRenderState((prev) => {
         const nx = Math.round(s.x * 10) / 10;
+        const ny = Math.round(s.y * 10) / 10;
+        const nt = Math.round(s.tilt * 10) / 10;
         if (
           prev.x === nx &&
+          prev.y === ny &&
+          prev.tilt === nt &&
           prev.facing === s.facing &&
           prev.action === s.action &&
           prev.frame === s.frame
         ) {
           return prev;
         }
-        return { x: nx, facing: s.facing, action: s.action, frame: s.frame };
+        return { x: nx, y: ny, tilt: nt, facing: s.facing, action: s.action, frame: s.frame };
       });
 
       raf = window.requestAnimationFrame(step);
@@ -259,12 +378,14 @@ function SpriteRunnerPet({
 
     raf = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(raf);
-  }, []);
+  }, [spirit]);
 
   const opt = getSpiritOption(spirit);
   const pool = DISPATCH_LINES[spirit][mood] || DISPATCH_LINES[spirit].idle;
   const bubbleText = isPreview
-    ? '序列帧跑宠预览：会真实迈腿小跑、停下眨眼、点完成跳起庆祝'
+    ? isFlyer
+      ? `预览「${opt.label}」· 我会从天际振翅飞来落座`
+      : `预览「${opt.label}」· 我会真实迈腿奔跑与跃起`
     : pool[lineIdx % pool.length];
 
   const handlePetTap = () => {
@@ -273,24 +394,25 @@ function SpriteRunnerPet({
     s.frame = 0;
     s.frameAcc = 0;
     s.jumpLoopsLeft = 1;
+    s.jumpProgress = 0;
     setLineIdx((n) => n + 1);
     setShowBubble(true);
     window.setTimeout(() => setShowBubble(false), 3600);
     if (onTap) {
       const nextLine = pool[(lineIdx + 1) % pool.length];
-      onTap(isPreview ? '序列帧小狐狸正在热身奔跑中！' : nextLine);
+      onTap(isPreview ? `${opt.label}正在展翅互动！` : nextLine);
     }
   };
 
-  const row = renderState.action === 'run' ? 0 : renderState.action === 'sit' ? 1 : 2;
+  const row = renderState.action === 'move' ? 0 : renderState.action === 'sit' ? 1 : 2;
 
   return (
     <div ref={trackRef} className="sprite-runner-track">
       <div
         className="sprite-runner-mover"
-        style={{ transform: `translate3d(${renderState.x}px, 0, 0)` }}
+        style={{ transform: `translate3d(${renderState.x}px, ${renderState.y}px, 0)` }}
       >
-        {showBubble && !celebrating && (
+        {showBubble && !celebrating && renderState.action === 'sit' && (
           <div className="sprite-mini-bubble" role="status">
             {bubbleText}
           </div>
@@ -303,10 +425,12 @@ function SpriteRunnerPet({
           className="block bg-transparent border-0 p-0 cursor-pointer focus:outline-none active:scale-95 transition-transform"
         >
           <SpriteFrameBox
+            spirit={spirit}
             row={row}
             col={renderState.frame}
-            size={86}
+            size={90}
             facing={renderState.facing}
+            tiltDeg={renderState.tilt}
           />
         </button>
       </div>
@@ -585,7 +709,7 @@ export function SpiritAvatar({
   }
 
   if (activeMode === 'sprite') {
-    return <SpriteFrameBox row={1} col={0} size={size} facing={1} />;
+    return <SpriteFrameBox spirit={spirit} row={1} col={0} size={size} facing={1} />;
   }
 
   const isHappy = mood === 'happy';
