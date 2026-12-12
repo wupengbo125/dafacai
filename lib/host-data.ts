@@ -383,6 +383,7 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
 
 export type MythicalSpiritKey = 'fox' | 'crane' | 'phoenix' | 'dragon';
 export type SystemSpiritKey =
+  | 'mycat'
   | 'orb'
   | 'scroll'
   | 'lantern'
@@ -418,6 +419,7 @@ export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
 ];
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
+  { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
   { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
   { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
   { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
@@ -431,8 +433,9 @@ export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
 ];
 
 export const SPIRIT_OPTIONS: SpiritOption[] = [
+  SYSTEM_SPIRIT_OPTIONS[0],
   ...MYTHICAL_SPIRIT_OPTIONS,
-  ...SYSTEM_SPIRIT_OPTIONS
+  ...SYSTEM_SPIRIT_OPTIONS.slice(1)
 ];
 
 export function getSpiritOption(key: SpiritKey): SpiritOption {

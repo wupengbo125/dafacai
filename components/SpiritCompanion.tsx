@@ -14,6 +14,7 @@ interface SpiritAvatarProps {
 }
 
 const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
+  mycat: 'rgba(130, 198, 242, 0.58)',
   fox: 'rgba(182, 224, 240, 0.55)',
   crane: 'rgba(218, 226, 205, 0.55)',
   phoenix: 'rgba(116, 214, 194, 0.55)',
@@ -789,6 +790,7 @@ export function StarlightBurstCanvas({
     ctx.scale(dpr, dpr);
 
     const paletteMap: Record<string, string[]> = {
+      mycat: ['#ffffff', '#9ad8ff', '#f5e4c4', '#72bfe8'],
       fox: ['#ffffff', '#d8f3ff', '#f7e2a8', '#b8e0f5'],
       crane: ['#ffffff', '#e6f5ea', '#f5dca2', '#c8e4d8'],
       phoenix: ['#ffffff', '#a8f0df', '#f4dc9c', '#74d6c4'],
@@ -904,6 +906,12 @@ export function StarlightBurstCanvas({
 }
 
 const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy: string[]; sad: string[] }> = {
+  mycat: {
+    idle: ['蓝眼睛盯住你了喵，快去把这条任务做了', '铲屎的，赚完赏金记得买罐头喵', '本猫亲自在卡片上监工，快开工'],
+    focus: ['乖乖蹲着陪你倒计时，不许偷懒喵', '认真干活的样子最帅了，我在上面看着'],
+    happy: ['喵呜！赏金到账，今晚加餐小鱼干', '漂亮！不愧是本猫带出来的宿主'],
+    sad: ['蹭蹭你，下一条立马赚回来喵']
+  },
   fox: {
     idle: ['宿主，这条指令我亲自盯着你做', '快开始吧，做完赏金立马到账', '今日灵气充沛，稳住身家'],
     focus: ['专注中，别分神，我在上面守着', '稳住节奏，时间一到就领赏'],
