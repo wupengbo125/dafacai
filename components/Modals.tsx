@@ -7,7 +7,6 @@ import {
   SOUND_OPTIONS,
   SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
-  CONCEPT_LAB_OPTIONS,
   WORLD_LAB_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
@@ -376,7 +375,7 @@ export function SettingsModal({
                     sovereign: 'linear-gradient(135deg, #e6d6b0, #c8ad72, #917946)'
                   };
                   const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
-                  const labSkins = [...WORLD_LAB_OPTIONS, ...CONCEPT_LAB_OPTIONS];
+                  const labSkins = WORLD_LAB_OPTIONS;
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2 mb-1.5">

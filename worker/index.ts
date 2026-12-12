@@ -276,12 +276,27 @@ const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
   { key: 'dragon', minCoins: 8_000_000 }
 ];
 
+const FREE_SPIRIT_KEYS = new Set<string>([
+  'mycat',
+  'butterfly',
+  'orb',
+  'scroll',
+  'lantern',
+  'sword',
+  'mech',
+  'cloud',
+  'tea',
+  'coin',
+  'clock'
+]);
+
 function enforceCompanionEligibility(state: Record<string, unknown>): void {
   const comp = state.companion;
   if (!comp || typeof comp !== 'object' || Array.isArray(comp)) return;
   const compObj = comp as Record<string, unknown>;
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
   const spirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
+  if (FREE_SPIRIT_KEYS.has(spirit)) return;
   const target = TIERED_SPIRIT_THRESHOLDS.find((t) => t.key === spirit);
   if (!target) {
     compObj.spirit = null;

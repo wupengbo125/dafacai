@@ -226,54 +226,18 @@ export const WORLD_LAB_OPTIONS: ThemeOption[] = [
     topBarColor: '#dcece4'
   },
   {
-    key: 'lab_guofeng',
-    label: '烟雨青瓷',
-    swatch: '#5F847B',
-    swatchGradient: 'linear-gradient(135deg, #d8e3e6 0%, #e3e8ea 55%, #d5e2df 100%)',
-    topBarColor: '#d8e3e6'
-  },
-  {
     key: 'lab_cow',
     label: '燕麦奶霜',
     swatch: '#9B7B5E',
     swatchGradient: 'linear-gradient(135deg, #f1e9df 0%, #f7f1e8 55%, #e7d9c9 100%)',
     topBarColor: '#f1e9df'
-  },
-  {
-    key: 'lab_dunhuang',
-    label: '暮色星云',
-    swatch: '#7D6EB8',
-    swatchGradient: 'linear-gradient(135deg, #11162a 0%, #2a224a 55%, #4a2d4c 100%)',
-    topBarColor: '#11162a'
-  },
-  {
-    key: 'lab_kyoto',
-    label: '松影极夜',
-    swatch: '#3D8C72',
-    swatchGradient: 'linear-gradient(135deg, #0c1a18 0%, #14332d 55%, #1a3a42 100%)',
-    topBarColor: '#0c1a18'
-  },
-  {
-    key: 'lab_venice',
-    label: '鎏金夜幕',
-    swatch: '#D6A154',
-    swatchGradient: 'linear-gradient(135deg, #101628 0%, #1d2948 55%, #3d2e1e 100%)',
-    topBarColor: '#101628'
-  },
-  {
-    key: 'lab_iceland',
-    label: '冰川极光',
-    swatch: '#5DA9C9',
-    swatchGradient: 'linear-gradient(135deg, #0f1c29 0%, #15354a 55%, #2a2952 100%)',
-    topBarColor: '#0f1c29'
   }
 ];
 
 export const ACCENT_OPTIONS: ThemeOption[] = [
   ...BASE_ACCENT_OPTIONS,
   ...TIERED_SKIN_OPTIONS,
-  ...WORLD_LAB_OPTIONS,
-  ...CONCEPT_LAB_OPTIONS
+  ...WORLD_LAB_OPTIONS
 ];
 
 export const THEME_OPTIONS = ACCENT_OPTIONS;
