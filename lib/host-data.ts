@@ -41,6 +41,8 @@ export interface ThemeOption {
   minCoins?: number;
   tierTag?: string;
   rankLabel?: string;
+  rarity?: string;
+  artSrc?: string;
 }
 
 export interface WealthRank {
@@ -112,40 +114,50 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
 export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'jade',
-    label: '青瓷战术',
-    swatch: '#6FA395',
+    label: '凝霜碧玉',
+    rarity: '史诗',
+    artSrc: '/skins/jade.webp',
+    swatch: '#5E9987',
     minCoins: 10_000,
     tierTag: '¥1万',
     rankLabel: '万元户'
   },
   {
     key: 'celestial',
-    label: '雾岚空间',
-    swatch: '#7FA6C4',
+    label: '极光冰晶',
+    rarity: '传说',
+    artSrc: '/skins/celestial.webp',
+    swatch: '#7AD0E4',
     minCoins: 100_000,
     tierTag: '¥10万',
     rankLabel: '资深打工人'
   },
   {
     key: 'amethyst',
-    label: '灰紫星谕',
-    swatch: '#9E8FB2',
+    label: '虹彩贝母',
+    rarity: '至臻',
+    artSrc: '/skins/amethyst.webp',
+    swatch: '#B9A3CC',
     minCoins: 1_000_000,
     tierTag: '¥100万',
     rankLabel: '高级打工人'
   },
   {
     key: 'aurora',
-    label: '暮砂时计',
-    swatch: '#B88E7D',
+    label: '绯樱瓷韵',
+    rarity: '典藏',
+    artSrc: '/skins/aurora.webp',
+    swatch: '#D4A5A5',
     minCoins: 10_000_000,
     tierTag: '¥1000万',
     rankLabel: '财务自由者'
   },
   {
     key: 'sovereign',
-    label: '墨金御令',
-    swatch: '#C8AD72',
+    label: '九霄墨金',
+    rarity: '神话',
+    artSrc: '/skins/sovereign.webp',
+    swatch: '#D6B76E',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
     rankLabel: '亿万主宰'

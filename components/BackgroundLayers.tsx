@@ -2,33 +2,48 @@
 
 import type { StyleTheme } from '@/lib/host-data';
 
+const LUXURY_SKIN_KEYS = new Set<StyleTheme>([
+  'jade',
+  'celestial',
+  'amethyst',
+  'aurora',
+  'sovereign'
+]);
+
+export function isLuxuryArtSkin(styleTheme: StyleTheme): boolean {
+  return LUXURY_SKIN_KEYS.has(styleTheme);
+}
+
 export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
+  const isLuxury = isLuxuryArtSkin(styleTheme);
+
   return (
     <>
-      {styleTheme === 'jade' && (
-        <div className="theme-stage theme-stage-jade" aria-hidden="true">
-          <div className="cyber-perspective-grid" />
-          <div className="cyber-radar-ring cyber-radar-ring-1" />
-          <div className="cyber-radar-ring cyber-radar-ring-2" />
-          <div className="cyber-scanbeam" />
-          <span className="crystal-orb crystal-orb-a" />
-          <span className="crystal-orb crystal-orb-b" />
+      {isLuxury && (
+        <div
+          className={`luxury-art-stage luxury-art-${styleTheme}`}
+          aria-hidden="true"
+        >
+          <img
+            src={`/skins/${styleTheme}.webp`}
+            alt=""
+            className="luxury-art-img"
+            decoding="async"
+            fetchPriority="high"
+          />
+          <div className="luxury-art-glow" />
+          <div className="luxury-art-motes">
+            <span className="luxury-mote luxury-mote-1" />
+            <span className="luxury-mote luxury-mote-2" />
+            <span className="luxury-mote luxury-mote-3" />
+            <span className="luxury-mote luxury-mote-4" />
+            <span className="luxury-mote luxury-mote-5" />
+          </div>
+          <div className="luxury-art-scrim" />
         </div>
       )}
 
-      {styleTheme === 'celestial' && (
-        <div className="theme-stage theme-stage-celestial" aria-hidden="true">
-          <div className="aurora-curtain aurora-curtain-a" />
-          <div className="aurora-curtain aurora-curtain-b" />
-          <span className="ice-mote ice-mote-1" />
-          <span className="ice-mote ice-mote-2" />
-          <span className="ice-mote ice-mote-3" />
-          <span className="ice-mote ice-mote-4" />
-          <span className="ice-mote ice-mote-5" />
-        </div>
-      )}
-
-      {(styleTheme === 'amethyst' || styleTheme.startsWith('gv')) && (
+      {styleTheme.startsWith('gv') && (
         <div className="theme-stage theme-stage-amethyst" aria-hidden="true">
           <div className="astral-stars" />
           <div className="astral-nebula-a" />
@@ -50,29 +65,7 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
         </div>
       )}
 
-      {styleTheme === 'aurora' && (
-        <div className="theme-stage theme-stage-aurora" aria-hidden="true">
-          <div className="mecha-diag-grid" />
-          <div className="mecha-reactor" />
-          <div className="mecha-streak mecha-streak-a" />
-          <div className="mecha-streak mecha-streak-b" />
-        </div>
-      )}
-
-      {styleTheme === 'sovereign' && (
-        <div className="theme-stage theme-stage-sovereign" aria-hidden="true">
-          <div className="sovereign-rays" />
-          <div className="sovereign-halo" />
-          <span className="gold-ember gold-ember-1" />
-          <span className="gold-ember gold-ember-2" />
-          <span className="gold-ember gold-ember-3" />
-          <span className="gold-ember gold-ember-4" />
-          <span className="gold-ember gold-ember-5" />
-          <span className="gold-ember gold-ember-6" />
-        </div>
-      )}
-
-      <div className="hud-grid" aria-hidden="true" />
+      {!isLuxury && <div className="hud-grid" aria-hidden="true" />}
     </>
   );
 }

@@ -421,7 +421,7 @@ export function SettingsModal({
                               key={opt.key}
                               type="button"
                               onClick={() => onSetStyle(opt.key)}
-                              className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
+                              className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden flex items-center gap-2.5 ${
                                 active
                                   ? 'border-primary bg-primary/15 text-glow'
                                   : previewing
@@ -431,28 +431,44 @@ export function SettingsModal({
                                       : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1.5 mb-1">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
+                              <div className="w-11 h-14 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base relative">
+                                {opt.artSrc ? (
+                                  <img
+                                    src={opt.artSrc}
+                                    alt={opt.label}
+                                    className="w-full h-full object-cover object-[center_36%]"
+                                    loading="lazy"
+                                  />
+                                ) : (
                                   <span
-                                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
+                                    className="block w-full h-full"
                                     style={{ background: swatchBg[opt.key] || opt.swatch }}
                                   />
-                                  <span className="truncate">{opt.label}</span>
-                                </span>
-                                {unlocked ? (
-                                  <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
-                                ) : (
-                                  <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+                                )}
+                                {!unlocked && (
+                                  <span className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                                    <IconLock className="w-3.5 h-3.5 text-white/90" />
+                                  </span>
                                 )}
                               </div>
-                              <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
-                                {active
-                                  ? `已启用 · ${opt.rankLabel}`
-                                  : previewing
-                                    ? `预览中 · 需 ${opt.tierTag}`
-                                    : unlocked
-                                      ? `${opt.rankLabel} · ${opt.tierTag}`
-                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-bold truncate">{opt.label}</span>
+                                  {opt.rarity && (
+                                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/15 text-glow shrink-0">
+                                      {opt.rarity}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] font-hud tabular-hud leading-snug text-text-muted truncate">
+                                  {active
+                                    ? `已启用 · ${opt.rankLabel}`
+                                    : previewing
+                                      ? `预览中 · 需 ${opt.tierTag}`
+                                      : unlocked
+                                        ? `${opt.rankLabel} · ${opt.tierTag}`
+                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                                </div>
                               </div>
                             </button>
                           );
