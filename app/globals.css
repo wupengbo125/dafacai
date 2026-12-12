@@ -984,22 +984,23 @@ html[data-accent^="lab_"] .btn-hud-primary::after {
 }
 
 /* 深色模式：纯黑极光 + 烟熏黑磨砂玻璃（去掉发脏暗紫红底、去掉满屏彩色框线、克制底部导航高亮） */
-html[data-mode="dark"][data-accent^="lab_"] {
+html[data-mode="dark"][data-accent^="lab_"],
+html[data-mode="dark"] body[data-accent^="lab_"] {
   --bg-base: #09090d;
-  --panel-bg: rgba(18, 19, 26, 0.78);
-  --panel-sub-bg: rgba(255, 255, 255, 0.045);
+  --panel-bg: rgba(18, 19, 27, 0.80);
+  --panel-sub-bg: rgba(255, 255, 255, 0.055);
   --text-main: #f4f5f8;
-  --text-sub: #a8adb8;
-  --text-muted: #767c8a;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --ghost-bg: rgba(255, 255, 255, 0.06);
-  --toast-bg: rgba(18, 19, 26, 0.96);
+  --text-sub: #b0b5c2;
+  --text-muted: #7c8291;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --ghost-bg: rgba(255, 255, 255, 0.07);
+  --toast-bg: rgba(18, 19, 27, 0.96);
   color-scheme: dark;
 }
 html[data-mode="dark"][data-accent^="lab_"] .atmos-orb {
-  opacity: 0.42;
-  filter: blur(92px);
+  opacity: 0.62;
+  filter: blur(76px);
 }
 html[data-mode="dark"][data-accent^="lab_"] .world-card {
   background: linear-gradient(165deg, rgba(24, 25, 34, 0.76) 0%, rgba(14, 15, 22, 0.72) 100%) !important;
@@ -1016,8 +1017,8 @@ html[data-mode="dark"][data-accent^="lab_"] nav button.bg-primary {
 }
 
 /* ---- 7.1 碎钻粉紫（lab_halo） ---- */
-html[data-accent="lab_halo"],
-body[data-accent="lab_halo"],
+html[data-accent="lab_halo"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_halo"],
 html[data-mode="light"][data-accent="lab_halo"] {
   --bg-base: #ece0f4;
   --panel-bg: rgba(255, 255, 255, 0.78);
@@ -1076,8 +1077,8 @@ html[data-mode="dark"] .world-art-halo .atmos-orb-b { background: radial-gradien
 html[data-mode="dark"] .world-art-halo .atmos-orb-c { background: radial-gradient(circle, rgba(114, 168, 252, 0.44), transparent 70%); }
 
 /* ---- 7.2 樱雾粉霞（lab_canola） ---- */
-html[data-accent="lab_canola"],
-body[data-accent="lab_canola"],
+html[data-accent="lab_canola"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_canola"],
 html[data-mode="light"][data-accent="lab_canola"] {
   --bg-base: #f4e2ec;
   --panel-bg: rgba(255, 255, 255, 0.80);
@@ -1136,8 +1137,8 @@ html[data-mode="dark"] .world-art-canola .atmos-orb-b { background: radial-gradi
 html[data-mode="dark"] .world-art-canola .atmos-orb-c { background: radial-gradient(circle, rgba(255, 166, 206, 0.36), transparent 70%); }
 
 /* ---- 7.3 星梦浅紫（lab_cow） ---- */
-html[data-accent="lab_cow"],
-body[data-accent="lab_cow"],
+html[data-accent="lab_cow"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_cow"],
 html[data-mode="light"][data-accent="lab_cow"] {
   --bg-base: #e6dff5;
   --panel-bg: rgba(255, 255, 255, 0.80);
@@ -1196,8 +1197,8 @@ html[data-mode="dark"] .world-art-cow .atmos-orb-b { background: radial-gradient
 html[data-mode="dark"] .world-art-cow .atmos-orb-c { background: radial-gradient(circle, rgba(196, 132, 244, 0.42), transparent 70%); }
 
 /* ---- 7.4 极光晨雾（lab_cloud） ---- */
-html[data-accent="lab_cloud"],
-body[data-accent="lab_cloud"],
+html[data-accent="lab_cloud"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_cloud"],
 html[data-mode="light"][data-accent="lab_cloud"] {
   --bg-base: #d9e8f8;
   --panel-bg: rgba(255, 255, 255, 0.84);
@@ -1256,8 +1257,8 @@ html[data-mode="dark"] .world-art-cloud .atmos-orb-b { background: radial-gradie
 html[data-mode="dark"] .world-art-cloud .atmos-orb-c { background: radial-gradient(circle, rgba(102, 218, 236, 0.40), transparent 70%); }
 
 /* ---- 7.5 琉璃水波（lab_crystal） ---- */
-html[data-accent="lab_crystal"],
-body[data-accent="lab_crystal"],
+html[data-accent="lab_crystal"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_crystal"],
 html[data-mode="light"][data-accent="lab_crystal"] {
   --bg-base: #d6eef4;
   --panel-bg: rgba(255, 255, 255, 0.80);
@@ -1316,8 +1317,8 @@ html[data-mode="dark"] .world-art-crystal .atmos-orb-b { background: radial-grad
 html[data-mode="dark"] .world-art-crystal .atmos-orb-c { background: radial-gradient(circle, rgba(112, 240, 224, 0.36), transparent 70%); }
 
 /* ---- 7.6 青岚玉露（lab_meadow） ---- */
-html[data-accent="lab_meadow"],
-body[data-accent="lab_meadow"],
+html[data-accent="lab_meadow"]:not([data-mode="dark"]),
+html:not([data-mode="dark"]) body[data-accent="lab_meadow"],
 html[data-mode="light"][data-accent="lab_meadow"] {
   --bg-base: #dcece4;
   --panel-bg: rgba(255, 255, 255, 0.82);
