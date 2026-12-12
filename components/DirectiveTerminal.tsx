@@ -679,11 +679,12 @@ export function DirectiveTerminal({
   );
 
   const handleHaloComplete = () => {
+    if (haloBurst) return;
     setHaloBurst(true);
     window.setTimeout(() => {
       setHaloBurst(false);
       onComplete();
-    }, 340);
+    }, 980);
   };
 
   const handleHaloSpiritTap = () => {
@@ -696,25 +697,31 @@ export function DirectiveTerminal({
     <div className="halo-stage-wrap w-full flex flex-col items-center">
       {/* 居中半透明通透磨砂玻璃主卡 + 右上角 3D 发光带翅膀小精灵 */}
       <div className="halo-glass-card w-full px-5 pt-5 pb-3.5 relative">
-        {/* 3D 发光光翼小灵 */}
-        <button
-          type="button"
-          onClick={handleHaloSpiritTap}
-          aria-label="互动光翼小灵"
-          className={`halo-spirit-actor ${haloSpiritPop ? 'halo-spirit-pop' : ''}`}
+        {/* 3D 发光光翼小灵：平时绕卡上方自由巡飞，点击完成时绽放金光绕卡片飞完整一圈 */}
+        <div
+          className={`halo-flight-carrier ${haloBurst ? 'halo-flight-victory' : ''}`}
         >
-          <span className="halo-stardust halo-stardust-1" aria-hidden="true" />
-          <span className="halo-stardust halo-stardust-2" aria-hidden="true" />
-          <span className="halo-stardust halo-stardust-3" aria-hidden="true" />
-          <img
-            src="/lab-skins/halo-spirit.webp"
-            alt="光翼小灵"
-            className="w-full h-full object-contain pointer-events-none select-none"
-          />
-        </button>
+          <button
+            type="button"
+            onClick={handleHaloSpiritTap}
+            aria-label="互动光翼小灵"
+            className={`halo-spirit-actor ${haloSpiritPop ? 'halo-spirit-pop' : ''} ${haloBurst ? 'halo-spirit-radiant' : ''}`}
+          >
+            <span className="halo-aura-ring" aria-hidden="true" />
+            <span className="halo-stardust halo-stardust-1" aria-hidden="true" />
+            <span className="halo-stardust halo-stardust-2" aria-hidden="true" />
+            <span className="halo-stardust halo-stardust-3" aria-hidden="true" />
+            <span className="halo-stardust halo-stardust-4" aria-hidden="true" />
+            <img
+              src="/lab-skins/halo-spirit.webp"
+              alt="光翼小灵"
+              className="halo-spirit-img w-full h-full object-contain pointer-events-none select-none"
+            />
+          </button>
+        </div>
 
         {/* 任务标题 */}
-        <div className="text-center space-y-1 pr-10 pl-2">
+        <div className="text-center space-y-1 px-2">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-sub/90">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             <span>{task.minutes > 0 ? `${task.minutes} 分钟专注` : '即时确认'}</span>
@@ -761,7 +768,7 @@ export function DirectiveTerminal({
 
         {/* 3D 发光虹彩六边形带翅膀赏金徽章 */}
         <div className="mt-2 flex flex-col items-center justify-center relative">
-          <div className="halo-medallion-wrap">
+          <div className={`halo-medallion-wrap ${haloBurst ? 'halo-medallion-burst' : ''}`}>
             <img
               src="/lab-skins/halo-badge.webp"
               alt=""
@@ -779,6 +786,7 @@ export function DirectiveTerminal({
       <div className="w-full px-3 mt-3.5 relative flex flex-col items-center gap-2">
         <button
           type="button"
+          disabled={haloBurst}
           onClick={handleHaloComplete}
           className="halo-cta-pill w-full max-w-[260px]"
         >

@@ -2082,24 +2082,73 @@ html[data-mode="dark"][data-accent="lab_halo"] {
     inset 0 -1px 12px rgba(255, 232, 198, 0.22);
 }
 
-.halo-spirit-actor {
+/* 外层轨道载体：负责自由巡飞轨迹 & 确认完成时绕卡片飞完整一圈 */
+.halo-flight-carrier {
   position: absolute;
-  top: -46px;
-  right: -8px;
-  width: 106px;
-  height: 106px;
-  z-index: 15;
+  top: -52px;
+  right: -4px;
+  width: 104px;
+  height: 104px;
+  z-index: 25;
+  pointer-events: none;
+  animation: haloFreePatrol 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.halo-flight-victory {
+  animation: haloVictoryOrbit 0.96s cubic-bezier(0.32, 0.04, 0.24, 1) forwards !important;
+}
+
+.halo-spirit-actor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
   cursor: pointer;
   background: transparent;
   border: 0;
   padding: 0;
-  filter: drop-shadow(0 12px 22px rgba(212, 168, 92, 0.36));
-  animation: haloSpiritHover 3.6s ease-in-out infinite;
-  will-change: transform;
+  filter: drop-shadow(0 12px 22px rgba(212, 168, 92, 0.42));
+  animation: haloSpiritFlutter 2.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.halo-spirit-img {
+  animation: haloWingPulse 1.35s ease-in-out infinite;
+  transform-origin: center center;
 }
 
 .halo-spirit-pop {
-  animation: haloSpiritBounce 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  animation: haloSpiritLoopTap 0.58s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.halo-spirit-radiant {
+  filter: drop-shadow(0 0 26px rgba(255, 224, 130, 0.98)) drop-shadow(0 0 48px rgba(255, 198, 92, 0.75)) !important;
+}
+
+.halo-aura-ring {
+  position: absolute;
+  inset: 8px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 245, 205, 0.42) 0%, rgba(255, 214, 130, 0.16) 52%, transparent 74%);
+  opacity: 0.72;
+  animation: haloAuraBreath 2.6s ease-in-out infinite;
+}
+
+.halo-spirit-radiant .halo-aura-ring {
+  inset: -14px;
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 253, 236, 0.92) 0%, rgba(255, 218, 122, 0.62) 45%, transparent 74%);
+  animation: haloBurstFlash 0.92s ease-out forwards;
+}
+
+.halo-stardust-4 { width: 7px; height: 7px; bottom: 8px; right: 10px; animation-delay: -2.2s; }
+
+.halo-medallion-burst {
+  filter: drop-shadow(0 0 32px rgba(255, 222, 132, 0.98)) brightness(1.18) !important;
+  transform: scale(1.12);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
 }
 
 .halo-stardust {
@@ -2227,15 +2276,47 @@ html[data-mode="dark"][data-accent="lab_halo"] {
   -webkit-backdrop-filter: blur(12px);
 }
 
-@keyframes haloSpiritHover {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(-7px) rotate(2deg); }
+/* 平时在卡片上方与左右翼轻盈盘旋飞翔 */
+@keyframes haloFreePatrol {
+  0%   { transform: translate3d(0px, 0px, 0) rotate(-4deg) scale(1); }
+  18%  { transform: translate3d(-58px, -16px, 0) rotate(-9deg) scale(1.03); }
+  36%  { transform: translate3d(-150px, -6px, 0) rotate(5deg) scale(0.98); }
+  52%  { transform: translate3d(-205px, 14px, 0) rotate(10deg) scale(1.02); }
+  68%  { transform: translate3d(-132px, -18px, 0) rotate(6deg) scale(1.04); }
+  84%  { transform: translate3d(-38px, -10px, 0) rotate(-5deg) scale(1.01); }
+  100% { transform: translate3d(0px, 0px, 0) rotate(-4deg) scale(1); }
 }
-@keyframes haloSpiritBounce {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.16) translateY(-10px); }
-  70% { transform: scale(0.95) translateY(2px); }
-  100% { transform: scale(1); }
+
+/* 点击确认完成时：绽放金光，绕着整个任务卡片高速飞舞一圈 */
+@keyframes haloVictoryOrbit {
+  0%   { transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1); }
+  18%  { transform: translate3d(26px, 130px, 0) rotate(18deg) scale(1.14); }
+  38%  { transform: translate3d(-96px, 275px, 0) rotate(8deg) scale(1.22); }
+  60%  { transform: translate3d(-248px, 165px, 0) rotate(-16deg) scale(1.16); }
+  80%  { transform: translate3d(-176px, -28px, 0) rotate(-10deg) scale(1.12); }
+  94%  { transform: translate3d(-16px, -16px, 0) rotate(6deg) scale(1.06); }
+  100% { transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1); }
+}
+
+@keyframes haloSpiritFlutter {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50%      { transform: translateY(-7px) rotate(2.5deg); }
+}
+
+@keyframes haloWingPulse {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50%      { transform: scaleX(1.05) scaleY(0.96); }
+}
+
+@keyframes haloAuraBreath {
+  0%, 100% { transform: scale(0.92); opacity: 0.55; }
+  50%      { transform: scale(1.12); opacity: 0.9; }
+}
+
+@keyframes haloSpiritLoopTap {
+  0%   { transform: scale(1) rotate(0deg) translateY(0); }
+  45%  { transform: scale(1.18) rotate(190deg) translateY(-16px); }
+  100% { transform: scale(1) rotate(360deg) translateY(0); }
 }
 @keyframes haloMedallionFloat {
   0%, 100% { transform: translateY(0); }
@@ -2252,7 +2333,10 @@ html[data-mode="dark"][data-accent="lab_halo"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .halo-flight-carrier,
   .halo-spirit-actor,
+  .halo-spirit-img,
+  .halo-aura-ring,
   .halo-medallion-wrap,
   .halo-stardust {
     animation: none !important;
