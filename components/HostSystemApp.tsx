@@ -53,7 +53,7 @@ import { AuthScreen } from '@/components/AuthScreen';
 import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
-import { RoamingCompanion, type CompanionMood } from '@/components/SpiritCompanion';
+import type { CompanionMood } from '@/components/SpiritCompanion';
 import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
 import {
   BootModal,
@@ -474,6 +474,7 @@ export function HostSystemApp() {
       }
       setPreviewStyle(style);
       applyAppearance(state.themeMode, style);
+      setActiveTab('directive');
       setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
@@ -529,10 +530,11 @@ export function HostSystemApp() {
         window.clearTimeout(spiritPreviewTimerRef.current);
       }
       setPreviewSpirit(spirit);
+      setActiveTab('directive');
       setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
-        `底部预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 自动伴行，差 ¥${formatCompactAmount(gap)}`,
+        `预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 现身派发任务，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       spiritPreviewTimerRef.current = window.setTimeout(() => {
@@ -1085,34 +1087,24 @@ export function HostSystemApp() {
       />
 
       <div className="app-shell">
-        {activeTab === 'directive' && !displayTask && (
-          <section className="flex-1 flex flex-col justify-center py-4 pb-6">
-            <div className="hud-float-stage">
-              <div className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop">
-                <div className="hud-frame-body px-6 py-10 flex flex-col items-center justify-center text-center gap-3 relative">
-                  <div className="holo-scanner" aria-hidden="true" />
-                  <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-                  <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-                  <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-                  <span className="hud-corner hud-corner-br" aria-hidden="true" />
-                  <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
-                    SYSTEM STANDBY
-                  </div>
-                  <h2 className="text-xl font-bold text-glow">系统待机</h2>
-                  <p className="text-sm text-text-muted leading-relaxed">
-                    当前时间暂无可派发指令，到点进入自动派发
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="hud-float-shadow" aria-hidden="true" />
-          </section>
-        )}
-
-        {activeTab === 'directive' && displayTask && (
+        {activeTab === 'directive' && (
           <DirectiveTerminal
             state={state}
+            activeStyle={previewStyle ?? state.style}
             task={displayTask}
+            spirit={
+              previewSpirit ??
+              (state.companion.hidden ? null : state.companion.spirit)
+            }
+            spiritMood={
+              (moodOverride ??
+                (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
+            }
+            isSpiritPreview={!!previewSpirit}
+            onSpiritTap={(msg) => {
+              SoundFX.ding();
+              pushToast(msg, 'info');
+            }}
             onComplete={handleCompleteCurrentTask}
             onReroll={handleReroll}
             rerollCount={state.rerollDate === todayStr() ? state.rerollCount : 0}
@@ -1205,22 +1197,6 @@ export function HostSystemApp() {
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}
-      />
-
-      <RoamingCompanion
-        spirit={
-          previewSpirit ??
-          (state.companion.hidden ? null : state.companion.spirit)
-        }
-        mood={
-          (moodOverride ??
-            (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
-        }
-        isPreview={!!previewSpirit}
-        onTap={(msg) => {
-          SoundFX.ding();
-          pushToast(msg, 'info');
-        }}
       />
 
       <ToastContainer toasts={toasts} />

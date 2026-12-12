@@ -6,14 +6,22 @@ import {
   rerollCost,
   taskTimeWindowsLabel,
   type HostState,
+  type SpiritKey,
+  type StyleTheme,
   type TaskItem,
   type TimerState
 } from '@/lib/host-data';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
+import { TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 
 interface DirectiveTerminalProps {
   state: HostState;
+  activeStyle: StyleTheme;
   task: TaskItem | null;
+  spirit: SpiritKey | null;
+  spiritMood: CompanionMood;
+  isSpiritPreview?: boolean;
+  onSpiritTap?: (msg: string) => void;
   onComplete: () => void;
   onReroll: () => void;
   rerollCount: number;
@@ -30,7 +38,12 @@ function formatSeconds(sec: number): string {
 
 export function DirectiveTerminal({
   state,
+  activeStyle,
   task,
+  spirit,
+  spiritMood,
+  isSpiritPreview = false,
+  onSpiritTap,
   onComplete,
   onReroll,
   rerollCount,
@@ -62,6 +75,8 @@ export function DirectiveTerminal({
       : timer.remaining
     : totalSec;
 
+  const progressRatio = totalSec > 0 ? Math.max(0, Math.min(1, secondsLeft / totalSec)) : 1;
+
   const doneRef = useRef(false);
   useEffect(() => {
     if (!running || secondsLeft > 0) {
@@ -88,171 +103,617 @@ export function DirectiveTerminal({
     onTimerChange({ ...timer, remaining: secondsLeft, endsAt: null });
   };
 
-  return (
-    <section className="flex-1 flex flex-col justify-center py-4 pb-6">
-      {/* 单卡聚合悬浮指令视窗 */}
-      {task ? (
-        <>
-          <div className="hud-float-stage">
-            <div
-              key={`${task.id}-${state.directiveSeq}`}
-              className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
-            >
-              <div className="hud-frame-body p-6 space-y-5 relative">
-                <div className="holo-scanner" aria-hidden="true" />
-                <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-                <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-                <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-                <span className="hud-corner hud-corner-br" aria-hidden="true" />
+  const timerBtnLabel = running
+    ? '暂停'
+    : secondsLeft === 0
+      ? '重来'
+      : secondsLeft < totalSec
+        ? '继续'
+        : '开始计时';
 
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                    <span className="font-hud text-[11px] font-semibold tracking-[0.16em] text-glow">
-                      SYSTEM DISPATCH
-                    </span>
-                    <span className="font-hud tabular-hud text-[11px] text-text-muted">
-                      #{String(state.directiveSeq).padStart(3, '0')}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-text-muted font-hud tabular-hud shrink-0">
-                    已执行 <b className="text-text-main">{state.completed}</b> · 连胜{' '}
-                    <b className="text-positive">{state.streak}</b>
-                  </span>
-                </div>
+  const handleTimerToggle = () => {
+    if (running) {
+      pauseTimer();
+    } else {
+      startTimer(secondsLeft === 0 ? totalSec : secondsLeft);
+    }
+  };
 
-                <div className="space-y-3.5">
-                  <div className="text-xs font-semibold tracking-wide text-glow">
-                    【叮！{state.name || '宿主'}，新任务已派发】
-                  </div>
+  const seqPadded = String(state.directiveSeq).padStart(3, '0');
+  const seqShort = String(state.directiveSeq).padStart(2, '0');
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow font-hud tabular-hud">
-                        {task.minutes > 0 ? (
-                          <>
-                            <IconClock className="w-3.5 h-3.5" />
-                            <span>{task.minutes} 分钟</span>
-                          </>
-                        ) : (
-                          <>
-                            <IconBolt className="w-3.5 h-3.5" />
-                            <span>即时确认</span>
-                          </>
-                        )}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub font-hud tabular-hud">
-                        {taskTimeWindowsLabel(task)}
-                      </span>
-                      {task.repeatMode === 'multi' && (
-                        <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
-                          一日多次
-                        </span>
-                      )}
-                    </span>
-                    <span className="inline-flex items-baseline gap-1.5 shrink-0 font-hud tabular-hud">
-                      {task.minutes > 0 && (
-                        <span className="text-[11px] text-text-muted">¥{task.ratePerMin}/分</span>
-                      )}
-                      <span className="text-sm font-bold text-positive">+¥{reward}</span>
-                    </span>
-                  </div>
+  const renderActions = (ctaText: string) => (
+    <div className="pt-1 space-y-2">
+      <button
+        type="button"
+        onClick={onComplete}
+        className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
+      >
+        <IconBolt className="w-4 h-4" />
+        <span>{ctaText}</span>
+      </button>
 
-                  <div className="space-y-2 pt-0.5">
-                    <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
-                      {task.title}
-                    </h2>
-                    <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
-                  </div>
+      <button
+        type="button"
+        onClick={onReroll}
+        disabled={rerollExhausted}
+        className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+          rerollExhausted
+            ? 'text-text-muted/60 cursor-not-allowed'
+            : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
+        }`}
+      >
+        <IconRefresh className="w-3.5 h-3.5" />
+        <span>
+          {rerollExhausted
+            ? `今日换签已用完（${rerollMax}/${rerollMax}）`
+            : nextRerollCost === 0
+              ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
+              : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
+        </span>
+      </button>
+    </div>
+  );
 
-                  {/* 内置执行计时器 */}
-                  {task.minutes > 0 && (
-                    <div className="rounded-xl bg-panel-sub border border-line px-4 py-3.5 flex items-center justify-between gap-3">
-                      <div>
-                        <div className="text-xs text-text-muted mb-0.5">
-                          计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
-                        </div>
-                        <div
-                          className={`font-hud tabular-hud text-3xl font-bold leading-none ${
-                            secondsLeft === 0 ? 'text-positive' : 'text-glow'
-                          }`}
-                        >
-                          {formatSeconds(secondsLeft)}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (running) {
-                              pauseTimer();
-                            } else {
-                              startTimer(secondsLeft);
-                            }
-                          }}
-                          className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
-                        >
-                          {running
-                            ? '暂停'
-                            : secondsLeft === 0
-                              ? '重来'
-                              : secondsLeft < totalSec
-                                ? '继续'
-                                : '开始计时'}
-                        </button>
-                        {(secondsLeft < totalSec || running) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onTimerChange(null);
-                            }}
-                            className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
-                          >
-                            重置
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-1 space-y-2">
-                  <button
-                    type="button"
-                    onClick={onComplete}
-                    className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
-                  >
-                    <IconBolt className="w-4 h-4" />
-                    <span>确认完成 · 入账 ¥{reward}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onReroll}
-                    disabled={rerollExhausted}
-                    className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                      rerollExhausted
-                        ? 'text-text-muted/60 cursor-not-allowed'
-                        : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
-                    }`}
-                  >
-                    <IconRefresh className="w-3.5 h-3.5" />
-                    <span>
-                      {rerollExhausted
-                        ? `今日换签已用完（${rerollMax}/${rerollMax}）`
-                        : nextRerollCost === 0
-                          ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
-                          : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
-                    </span>
-                  </button>
-                </div>
+  if (!task) {
+    return (
+      <section className={`flex-1 flex flex-col justify-center py-4 pb-6 ${spirit ? 'pt-14' : ''}`}>
+        <div className="hud-float-stage relative">
+          <TaskCardSpirit
+            spirit={spirit}
+            mood={spiritMood}
+            dispatchKey="standby"
+            isPreview={isSpiritPreview}
+            onTap={onSpiritTap}
+          />
+          <div className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop">
+            <div className="hud-frame-body px-6 py-10 flex flex-col items-center justify-center text-center gap-3 relative">
+              <div className="holo-scanner" aria-hidden="true" />
+              <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+              <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+              <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+              <span className="hud-corner hud-corner-br" aria-hidden="true" />
+              <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
+                SYSTEM STANDBY
               </div>
+              <h2 className="text-xl font-bold text-glow">系统待机</h2>
+              <p className="text-sm text-text-muted leading-relaxed">
+                当前时间暂无可派发指令，到点进入自动派发
+              </p>
             </div>
           </div>
-          <div className="hud-float-shadow" aria-hidden="true" />
-        </>
-      ) : null}
+        </div>
+        <div className="hud-float-shadow" aria-hidden="true" />
+      </section>
+    );
+  }
+
+  // 1) 赛博青瓷战术（jade）：分栏遥测驾驶舱 + 实时信号柱 + 横向扫描进度计时条
+  const renderJadeLayout = () => (
+    <div className="hud-frame-body p-5 space-y-4 relative">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
+        <div className="flex items-center gap-2">
+          <span className="signal-bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="font-hud text-[11px] font-semibold tracking-[0.18em] text-glow">
+            TACTICAL // #{seqPadded}
+          </span>
+        </div>
+        <span className="text-[11px] font-hud tabular-hud text-text-muted">
+          完成 <b className="text-text-main">{state.completed}</b> · 连胜 <b className="text-positive">{state.streak}</b>
+        </span>
+      </div>
+
+      {/* 左右分栏遥测舱 */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg bg-panel-sub/90 border border-line px-3 py-2.5">
+          <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">赏金回报</div>
+          <div className="flex items-baseline gap-1.5 mt-1 font-hud tabular-hud">
+            <span className="text-xl font-bold text-positive leading-none">+¥{reward}</span>
+            {task.minutes > 0 && <span className="text-[11px] text-text-muted">¥{task.ratePerMin}/分</span>}
+          </div>
+        </div>
+        <div className="rounded-lg bg-panel-sub/90 border border-line px-3 py-2.5">
+          <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">窗口 / 时长</div>
+          <div className="text-xs font-semibold text-glow mt-1.5 font-hud tabular-hud truncate">
+            {task.minutes > 0 ? `${task.minutes}m` : '即时'} · {taskTimeWindowsLabel(task)}
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-1.5 py-1">
+        <div className="text-[11px] font-hud tracking-wider text-text-muted">
+          宿主：{state.name || '宿主'} {task.repeatMode === 'multi' ? '· 一日多次' : ''}
+        </div>
+        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+          {task.title}
+        </h2>
+        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+      </div>
+
+      {task.minutes > 0 && (
+        <div className="rounded-lg bg-panel-sub/90 border border-line p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">
+                COUNTDOWN {running ? '· ACTIVE' : ''}
+              </div>
+              <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+                {formatSeconds(secondsLeft)}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-3 text-xs font-semibold">
+                {timerBtnLabel}
+              </button>
+              {(secondsLeft < totalSec || running) && (
+                <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[38px] px-2.5 text-xs">
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-bg-base/70 overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-500"
+              style={{ width: `${Math.round(progressRatio * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {renderActions(`确认完成 · 入账 ¥${reward}`)}
+    </div>
+  );
+
+  // 2) 雾岚空间（celestial）：居中悬浮玻璃剧场 + 圆形光环倒计时
+  const renderCelestialLayout = () => {
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = circ * (1 - progressRatio);
+    return (
+      <div className="hud-frame-body p-6 space-y-5 relative text-center">
+        <div className="holo-scanner" aria-hidden="true" />
+        <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+        <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+        <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+        <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+        <div className="flex justify-center">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-panel-sub/80 border border-line text-[11px] text-text-sub font-hud tabular-hud">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            <span>#{seqPadded}</span>
+            <span>·</span>
+            <span>已执行 {state.completed}</span>
+            <span>·</span>
+            <span className="text-positive">连胜 {state.streak}</span>
+          </span>
+        </div>
+
+        <div className="space-y-2 pt-1">
+          <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+            {task.title}
+          </h2>
+          <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto">
+            {task.desc}
+          </p>
+        </div>
+
+        {/* 空间视觉焦点：环形计时器 或 悬浮赏金圆章 */}
+        {task.minutes > 0 ? (
+          <div className="flex flex-col items-center gap-3 py-1">
+            <div className="relative w-[124px] h-[124px] flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 108 108">
+                <circle cx="54" cy="54" r={r} stroke="var(--border-subtle)" strokeWidth="5" fill="none" />
+                <circle
+                  cx="54"
+                  cy="54"
+                  r={r}
+                  stroke="var(--primary)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={circ}
+                  strokeDashoffset={dashOffset}
+                  style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className={`font-hud tabular-hud text-2xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+                  {formatSeconds(secondsLeft)}
+                </span>
+                <span className="text-[11px] text-positive font-hud tabular-hud mt-1.5 font-semibold">
+                  +¥{reward}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-2">
+              <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[36px] px-4 py-1 text-xs font-semibold">
+                {timerBtnLabel}
+              </button>
+              {(secondsLeft < totalSec || running) && (
+                <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[36px] px-3.5 py-1 text-xs">
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-panel-sub/80 border border-line mx-auto font-hud tabular-hud">
+            <span className="text-xs text-text-muted">即时赏金</span>
+            <span className="text-xl font-bold text-positive">+¥{reward}</span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-center gap-2 flex-wrap text-[11px] text-text-muted font-hud tabular-hud">
+          <span className="px-2.5 py-1 rounded-full bg-panel-sub/70 border border-line">
+            {taskTimeWindowsLabel(task)}
+          </span>
+          {task.minutes > 0 && (
+            <span className="px-2.5 py-1 rounded-full bg-panel-sub/70 border border-line">
+              {task.minutes} 分钟 · ¥{task.ratePerMin}/分
+            </span>
+          )}
+          {task.repeatMode === 'multi' && (
+            <span className="px-2.5 py-1 rounded-full bg-primary/12 text-glow">一日多次</span>
+          )}
+        </div>
+
+        {renderActions(`完成并入账 ¥${reward}`)}
+      </div>
+    );
+  };
+
+  // 3) 灰紫星谕（amethyst）：莫兰迪灰紫对称神谕卡 + 菱形星轨分隔线
+  const renderAmethystLayout = () => (
+    <div className="hud-frame-body p-6 space-y-4 relative text-center">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+      <div className="flex items-center justify-center gap-3 text-[11px] text-glow font-hud tracking-[0.2em]">
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/40" />
+        <span>星谕 · 第 {seqPadded} 签</span>
+        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/40" />
+      </div>
+
+      <div className="space-y-2 py-2">
+        <h2 className="text-2xl font-bold leading-snug tracking-wide text-text-main">
+          {task.title}
+        </h2>
+        <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto">
+          {task.desc}
+        </p>
+      </div>
+
+      <div className="flex items-center justify-center gap-2.5 text-xs font-hud tabular-hud text-text-sub py-2 border-y border-line">
+        <span>{task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}</span>
+        <span className="text-primary/60">◆</span>
+        <span>{taskTimeWindowsLabel(task)}</span>
+        <span className="text-primary/60">◆</span>
+        <span className="font-bold text-positive">+¥{reward}</span>
+      </div>
+
+      {task.minutes > 0 && (
+        <div className="rounded-2xl bg-panel-sub/75 border border-line px-4 py-3.5 flex items-center justify-between gap-3 text-left">
+          <div>
+            <div className="text-[11px] text-text-muted">星轨司时{running ? ' · 运行中' : ''}</div>
+            <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+              {formatSeconds(secondsLeft)}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-3.5 text-xs font-semibold">
+              {timerBtnLabel}
+            </button>
+            {(secondsLeft < totalSec || running) && (
+              <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[38px] px-3 text-xs">
+                重置
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="text-[11px] text-text-muted font-hud tabular-hud">
+        已历 {state.completed} 签 · 连胜 {state.streak} 次{task.repeatMode === 'multi' ? ' · 一日多次' : ''}
+      </div>
+
+      {renderActions(`应谕归账 · ¥${reward}`)}
+    </div>
+  );
+
+  // 4) 暮砂时计（aurora）：莫兰迪暖砂高级期刊 / 瑞士精密时计排版
+  const renderAuroraLayout = () => (
+    <div className="hud-frame-body p-6 space-y-4 relative overflow-hidden">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+      {/* 巨型期刊编号水印 */}
+      <div
+        className="pointer-events-none select-none absolute -top-2 right-4 font-hud text-[78px] font-bold leading-none text-primary/[0.08] tabular-hud"
+        aria-hidden="true"
+      >
+        {seqShort}
+      </div>
+
+      <div className="relative space-y-1.5">
+        <div className="flex items-center gap-2 text-[11px] font-hud tracking-[0.18em] text-glow">
+          <span>CHRONO NO.{seqPadded}</span>
+          <span className="h-px w-8 bg-primary/50" />
+          <span className="text-text-muted">连胜 {state.streak}</span>
+        </div>
+        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main pr-12">
+          {task.title}
+        </h2>
+        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-line text-xs font-hud tabular-hud">
+        <span className="text-text-muted">
+          {taskTimeWindowsLabel(task)} · {task.minutes > 0 ? `${task.minutes}m` : '即时'}
+          {task.repeatMode === 'multi' ? ' · 多次' : ''}
+        </span>
+        <span className="text-base font-bold text-positive">+¥{reward}</span>
+      </div>
+
+      {task.minutes > 0 && (
+        <div className="rounded-xl bg-panel-sub/80 border border-line p-3.5 space-y-2.5">
+          <div className="chrono-ticks" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <div className={`font-hud tabular-hud text-3xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+              {formatSeconds(secondsLeft)}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-3.5 text-xs font-semibold">
+                {timerBtnLabel}
+              </button>
+              {(secondsLeft < totalSec || running) && (
+                <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[38px] px-3 text-xs">
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="h-1 w-full rounded-full bg-bg-base/70 overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-500"
+              style={{ width: `${Math.round(progressRatio * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {renderActions(`记功入账 · ¥${reward}`)}
+    </div>
+  );
+
+  // 5) 墨金御令（sovereign）：黑金御令玉玺牌匾 + 右侧印章赏金 + 仪式感双栏
+  const renderSovereignLayout = () => (
+    <div className="hud-frame-body p-6 space-y-4 relative">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+        <div>
+          <div className="text-[11px] font-bold tracking-[0.22em] text-glow">
+            天命御令 · 第 {seqPadded} 诏
+          </div>
+          <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
+            {state.name || '宿主'}亲启 · 已成 {state.completed} · 连胜 {state.streak}
+          </div>
+        </div>
+        {/* 御赐赏金印章 */}
+        <div className="px-3 py-1.5 rounded-lg border border-primary/50 bg-primary/10 text-right shrink-0">
+          <div className="text-[10px] tracking-[0.18em] text-glow leading-none">御赏</div>
+          <div className="font-hud tabular-hud text-base font-bold text-positive leading-tight mt-0.5">
+            ¥{reward}
+          </div>
+        </div>
+      </div>
+
+      {/* 左侧金柱御令正文 */}
+      <div className="pl-3.5 border-l-2 border-primary/60 space-y-1.5 py-0.5">
+        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+          {task.title}
+        </h2>
+        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap text-xs font-hud tabular-hud text-text-muted">
+        <span className="px-2.5 py-1 rounded-md bg-panel-sub/80 border border-line text-glow">
+          {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
+        </span>
+        <span className="px-2.5 py-1 rounded-md bg-panel-sub/80 border border-line">
+          {taskTimeWindowsLabel(task)}
+        </span>
+        {task.repeatMode === 'multi' && (
+          <span className="px-2.5 py-1 rounded-md bg-primary/12 text-glow">一日多次</span>
+        )}
+      </div>
+
+      {task.minutes > 0 && (
+        <div className="rounded-xl bg-panel-sub/80 border border-primary/30 px-4 py-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[11px] text-text-muted">刻漏司时{running ? ' · 进行中' : ''}</div>
+            <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+              {formatSeconds(secondsLeft)}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[40px] px-3.5 text-xs font-semibold">
+              {timerBtnLabel}
+            </button>
+            {(secondsLeft < totalSec || running) && (
+              <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[40px] px-3 text-xs">
+                重置
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {renderActions(`奉旨完结 · 入库 ¥${reward}`)}
+    </div>
+  );
+
+  // 基础免费皮肤：经典简洁 HUD 布局
+  const renderClassicLayout = () => (
+    <div className="hud-frame-body p-6 space-y-5 relative">
+      <div className="holo-scanner" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
+      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
+      <span className="hud-corner hud-corner-br" aria-hidden="true" />
+
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+          <span className="font-hud text-[11px] font-semibold tracking-[0.16em] text-glow">
+            SYSTEM DISPATCH
+          </span>
+          <span className="font-hud tabular-hud text-[11px] text-text-muted">#{seqPadded}</span>
+        </div>
+        <span className="text-[11px] text-text-muted font-hud tabular-hud shrink-0">
+          已执行 <b className="text-text-main">{state.completed}</b> · 连胜{' '}
+          <b className="text-positive">{state.streak}</b>
+        </span>
+      </div>
+
+      <div className="space-y-3.5">
+        <div className="text-xs font-semibold tracking-wide text-glow">
+          【叮！{state.name || '宿主'}，新任务已派发】
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow font-hud tabular-hud">
+              {task.minutes > 0 ? (
+                <>
+                  <IconClock className="w-3.5 h-3.5" />
+                  <span>{task.minutes} 分钟</span>
+                </>
+              ) : (
+                <>
+                  <IconBolt className="w-3.5 h-3.5" />
+                  <span>即时确认</span>
+                </>
+              )}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-panel-sub text-text-sub font-hud tabular-hud">
+              {taskTimeWindowsLabel(task)}
+            </span>
+            {task.repeatMode === 'multi' && (
+              <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
+                一日多次
+              </span>
+            )}
+          </span>
+          <span className="inline-flex items-baseline gap-1.5 shrink-0 font-hud tabular-hud">
+            {task.minutes > 0 && (
+              <span className="text-[11px] text-text-muted">¥{task.ratePerMin}/分</span>
+            )}
+            <span className="text-sm font-bold text-positive">+¥{reward}</span>
+          </span>
+        </div>
+
+        <div className="space-y-2 pt-0.5">
+          <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+            {task.title}
+          </h2>
+          <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+        </div>
+
+        {task.minutes > 0 && (
+          <div className="rounded-xl bg-panel-sub border border-line px-4 py-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs text-text-muted mb-0.5">
+                计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
+              </div>
+              <div
+                className={`font-hud tabular-hud text-3xl font-bold leading-none ${
+                  secondsLeft === 0 ? 'text-positive' : 'text-glow'
+                }`}
+              >
+                {formatSeconds(secondsLeft)}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTimerToggle}
+                className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
+              >
+                {timerBtnLabel}
+              </button>
+              {(secondsLeft < totalSec || running) && (
+                <button
+                  type="button"
+                  onClick={() => onTimerChange(null)}
+                  className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
+                >
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {renderActions(`确认完成 · 入账 ¥${reward}`)}
+    </div>
+  );
+
+  const body =
+    activeStyle === 'jade'
+      ? renderJadeLayout()
+      : activeStyle === 'celestial'
+        ? renderCelestialLayout()
+        : activeStyle === 'amethyst'
+          ? renderAmethystLayout()
+          : activeStyle === 'aurora'
+            ? renderAuroraLayout()
+            : activeStyle === 'sovereign'
+              ? renderSovereignLayout()
+              : renderClassicLayout();
+
+  return (
+    <section className={`flex-1 flex flex-col justify-center py-4 pb-6 ${spirit ? 'pt-14' : ''}`}>
+      <div className="hud-float-stage relative">
+        <TaskCardSpirit
+          spirit={spirit}
+          mood={spiritMood}
+          dispatchKey={`${task.id}-${state.directiveSeq}`}
+          isPreview={isSpiritPreview}
+          onTap={onSpiritTap}
+        />
+        <div
+          key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
+          className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
+        >
+          {body}
+        </div>
+      </div>
+      <div className="hud-float-shadow" aria-hidden="true" />
     </section>
   );
 }

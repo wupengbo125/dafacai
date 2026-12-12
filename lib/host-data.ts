@@ -92,40 +92,40 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
 export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'jade',
-    label: '赛博终端',
-    swatch: '#00F5A0',
+    label: '青瓷战术',
+    swatch: '#6FA395',
     minCoins: 10_000,
     tierTag: '¥1万',
     rankLabel: '万元户'
   },
   {
     key: 'celestial',
-    label: '液态冰晶',
-    swatch: '#4CC9FF',
+    label: '雾岚空间',
+    swatch: '#7FA6C4',
     minCoins: 100_000,
     tierTag: '¥10万',
     rankLabel: '资深打工人'
   },
   {
     key: 'amethyst',
-    label: '星轨紫薇',
-    swatch: '#B77CFF',
+    label: '灰紫星谕',
+    swatch: '#9E8FB2',
     minCoins: 1_000_000,
     tierTag: '¥100万',
     rankLabel: '高级打工人'
   },
   {
     key: 'aurora',
-    label: '赤焰机甲',
-    swatch: '#FF3B6B',
+    label: '暮砂时计',
+    swatch: '#B88E7D',
     minCoins: 10_000_000,
     tierTag: '¥1000万',
     rankLabel: '财务自由者'
   },
   {
     key: 'sovereign',
-    label: '九霄鎏金',
-    swatch: '#F5C84C',
+    label: '墨金御令',
+    swatch: '#C8AD72',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
     rankLabel: '亿万主宰'
