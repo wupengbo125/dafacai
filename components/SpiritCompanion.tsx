@@ -286,6 +286,8 @@ const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy
   }
 };
 
+type PerchSpot = 'left' | 'right' | 'center';
+
 export function TaskCardSpirit({
   spirit,
   mood,
@@ -301,36 +303,61 @@ export function TaskCardSpirit({
 }) {
   const [hop, setHop] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
+  const [spot, setSpot] = useState<PerchSpot>('left');
 
-  // 每次新任务派发或切换灵宠时，播放轻盈跃上卡片左上角的动画并换一句台词
+  // 新任务派发时，立刻跃回任务卡片左上角派发
   useEffect(() => {
     if (!spirit) return;
+    setSpot('left');
     setHop(true);
     setLineIdx((n) => n + 1);
     const t = window.setTimeout(() => setHop(false), 520);
     return () => window.clearTimeout(t);
   }, [spirit, dispatchKey]);
 
+  // 自主巡游：每隔 8 秒在卡片左上 / 右上 / 顶部之间轻盈跳动换位，不再死定在一处
+  useEffect(() => {
+    if (!spirit) return;
+    const order: PerchSpot[] = ['left', 'right', 'center'];
+    const id = window.setInterval(() => {
+      setSpot((prev) => {
+        const next = order[(order.indexOf(prev) + 1) % order.length];
+        return next;
+      });
+      setHop(true);
+      window.setTimeout(() => setHop(false), 520);
+    }, 8500);
+    return () => window.clearInterval(id);
+  }, [spirit]);
+
   if (!spirit) return null;
 
   const opt = getSpiritOption(spirit);
   const pool = DISPATCH_LINES[spirit][mood] || DISPATCH_LINES[spirit].idle;
   const bubbleText = isPreview
-    ? `预览「${opt.label}」· 我会趴在这里替你派发任务`
+    ? `预览「${opt.label}」· 我会在任务卡上自由跳动并给你派发任务`
     : pool[lineIdx % pool.length];
 
   const handleClick = () => {
     setHop(true);
     setLineIdx((n) => n + 1);
-    window.setTimeout(() => setHop(false), 460);
+    setSpot((prev) => (prev === 'left' ? 'right' : 'left'));
+    window.setTimeout(() => setHop(false), 480);
     if (onTap) {
       const nextLine = pool[(lineIdx + 1) % pool.length];
       onTap(isPreview ? `正在预览「${opt.label}」` : nextLine);
     }
   };
 
+  const isRight = spot === 'right';
+  const isCenter = spot === 'center';
+
   return (
-    <div className="spirit-perch-bar">
+    <div
+      className={`spirit-perch-bar ${
+        isRight ? 'flex-row-reverse' : isCenter ? 'justify-center' : ''
+      }`}
+    >
       <button
         type="button"
         onClick={handleClick}
@@ -338,15 +365,20 @@ export function TaskCardSpirit({
         aria-label={`${opt.label}：${bubbleText}`}
         className={`spirit-perch-actor focus:outline-none ${hop ? 'spirit-perch-hop' : ''}`}
       >
-        <SpiritAvatar spirit={spirit} mood={mood} size={86} />
+        <div className={`transition-transform duration-500 ${isRight ? '-scale-x-100' : ''}`}>
+          <SpiritAvatar spirit={spirit} mood={mood} size={86} />
+        </div>
       </button>
 
       <button
         type="button"
         onClick={handleClick}
-        className="spirit-speech-bubble text-left"
+        className={`spirit-speech-bubble ${isRight ? 'text-right spirit-speech-bubble-right' : 'text-left'}`}
       >
-        <span className="spirit-speech-tail" aria-hidden="true" />
+        <span
+          className={`spirit-speech-tail ${isRight ? 'spirit-speech-tail-right' : ''}`}
+          aria-hidden="true"
+        />
         <span className="text-[10px] font-bold tracking-wider text-glow block leading-none mb-0.5">
           {opt.label}
         </span>

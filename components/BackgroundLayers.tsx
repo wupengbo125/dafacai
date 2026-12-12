@@ -28,7 +28,7 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
         </div>
       )}
 
-      {styleTheme === 'amethyst' && (
+      {(styleTheme === 'amethyst' || styleTheme.startsWith('gv')) && (
         <div className="theme-stage theme-stage-amethyst" aria-hidden="true">
           <div className="astral-stars" />
           <div className="astral-nebula-a" />

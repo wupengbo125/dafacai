@@ -1128,3 +1128,309 @@ html[data-accent="sovereign"] .btn-hud-primary::after {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   8. 灰紫概念实验室（gv01–gv10）：全系莫兰迪烟灰紫 + 10 种截然不同的形态架构
+   ========================================================================== */
+html[data-accent^="gv"],
+body[data-accent^="gv"] {
+  --bg-base: #131118;
+  --panel-bg: rgba(29, 26, 37, 0.78);
+  --panel-sub-bg: rgba(40, 36, 51, 0.7);
+  --primary: #9e8fb2;
+  --primary-bright: #c9bed8;
+  --primary-rgb: 158, 143, 178;
+  --secondary: #827894;
+  --secondary-rgb: 130, 120, 148;
+  --accent-wealth: #9e8fb2;
+  --border-subtle: rgba(201, 190, 216, 0.16);
+  --border-strong: rgba(201, 190, 216, 0.34);
+  --ghost-bg: rgba(158, 143, 178, 0.09);
+  --toast-bg: rgba(26, 23, 33, 0.94);
+  --grid-color: transparent;
+  --shadow-card: 0 18px 44px rgba(8, 6, 14, 0.58);
+  --shadow-float: 0 28px 60px -12px rgba(8, 6, 14, 0.74), 0 0 34px rgba(158, 143, 178, 0.16);
+}
+
+html[data-mode="light"][data-accent^="gv"],
+body[data-mode="light"][data-accent^="gv"] {
+  --bg-base: #f1eff4;
+  --panel-bg: rgba(252, 251, 253, 0.88);
+  --panel-sub-bg: rgba(235, 231, 241, 0.78);
+  --primary: #6f6185;
+  --primary-bright: #564a69;
+  --primary-rgb: 111, 97, 133;
+  --secondary: #8c7fa1;
+  --secondary-rgb: 140, 127, 161;
+  --accent-wealth: #6f6185;
+  --border-subtle: rgba(111, 97, 133, 0.16);
+  --border-strong: rgba(111, 97, 133, 0.34);
+  --ghost-bg: rgba(111, 97, 133, 0.06);
+  --toast-bg: rgba(251, 250, 253, 0.96);
+  --grid-color: transparent;
+  --shadow-card: 0 12px 32px rgba(58, 48, 74, 0.1);
+  --shadow-float: 0 24px 48px -12px rgba(58, 48, 74, 0.18);
+}
+
+/* 灵宠右侧气泡小尾巴翻转 */
+.spirit-speech-tail-right {
+  left: auto;
+  right: -5px;
+  border-left: none;
+  border-bottom: none;
+  border-right: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border-strong);
+}
+
+/* 01. 卷轴谕旨 */
+.gv01-scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.gv01-rod {
+  display: flex;
+  align-items: center;
+  height: 14px;
+  margin: 0 -6px;
+  z-index: 2;
+}
+.gv01-bar {
+  flex: 1;
+  height: 10px;
+  background: linear-gradient(180deg, var(--primary-bright) 0%, var(--primary) 55%, var(--secondary) 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.gv01-cap {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--primary);
+  border: 1px solid var(--primary-bright);
+  flex-shrink: 0;
+}
+.gv01-paper {
+  background: var(--panel-bg);
+  border-left: 2px solid rgba(var(--primary-rgb), 0.42);
+  border-right: 2px solid rgba(var(--primary-rgb), 0.42);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-float), inset 0 12px 24px -16px rgba(0, 0, 0, 0.45), inset 0 -12px 24px -16px rgba(0, 0, 0, 0.45);
+}
+.gv01-seal {
+  writing-mode: vertical-rl;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--primary-bright);
+  border: 1.5px solid var(--primary);
+  border-radius: 4px;
+  background: rgba(var(--primary-rgb), 0.12);
+}
+
+/* 02. 黑胶唱片机 */
+.gv02-sleeve-wrap {
+  position: relative;
+}
+.gv02-disc-stage {
+  position: relative;
+  height: 92px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: -14px;
+}
+.gv02-disc {
+  width: 168px;
+  height: 168px;
+  border-radius: 9999px;
+  background:
+    repeating-radial-gradient(circle at center, rgba(201, 190, 216, 0.12) 0px, rgba(201, 190, 216, 0.12) 1px, transparent 1px, transparent 5px),
+    radial-gradient(circle at center, var(--panel-sub-bg) 0%, #1c1824 62%, #2b2436 100%);
+  border: 2px solid rgba(var(--primary-rgb), 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+.gv02-disc-spin {
+  animation: astrolabeSpin 7s linear infinite;
+}
+.gv02-disc-label {
+  width: 66px;
+  height: 66px;
+  border-radius: 9999px;
+  background: var(--panel-bg);
+  border: 2px solid var(--primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-bright);
+}
+.gv02-tonearm {
+  position: absolute;
+  top: 10px;
+  right: 20%;
+  width: 4px;
+  height: 62px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--primary-bright), var(--primary));
+  transform-origin: top center;
+  transform: rotate(10deg);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gv02-tonearm-on {
+  transform: rotate(32deg);
+}
+
+/* 03. 机密档案袋 */
+.gv03-tab {
+  display: inline-block;
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--primary-bright);
+  background: var(--panel-bg);
+  border: 1px solid rgba(var(--primary-rgb), 0.38);
+  border-bottom: none;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+.gv03-stamp {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  padding: 3px 8px;
+  border: 1.5px solid rgba(var(--primary-rgb), 0.65);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--primary-bright);
+  transform: rotate(9deg);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* 04. 复古终端机 */
+.gv04-crt {
+  border-radius: 12px;
+  background-image: repeating-linear-gradient(0deg, rgba(var(--primary-rgb), 0.03) 0px, rgba(var(--primary-rgb), 0.03) 1px, transparent 1px, transparent 3px);
+}
+.gv04-cursor {
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--primary-bright);
+  animation: crtBlink 1s steps(2, start) infinite;
+}
+@keyframes crtBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* 05. 塔罗神谕牌 */
+.gv05-tarot {
+  border-radius: 26px;
+}
+.gv05-arch {
+  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  border-radius: 110px 110px 18px 18px;
+  background: radial-gradient(circle at 50% 0%, rgba(var(--primary-rgb), 0.14), transparent 62%);
+}
+
+/* 06. 尊享登机牌 */
+.gv06-tear {
+  position: relative;
+  height: 20px;
+  display: flex;
+  align-items: center;
+}
+.gv06-dash {
+  width: 100%;
+  border-top: 1.5px dashed rgba(var(--primary-rgb), 0.42);
+}
+.gv06-notch {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  background: var(--bg-base);
+  border: 1px solid rgba(var(--primary-rgb), 0.34);
+}
+.gv06-notch-l { left: -10px; }
+.gv06-notch-r { right: -10px; }
+.gv06-barcode {
+  height: 22px;
+  width: 100%;
+  opacity: 0.45;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--primary-bright) 0px,
+    var(--primary-bright) 2px,
+    transparent 2px,
+    transparent 5px,
+    var(--primary-bright) 5px,
+    var(--primary-bright) 6px,
+    transparent 6px,
+    transparent 10px,
+    var(--primary-bright) 10px,
+    var(--primary-bright) 13px,
+    transparent 13px,
+    transparent 16px
+  );
+}
+
+/* 09. 极简海报（瑞士新粗野主义） */
+.gv09-poster {
+  background: var(--panel-bg);
+  border: 2px solid var(--primary);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(var(--primary-rgb), 0.48);
+}
+.gv09-cta {
+  background: var(--primary);
+  color: var(--btn-ink);
+  border: 2px solid var(--primary-bright);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 rgba(var(--primary-rgb), 0.36);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+}
+.gv09-cta:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 rgba(var(--primary-rgb), 0.36);
+}
+
+/* 10. 棱镜玉简 */
+.gv10-prism {
+  background: linear-gradient(155deg, rgba(var(--primary-rgb), 0.16) 0%, var(--panel-bg) 42%, rgba(var(--secondary-rgb), 0.14) 100%);
+  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: var(--shadow-float);
+}
+.gv10-spine {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(var(--primary-rgb), 0.4), transparent);
+  pointer-events: none;
+}
+.gv10-cta {
+  background: linear-gradient(125deg, var(--primary-bright) 0%, var(--primary) 55%, var(--secondary) 100%);
+  color: var(--btn-ink);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.gv10-cta:hover {
+  opacity: 0.92;
+}

@@ -7,6 +7,7 @@ import {
   SOUND_OPTIONS,
   SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
+  CONCEPT_LAB_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
   getNextWealthRank,
@@ -456,6 +457,36 @@ export function SettingsModal({
                             </button>
                           );
                         })}
+                      </div>
+
+                      <div className="pt-3 mt-3 border-t border-line">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="text-[13px] font-medium text-text-sub">灰紫概念实验室（10 选 1）</span>
+                          <span className="text-[11px] text-text-muted">点即切换</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {CONCEPT_LAB_OPTIONS.map((opt) => {
+                            const active = styleTheme === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => onSetStyle(opt.key)}
+                                className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-left text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                                  active
+                                    ? 'border-primary bg-primary/15 text-glow'
+                                    : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                                }`}
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ background: '#9E8FB2' }}
+                                />
+                                <span className="truncate">{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </>
                   );

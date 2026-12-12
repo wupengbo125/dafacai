@@ -11,7 +11,17 @@ export type AccentTheme =
   | 'celestial'
   | 'amethyst'
   | 'aurora'
-  | 'sovereign';
+  | 'sovereign'
+  | 'gv01'
+  | 'gv02'
+  | 'gv03'
+  | 'gv04'
+  | 'gv05'
+  | 'gv06'
+  | 'gv07'
+  | 'gv08'
+  | 'gv09'
+  | 'gv10';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
@@ -132,7 +142,24 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   }
 ];
 
-export const ACCENT_OPTIONS: ThemeOption[] = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
+export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
+  { key: 'gv01', label: '01 卷轴谕旨', swatch: '#9E8FB2' },
+  { key: 'gv02', label: '02 黑胶唱片', swatch: '#9E8FB2' },
+  { key: 'gv03', label: '03 机密档案', swatch: '#9E8FB2' },
+  { key: 'gv04', label: '04 复古终端', swatch: '#9E8FB2' },
+  { key: 'gv05', label: '05 塔罗神谕', swatch: '#9E8FB2' },
+  { key: 'gv06', label: '06 尊享登机牌', swatch: '#9E8FB2' },
+  { key: 'gv07', label: '07 宿主日报', swatch: '#9E8FB2' },
+  { key: 'gv08', label: '08 机械表盘', swatch: '#9E8FB2' },
+  { key: 'gv09', label: '09 极简海报', swatch: '#9E8FB2' },
+  { key: 'gv10', label: '10 棱镜玉简', swatch: '#9E8FB2' }
+];
+
+export const ACCENT_OPTIONS: ThemeOption[] = [
+  ...BASE_ACCENT_OPTIONS,
+  ...TIERED_SKIN_OPTIONS,
+  ...CONCEPT_LAB_OPTIONS
+];
 
 export const THEME_OPTIONS = ACCENT_OPTIONS;
 

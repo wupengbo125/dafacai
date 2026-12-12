@@ -495,6 +495,10 @@ export function HostSystemApp() {
     setPreviewStyle(null);
     applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
+    if (style.startsWith('gv')) {
+      setActiveTab('directive');
+      setSettingsOpen(false);
+    }
     SoundFX.ding();
   };
 
@@ -816,9 +820,11 @@ export function HostSystemApp() {
     const entryId = Date.now();
     const today = todayStr();
     const at = nowStamp();
+    const hadStreak = state.streak > 0;
     updateState((prev) => ({
       ...prev,
       mistakesTouched: true,
+      streak: 0,
       coins: round2(prev.coins - target.cost),
       ledger: [...prev.ledger, { id: entryId, title: target.title, amount: -target.cost, at }],
       mistakes: prev.mistakes.map((m) =>
@@ -833,7 +839,7 @@ export function HostSystemApp() {
       )
     }));
     SoundFX.ding();
-    pushToast(`已扣 ¥${target.cost}（${target.title}）`, 'warn');
+    pushToast(hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜已归零` : `已扣 ¥${target.cost}（${target.title}）`, 'warn');
   };
 
   const handleEditLedger = (id: number, title: string, amount: number) => {

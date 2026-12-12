@@ -13,6 +13,7 @@ import {
 } from '@/lib/host-data';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
+import { ConceptCard, isConceptTheme } from '@/components/ConceptCards';
 
 interface DirectiveTerminalProps {
   state: HostState;
@@ -706,12 +707,36 @@ export function DirectiveTerminal({
           isPreview={isSpiritPreview}
           onTap={onSpiritTap}
         />
-        <div
-          key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
-          className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
-        >
-          {body}
-        </div>
+        {isConceptTheme(activeStyle) ? (
+          <div key={`${task.id}-${state.directiveSeq}-${activeStyle}`} className="animate-dispatch-pop">
+            <ConceptCard
+              style={activeStyle}
+              state={state}
+              task={task}
+              reward={reward}
+              totalSec={totalSec}
+              secondsLeft={secondsLeft}
+              running={running}
+              progressRatio={progressRatio}
+              timerBtnLabel={timerBtnLabel}
+              rerollCount={rerollCount}
+              rerollMax={rerollMax}
+              rerollExhausted={rerollExhausted}
+              nextRerollCost={nextRerollCost}
+              onTimerToggle={handleTimerToggle}
+              onTimerReset={() => onTimerChange(null)}
+              onComplete={onComplete}
+              onReroll={onReroll}
+            />
+          </div>
+        ) : (
+          <div
+            key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
+            className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
+          >
+            {body}
+          </div>
+        )}
       </div>
       <div className="hud-float-shadow" aria-hidden="true" />
     </section>
