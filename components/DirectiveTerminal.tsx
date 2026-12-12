@@ -12,7 +12,7 @@ import {
   type TimerState
 } from '@/lib/host-data';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
-import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
+import { StarlightBurstCanvas, SpiritAvatar, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { ConceptCard, isConceptTheme } from '@/components/ConceptCards';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
 
@@ -717,11 +717,17 @@ export function DirectiveTerminal({
             <span className="halo-stardust halo-stardust-2" aria-hidden="true" />
             <span className="halo-stardust halo-stardust-3" aria-hidden="true" />
             <span className="halo-stardust halo-stardust-4" aria-hidden="true" />
-            <img
-              src={`/spirits/${spirit || 'fox'}.webp`}
-              alt="护法神兽"
-              className="halo-spirit-img w-full h-full object-contain pointer-events-none select-none"
-            />
+            {!spirit || ['fox', 'crane', 'phoenix', 'dragon'].includes(spirit) ? (
+              <img
+                src={`/spirits/${spirit || 'fox'}.webp`}
+                alt="护法神兽"
+                className="halo-spirit-img w-full h-full object-contain pointer-events-none select-none"
+              />
+            ) : (
+              <div className="halo-spirit-img w-full h-full flex items-center justify-center pointer-events-none select-none">
+                <SpiritAvatar spirit={spirit} mood={haloBurst ? 'happy' : 'idle'} size={78} renderMode="sprite" />
+              </div>
+            )}
           </button>
         </div>
 

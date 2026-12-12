@@ -307,7 +307,19 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
 }
 
 
-export type SpiritKey = 'fox' | 'crane' | 'phoenix' | 'dragon';
+export type MythicalSpiritKey = 'fox' | 'crane' | 'phoenix' | 'dragon';
+export type SystemSpiritKey =
+  | 'orb'
+  | 'scroll'
+  | 'lantern'
+  | 'sword'
+  | 'mech'
+  | 'cloud'
+  | 'tea'
+  | 'coin'
+  | 'butterfly'
+  | 'clock';
+export type SpiritKey = MythicalSpiritKey | SystemSpiritKey;
 
 export interface SpiritOption {
   key: SpiritKey;
@@ -315,6 +327,8 @@ export interface SpiritOption {
   title: string;
   minCoins: number;
   tierTag: string;
+  category?: 'mythical' | 'system';
+  motion?: 'fly' | 'run';
 }
 
 export interface CompanionState {
@@ -322,11 +336,29 @@ export interface CompanionState {
   hidden?: boolean;
 }
 
+export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
+  { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 8_000, tierTag: '¥8千', category: 'mythical', motion: 'run' },
+  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 80_000, tierTag: '¥8万', category: 'mythical', motion: 'fly' },
+  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 800_000, tierTag: '¥80万', category: 'mythical', motion: 'fly' },
+  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 8_000_000, tierTag: '¥800万', category: 'mythical', motion: 'fly' }
+];
+
+export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
+  { key: 'orb', label: '浮光星灵', title: '光翼系统灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'scroll', label: '玉简书灵', title: '传旨玉简灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'lantern', label: '祈愿灯灵', title: '明灯引路灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'sword', label: '浮霜剑灵', title: '青锋飞剑灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'mech', label: '量子机灵', title: '智脑核心灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'cloud', label: '软云小灵', title: '虹尾云朵灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'tea', label: '青瓷茶灵', title: '清茗小跑灵', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
+  { key: 'coin', label: '招财元宝灵', title: '金冠赏金灵', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
+  { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'clock', label: '时光怀表灵', title: '金翼司时灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' }
+];
+
 export const SPIRIT_OPTIONS: SpiritOption[] = [
-  { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 8_000, tierTag: '¥8千' },
-  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 80_000, tierTag: '¥8万' },
-  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 800_000, tierTag: '¥80万' },
-  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 8_000_000, tierTag: '¥800万' }
+  ...MYTHICAL_SPIRIT_OPTIONS,
+  ...SYSTEM_SPIRIT_OPTIONS
 ];
 
 export function getSpiritOption(key: SpiritKey): SpiritOption {
@@ -339,13 +371,14 @@ export function normalizeSpiritKey(raw: unknown): SpiritKey | null {
 
 export function isSpiritUnlocked(key: SpiritKey, coins: number): boolean {
   const min = getSpiritOption(key).minCoins;
+  if (min <= 0) return true;
   return Number.isFinite(coins) ? coins >= min : false;
 }
 
 export function getHighestUnlockedSpirit(coins: number): SpiritKey | null {
   const safe = Number.isFinite(coins) ? coins : 0;
   let best: SpiritKey | null = null;
-  for (const item of SPIRIT_OPTIONS) {
+  for (const item of MYTHICAL_SPIRIT_OPTIONS) {
     if (safe >= item.minCoins) best = item.key;
   }
   return best;

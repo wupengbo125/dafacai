@@ -17,8 +17,20 @@ const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
   fox: 'rgba(182, 224, 240, 0.55)',
   crane: 'rgba(218, 226, 205, 0.55)',
   phoenix: 'rgba(116, 214, 194, 0.55)',
-  dragon: 'rgba(148, 188, 246, 0.62)'
+  dragon: 'rgba(148, 188, 246, 0.62)',
+  orb: 'rgba(246, 218, 152, 0.62)',
+  scroll: 'rgba(132, 212, 186, 0.58)',
+  lantern: 'rgba(245, 196, 112, 0.62)',
+  sword: 'rgba(154, 214, 242, 0.60)',
+  mech: 'rgba(112, 226, 248, 0.60)',
+  cloud: 'rgba(214, 232, 248, 0.58)',
+  tea: 'rgba(148, 214, 188, 0.56)',
+  coin: 'rgba(244, 206, 114, 0.64)',
+  butterfly: 'rgba(196, 174, 242, 0.60)',
+  clock: 'rgba(232, 196, 124, 0.60)'
 };
+
+const LEGACY_MYTHICAL_KEYS = new Set<SpiritKey>(['fox', 'crane', 'phoenix', 'dragon']);
 
 
 export type SpiritRenderMode = 'vector' | 'hd' | 'sprite';
@@ -67,7 +79,19 @@ export function useSpiritRenderMode(): [SpiritRenderMode, (m: SpiritRenderMode) 
 /**
  * 真实多动作序列帧灵兽引擎（4 只灵兽独立 4x3 精灵图 + 16~17fps 高帧率 + 陆行奔跑 / 空中飞降双物理状态机）
  */
-const FLYING_SPIRITS = new Set<SpiritKey>(['crane', 'phoenix', 'dragon']);
+const FLYING_SPIRITS = new Set<SpiritKey>([
+  'crane',
+  'phoenix',
+  'dragon',
+  'orb',
+  'scroll',
+  'lantern',
+  'sword',
+  'mech',
+  'cloud',
+  'butterfly',
+  'clock'
+]);
 
 function SpriteFrameBox({
   spirit,
@@ -696,6 +720,10 @@ export function SpiritAvatar({
   const [savedMode] = useSpiritRenderMode();
   const activeMode = renderMode ?? savedMode;
 
+  if (activeMode === 'sprite' || !LEGACY_MYTHICAL_KEYS.has(spirit)) {
+    return <SpriteFrameBox spirit={spirit} row={mood === 'happy' ? 2 : 1} col={0} size={size} facing={1} />;
+  }
+
   if (activeMode === 'vector') {
     return (
       <VectorSpiritSvg
@@ -706,10 +734,6 @@ export function SpiritAvatar({
         animated={animated}
       />
     );
-  }
-
-  if (activeMode === 'sprite') {
-    return <SpriteFrameBox spirit={spirit} row={1} col={0} size={size} facing={1} />;
   }
 
   const isHappy = mood === 'happy';
@@ -773,7 +797,17 @@ export function StarlightBurstCanvas({
       fox: ['#ffffff', '#d8f3ff', '#f7e2a8', '#b8e0f5'],
       crane: ['#ffffff', '#e6f5ea', '#f5dca2', '#c8e4d8'],
       phoenix: ['#ffffff', '#a8f0df', '#f4dc9c', '#74d6c4'],
-      dragon: ['#ffffff', '#b8d8ff', '#f7df9c', '#8eb6f5']
+      dragon: ['#ffffff', '#b8d8ff', '#f7df9c', '#8eb6f5'],
+      orb: ['#ffffff', '#fff0b8', '#f7d88c', '#ffe9a8'],
+      scroll: ['#ffffff', '#b8f0dc', '#f5dca2', '#7cc9b0'],
+      lantern: ['#ffffff', '#ffe4a8', '#f6ba68', '#ffd27d'],
+      sword: ['#ffffff', '#c8ecff', '#f2e0a8', '#86ccf2'],
+      mech: ['#ffffff', '#9ef0ff', '#d6f8ff', '#6cd8f5'],
+      cloud: ['#ffffff', '#ffe8c2', '#c8e8ff', '#f6c8e0'],
+      tea: ['#ffffff', '#c8f2dc', '#f5dfa6', '#8cd4b4'],
+      coin: ['#ffffff', '#ffe99c', '#f5c75c', '#fff3c4'],
+      butterfly: ['#ffffff', '#e0ccff', '#c2e6ff', '#f7dfaa'],
+      clock: ['#ffffff', '#f7dfa4', '#e0b868', '#fff2cc']
     };
     const colors = paletteMap[spirit || 'fox'] || paletteMap.fox;
 
@@ -898,6 +932,66 @@ const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy
     focus: ['镇守计时中，心无旁骛', '大局在握，坚持到终响'],
     happy: ['龙吟贺喜，赏金已入府库', '气吞万里，下一道令已就绪'],
     sad: ['微澜而已，下一令百倍讨回']
+  },
+  orb: {
+    idle: ['叮！宿主，新任务已送达，快拿下它', '星光已就位，完成立马结算赏金', '本系统精灵亲自盯场，冲鸭'],
+    focus: ['专注光环已开启，稳住节奏', '我在上方护航，倒计时结束就领赏'],
+    happy: ['叮咚！任务完成，赏金全额到账', '宿主太强了！连胜气场全开'],
+    sad: ['没关系，下一单立马翻盘']
+  },
+  scroll: {
+    idle: ['宿主接旨！今日赏金任务已展开', '玉简记档中，这条完成直接加身家', '墨韵已备，请宿主落笔成局'],
+    focus: ['正在记录你的专注战绩，别分心', '一笔一画皆为底气，稳步推进'],
+    happy: ['功成名就！已为你载入赏金玉简', '漂亮！下一卷任务随时待命'],
+    sad: ['无妨，翻过此页再续新篇']
+  },
+  lantern: {
+    idle: ['明灯已点亮，宿主请放心前行', '暖光陪着你，做完这一条就领赏', '不急不躁，一步步把赏金收入囊中'],
+    focus: ['灯火为你守时，安心专注当下', '微光不灭，胜利就在前方'],
+    happy: ['灯火同庆！赏金温暖落袋', '今晚好运连连，继续发光'],
+    sad: ['歇一口气，明灯一直在等你']
+  },
+  sword: {
+    idle: ['剑鸣出鞘！宿主，速战速决', '拖延斩尽，这条任务一剑拿下', '霜锋已指，即刻开干'],
+    focus: ['剑意锁定目标，全神贯注', '心如止水，一击即中'],
+    happy: ['一剑封喉！赏金干净利落入账', '剑势如虹，下一条继续秒杀'],
+    sad: ['收剑蓄力，下一回合必胜']
+  },
+  mech: {
+    idle: ['滴——宿主系统上线，任务效率拉满', 'AI 导航已锁定，立即启动领赏', '量子扫描完毕，这条性价比极高'],
+    focus: ['专注模式运行中，干扰已屏蔽', '进度稳定上升，预计圆满达成'],
+    happy: ['结算完成！账户收益 +100% 爽感', '宿主表现超出预期，点赞'],
+    sad: ['已自动校准状态，下一条稳过']
+  },
+  cloud: {
+    idle: ['飘过来啦～宿主，我们一起搞定它', '软绵绵的好心情，做完拿赏金去', '彩虹尾巴摇呀摇，快开始吧'],
+    focus: ['静静飘在你头顶陪你计时哦', '放轻松，保持节奏很快就完成啦'],
+    happy: ['耶！任务完成，赏金像糖果一样甜', '云朵转圈圈庆祝！宿主真棒'],
+    sad: ['抱抱宿主，下一条肯定顺顺利利']
+  },
+  tea: {
+    idle: ['嗒嗒嗒跑来报信：新任务热乎着呢', '先定定神，做完这条赏金就到手', '清茶提神，宿主精力满格出发'],
+    focus: ['茶香袅袅，陪你沉心走完倒计时', '不疾不徐，好戏在后头'],
+    happy: ['干杯！赏金清清爽爽落袋啦', '神清气爽，下一条接着拿捏'],
+    sad: ['喝口热茶缓一缓，咱们再战']
+  },
+  coin: {
+    idle: ['叮当叮当！赏金自己跑来找宿主啦', '做完这一条，身家蹭蹭往上涨', '元宝小跑催单：快去赚大钱呀'],
+    focus: ['金币正在铸造中，坚持到倒计时归零', '每一秒都在变富，稳住别停'],
+    happy: ['发财啦！真金白银稳稳入账', '财气爆棚！宿主今天手气绝佳'],
+    sad: ['小钱不计较，下一笔赚双倍']
+  },
+  butterfly: {
+    idle: ['星尘轻落，新任务翩然而至', '跟随蝶翼的指引，轻松拿下这一局', '灵感已就位，开始今日的高光时刻'],
+    focus: ['蝶翼轻振，为你守住这份专注', '沉浸其中，时间会给你最好的回馈'],
+    happy: ['星尘漫舞！赏金如约而至', '优雅拿捏，下一段旅程已开启'],
+    sad: ['轻拂微风，下一刻重新起飞']
+  },
+  clock: {
+    idle: ['滴答滴答，黄金窗口已开启，出发', '时光不负有心人，这条任务准时拿下', '金翼怀表报时：此刻正是行动良机'],
+    focus: ['精准司时中，每一分钟都算数', '节奏完美，胜利正在倒数'],
+    happy: ['准点达成！时间与赏金双丰收', '完美卡点，宿主掌控力满分'],
+    sad: ['拨回指针，下一刻重新掌控节奏']
   }
 };
 
@@ -946,7 +1040,7 @@ export function TaskCardSpirit({
 
   if (!spirit) return null;
 
-  if (renderMode === 'sprite') {
+  if (renderMode === 'sprite' || !LEGACY_MYTHICAL_KEYS.has(spirit)) {
     return (
       <SpriteRunnerPet
         spirit={spirit}
