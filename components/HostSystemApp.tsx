@@ -1092,7 +1092,7 @@ export function HostSystemApp() {
         }}
       />
 
-      <div className="app-shell">
+      <div className={activeTab === 'directive' ? 'app-shell app-shell-fixed' : 'app-shell'}>
         {activeTab === 'directive' && (
           <DirectiveTerminal
             state={state}

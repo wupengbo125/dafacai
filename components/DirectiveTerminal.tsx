@@ -124,11 +124,11 @@ export function DirectiveTerminal({
   const seqShort = String(state.directiveSeq).padStart(2, '0');
 
   const renderActions = (ctaText: string) => (
-    <div className="pt-1 space-y-2">
+    <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
         onClick={onComplete}
-        className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
+        className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
       >
         <IconBolt className="w-4 h-4" />
         <span>{ctaText}</span>
@@ -138,7 +138,7 @@ export function DirectiveTerminal({
         type="button"
         onClick={onReroll}
         disabled={rerollExhausted}
-        className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+        className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
           rerollExhausted
             ? 'text-text-muted/60 cursor-not-allowed'
             : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
@@ -158,7 +158,7 @@ export function DirectiveTerminal({
 
   if (!task) {
     return (
-      <section className={`flex-1 flex flex-col justify-center py-4 pb-6 ${spirit ? 'pt-14' : ''}`}>
+      <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
         <div className="hud-float-stage relative">
           <TaskCardSpirit
             spirit={spirit}
@@ -191,7 +191,7 @@ export function DirectiveTerminal({
 
   // 1) 赛博青瓷战术（jade）：分栏遥测驾驶舱 + 实时信号柱 + 横向扫描进度计时条
   const renderJadeLayout = () => (
-    <div className="hud-frame-body p-5 space-y-4 relative">
+    <div className="hud-frame-body p-4 space-y-3 relative">
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -235,10 +235,10 @@ export function DirectiveTerminal({
         <div className="text-[11px] font-hud tracking-wider text-text-muted">
           宿主：{state.name || '宿主'} {task.repeatMode === 'multi' ? '· 一日多次' : ''}
         </div>
-        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
       </div>
 
       {task.minutes > 0 && (
@@ -248,7 +248,7 @@ export function DirectiveTerminal({
               <div className="text-[10px] font-hud tracking-[0.14em] text-text-muted">
                 COUNTDOWN {running ? '· ACTIVE' : ''}
               </div>
-              <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+              <div className={`font-hud tabular-hud text-2xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
                 {formatSeconds(secondsLeft)}
               </div>
             </div>
@@ -282,7 +282,7 @@ export function DirectiveTerminal({
     const circ = 2 * Math.PI * r;
     const dashOffset = circ * (1 - progressRatio);
     return (
-      <div className="hud-frame-body p-6 space-y-5 relative text-center">
+      <div className="hud-frame-body p-4 space-y-3 relative text-center">
         <div className="holo-scanner" aria-hidden="true" />
         <span className="hud-corner hud-corner-tl" aria-hidden="true" />
         <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -301,10 +301,10 @@ export function DirectiveTerminal({
         </div>
 
         <div className="space-y-2 pt-1">
-          <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+          <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
             {task.title}
           </h2>
-          <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto">
+          <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto line-clamp-2">
             {task.desc}
           </p>
         </div>
@@ -312,7 +312,7 @@ export function DirectiveTerminal({
         {/* 空间视觉焦点：环形计时器 或 悬浮赏金圆章 */}
         {task.minutes > 0 ? (
           <div className="flex flex-col items-center gap-3 py-1">
-            <div className="relative w-[124px] h-[124px] flex items-center justify-center">
+            <div className="relative w-[104px] h-[104px] flex items-center justify-center">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 108 108">
                 <circle cx="54" cy="54" r={r} stroke="var(--border-subtle)" strokeWidth="5" fill="none" />
                 <circle
@@ -377,7 +377,7 @@ export function DirectiveTerminal({
 
   // 3) 灰紫星谕（amethyst）：莫兰迪灰紫对称神谕卡 + 菱形星轨分隔线
   const renderAmethystLayout = () => (
-    <div className="hud-frame-body p-6 space-y-4 relative text-center">
+    <div className="hud-frame-body p-4 space-y-3 relative text-center">
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -391,7 +391,7 @@ export function DirectiveTerminal({
       </div>
 
       <div className="space-y-2 py-2">
-        <h2 className="text-2xl font-bold leading-snug tracking-wide text-text-main">
+        <h2 className="text-xl font-bold leading-snug tracking-wide text-text-main">
           {task.title}
         </h2>
         <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto">
@@ -408,10 +408,10 @@ export function DirectiveTerminal({
       </div>
 
       {task.minutes > 0 && (
-        <div className="rounded-2xl bg-panel-sub/75 border border-line px-4 py-3.5 flex items-center justify-between gap-3 text-left">
+        <div className="rounded-2xl bg-panel-sub/75 border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left">
           <div>
             <div className="text-[11px] text-text-muted">星轨司时{running ? ' · 运行中' : ''}</div>
-            <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+            <div className={`font-hud tabular-hud text-2xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
               {formatSeconds(secondsLeft)}
             </div>
           </div>
@@ -438,7 +438,7 @@ export function DirectiveTerminal({
 
   // 4) 暮砂时计（aurora）：莫兰迪暖砂高级期刊 / 瑞士精密时计排版
   const renderAuroraLayout = () => (
-    <div className="hud-frame-body p-6 space-y-4 relative overflow-hidden">
+    <div className="hud-frame-body p-4 space-y-3 relative overflow-hidden">
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -459,10 +459,10 @@ export function DirectiveTerminal({
           <span className="h-px w-8 bg-primary/50" />
           <span className="text-text-muted">连胜 {state.streak}</span>
         </div>
-        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main pr-12">
+        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main pr-12">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-line text-xs font-hud tabular-hud">
@@ -477,7 +477,7 @@ export function DirectiveTerminal({
         <div className="rounded-xl bg-panel-sub/80 border border-line p-3.5 space-y-2.5">
           <div className="chrono-ticks" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
-            <div className={`font-hud tabular-hud text-3xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+            <div className={`font-hud tabular-hud text-2xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
               {formatSeconds(secondsLeft)}
             </div>
             <div className="flex items-center gap-1.5">
@@ -506,14 +506,14 @@ export function DirectiveTerminal({
 
   // 5) 墨金御令（sovereign）：黑金御令玉玺牌匾 + 右侧印章赏金 + 仪式感双栏
   const renderSovereignLayout = () => (
-    <div className="hud-frame-body p-6 space-y-4 relative">
+    <div className="hud-frame-body p-4 space-y-3 relative">
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
       <span className="hud-corner hud-corner-bl" aria-hidden="true" />
       <span className="hud-corner hud-corner-br" aria-hidden="true" />
 
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
         <div>
           <div className="text-[11px] font-bold tracking-[0.22em] text-glow">
             天命御令 · 第 {seqPadded} 诏
@@ -533,10 +533,10 @@ export function DirectiveTerminal({
 
       {/* 左侧金柱御令正文 */}
       <div className="pl-3.5 border-l-2 border-primary/60 space-y-1.5 py-0.5">
-        <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap text-xs font-hud tabular-hud text-text-muted">
@@ -552,10 +552,10 @@ export function DirectiveTerminal({
       </div>
 
       {task.minutes > 0 && (
-        <div className="rounded-xl bg-panel-sub/80 border border-primary/30 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-xl bg-panel-sub/80 border border-primary/30 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
           <div>
             <div className="text-[11px] text-text-muted">刻漏司时{running ? ' · 进行中' : ''}</div>
-            <div className={`font-hud tabular-hud text-3xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+            <div className={`font-hud tabular-hud text-2xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
               {formatSeconds(secondsLeft)}
             </div>
           </div>
@@ -578,14 +578,14 @@ export function DirectiveTerminal({
 
   // 基础免费皮肤：经典简洁 HUD 布局
   const renderClassicLayout = () => (
-    <div className="hud-frame-body p-6 space-y-5 relative">
+    <div className="hud-frame-body p-4 space-y-3 relative">
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
       <span className="hud-corner hud-corner-bl" aria-hidden="true" />
       <span className="hud-corner hud-corner-br" aria-hidden="true" />
 
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
           <span className="font-hud text-[11px] font-semibold tracking-[0.16em] text-glow">
@@ -599,7 +599,7 @@ export function DirectiveTerminal({
         </span>
       </div>
 
-      <div className="space-y-3.5">
+      <div className="space-y-2.5">
         <div className="text-xs font-semibold tracking-wide text-glow">
           【叮！{state.name || '宿主'}，新任务已派发】
         </div>
@@ -637,20 +637,20 @@ export function DirectiveTerminal({
         </div>
 
         <div className="space-y-2 pt-0.5">
-          <h2 className="text-2xl font-bold leading-snug tracking-tight text-text-main">
+          <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
             {task.title}
           </h2>
-          <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+          <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
         </div>
 
         {task.minutes > 0 && (
-          <div className="rounded-xl bg-panel-sub border border-line px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5">
             <div>
               <div className="text-xs text-text-muted mb-0.5">
                 计时{running ? ' · 进行中' : secondsLeft > 0 && secondsLeft < totalSec ? ' · 已暂停' : ''}
               </div>
               <div
-                className={`font-hud tabular-hud text-3xl font-bold leading-none ${
+                className={`font-hud tabular-hud text-2xl font-bold leading-none ${
                   secondsLeft === 0 ? 'text-positive' : 'text-glow'
                 }`}
               >
@@ -698,7 +698,7 @@ export function DirectiveTerminal({
               : renderClassicLayout();
 
   return (
-    <section className={`flex-1 flex flex-col justify-center py-4 pb-6 ${spirit ? 'pt-14' : ''}`}>
+    <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <div className="hud-float-stage relative">
         <TaskCardSpirit
           spirit={spirit}

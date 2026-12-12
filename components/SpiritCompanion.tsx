@@ -366,7 +366,7 @@ export function TaskCardSpirit({
         className={`spirit-perch-actor focus:outline-none ${hop ? 'spirit-perch-hop' : ''}`}
       >
         <div className={`transition-transform duration-500 ${isRight ? '-scale-x-100' : ''}`}>
-          <SpiritAvatar spirit={spirit} mood={mood} size={86} />
+          <SpiritAvatar spirit={spirit} mood={mood} size={64} />
         </div>
       </button>
 

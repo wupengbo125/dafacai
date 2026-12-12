@@ -92,7 +92,7 @@ export function ConceptCard(p: ConceptCardProps) {
       type="button"
       onClick={onReroll}
       disabled={rerollExhausted}
-      className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+      className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
         rerollExhausted
           ? 'text-text-muted/60 cursor-not-allowed'
           : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
@@ -115,7 +115,7 @@ export function ConceptCard(p: ConceptCardProps) {
           <span className="gv01-cap" />
         </div>
 
-        <div className="gv01-paper p-5 space-y-4">
+        <div className="gv01-paper p-4 space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <div className="gv01-seal shrink-0">御令</div>
@@ -123,7 +123,7 @@ export function ConceptCard(p: ConceptCardProps) {
                 <div className="text-[11px] tracking-[0.22em] text-glow font-semibold">
                   第 {seq} 卷 · {state.name || '宿主'}亲启
                 </div>
-                <h2 className="text-2xl font-bold leading-snug text-text-main tracking-wide">
+                <h2 className="text-xl font-bold leading-snug text-text-main tracking-wide">
                   {task.title}
                 </h2>
               </div>
@@ -134,7 +134,7 @@ export function ConceptCard(p: ConceptCardProps) {
             </div>
           </div>
 
-          <p className="text-sm text-text-sub leading-relaxed border-y border-line py-3">
+          <p className="text-xs text-text-sub leading-snug line-clamp-2 border-y border-line py-2">
             {task.desc}
           </p>
 
@@ -146,8 +146,8 @@ export function ConceptCard(p: ConceptCardProps) {
           </div>
 
           {task.minutes > 0 && (
-            <div className="rounded-lg bg-panel-sub/70 border border-line px-4 py-3 flex items-center justify-between gap-2">
-              <div className={`font-hud tabular-hud text-3xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
+            <div className="rounded-lg bg-panel-sub/70 border border-line px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className={`font-hud tabular-hud text-2xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
                 {fmt(secondsLeft)}
               </div>
               <div className="flex items-center gap-1.5">
@@ -164,7 +164,7 @@ export function ConceptCard(p: ConceptCardProps) {
           )}
 
           <div className="space-y-1.5 pt-1">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-[0.14em]">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-[0.14em]">
               盖印完卷 · 入账 ¥{reward}
             </button>
             {renderReroll()}
@@ -196,15 +196,15 @@ export function ConceptCard(p: ConceptCardProps) {
           <div className={`gv02-tonearm ${running ? 'gv02-tonearm-on' : ''}`} aria-hidden="true" />
         </div>
 
-        <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-5 space-y-4 relative">
+        <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-4 space-y-2.5 relative">
           <div className="flex items-center justify-between text-[11px] font-hud tabular-hud text-text-muted border-b border-line pb-2">
             <span className="tracking-[0.18em] text-glow">TRACK {seq} · HI-FI</span>
             <span>STREAK {state.streak} · {winLabel}</span>
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-bold leading-snug text-text-main">{task.title}</h2>
-            <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+            <h2 className="text-xl font-bold leading-snug text-text-main">{task.title}</h2>
+            <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
           </div>
 
           {task.minutes > 0 && (
@@ -229,7 +229,7 @@ export function ConceptCard(p: ConceptCardProps) {
           )}
 
           <div className="space-y-1.5 pt-1">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm flex items-center justify-center gap-2">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm flex items-center justify-center gap-2">
               <IconBolt className="w-4 h-4" />
               <span>曲终结算 · 入账 ¥{reward}</span>
             </button>
@@ -249,7 +249,7 @@ export function ConceptCard(p: ConceptCardProps) {
         <div className="gv03-tab font-hud tabular-hud">
           CASE FILE #{seq}
         </div>
-        <div className="hud-frame-wrap hud-frame-strong hud-floating-panel rounded-tl-none p-5 space-y-4 relative overflow-hidden">
+        <div className="hud-frame-wrap hud-frame-strong hud-floating-panel rounded-tl-none p-4 space-y-2.5 relative overflow-hidden">
           <div className="gv03-stamp" aria-hidden="true">绝密 · 宿主</div>
 
           <div className="space-y-1 border-b border-dashed border-line-strong pb-3 pr-20">
@@ -261,7 +261,7 @@ export function ConceptCard(p: ConceptCardProps) {
             </h2>
           </div>
 
-          <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+          <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
 
           <div className="grid grid-cols-3 gap-2 text-center font-hud tabular-hud">
             <div className="rounded-lg bg-panel-sub/80 border border-line py-2 px-1.5">
@@ -299,7 +299,7 @@ export function ConceptCard(p: ConceptCardProps) {
           )}
 
           <div className="border-t border-dashed border-line-strong pt-3 space-y-1.5">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm font-hud tracking-wider">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm font-hud tracking-wider">
               归档结案 · 拨款 ¥{reward}
             </button>
             {renderReroll()}
@@ -327,7 +327,7 @@ export function ConceptCard(p: ConceptCardProps) {
           <span className="text-glow tabular-hud">PID:{seq}</span>
         </div>
 
-        <div className="p-5 space-y-3.5 font-hud relative">
+        <div className="p-4 space-y-2.5 font-hud relative">
           <div className="text-xs text-text-muted leading-relaxed">
             <span className="text-glow">$</span> dispatch --streak={state.streak} --bounty=
             <span className="text-positive font-bold">¥{reward}</span>
@@ -338,7 +338,7 @@ export function ConceptCard(p: ConceptCardProps) {
               &gt; {task.title}
               <span className="gv04-cursor">_</span>
             </h2>
-            <p className="text-xs text-text-sub leading-relaxed">{task.desc}</p>
+            <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
             <div className="text-[11px] text-text-muted pt-1 tabular-hud">
               [WINDOW: {winLabel}] [DUR: {task.minutes > 0 ? `${task.minutes}m` : 'INSTANT'}]
             </div>
@@ -364,7 +364,7 @@ export function ConceptCard(p: ConceptCardProps) {
           )}
 
           <div className="space-y-1.5 pt-1">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm font-hud tracking-wider">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm font-hud tracking-wider">
               [ ENTER ] 完成并入账 ¥{reward}
             </button>
             {renderReroll('font-hud')}
@@ -380,7 +380,7 @@ export function ConceptCard(p: ConceptCardProps) {
   if (style === 'gv05') {
     return (
       <div className="gv05-tarot hud-frame-wrap hud-frame-strong hud-floating-panel p-3">
-        <div className="gv05-arch p-5 space-y-4 text-center">
+        <div className="gv05-arch p-4 space-y-2.5 text-center">
           <div className="text-xs font-hud tracking-[0.35em] text-glow">
             {toRoman(state.directiveSeq)}
           </div>
@@ -392,10 +392,10 @@ export function ConceptCard(p: ConceptCardProps) {
           </div>
 
           <div className="space-y-2 py-1">
-            <h2 className="text-2xl font-bold leading-snug text-text-main tracking-wider">
+            <h2 className="text-xl font-bold leading-snug text-text-main tracking-wider">
               {task.title}
             </h2>
-            <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+            <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
           </div>
 
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-primary/35 bg-panel-sub/70 text-xs font-hud tabular-hud">
@@ -406,7 +406,7 @@ export function ConceptCard(p: ConceptCardProps) {
 
           {task.minutes > 0 && (
             <div className="space-y-2 pt-1">
-              <div className="font-hud tabular-hud text-3xl font-bold text-glow">{fmt(secondsLeft)}</div>
+              <div className="font-hud tabular-hud text-2xl font-bold text-glow">{fmt(secondsLeft)}</div>
               <div className="flex items-center justify-center gap-2">
                 <button type="button" onClick={onTimerToggle} className="btn-hud-ghost min-h-[36px] px-4 rounded-full text-xs font-semibold">
                   {timerBtnLabel}
@@ -425,7 +425,7 @@ export function ConceptCard(p: ConceptCardProps) {
           </div>
 
           <div className="space-y-1.5 pt-1">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-[0.16em]">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-[0.16em]">
               揭示赏金 · ¥{reward}
             </button>
             {renderReroll()}
@@ -441,7 +441,7 @@ export function ConceptCard(p: ConceptCardProps) {
   if (style === 'gv06') {
     return (
       <div className="gv06-ticket hud-frame-wrap hud-frame-strong hud-floating-panel overflow-visible">
-        <div className="p-5 space-y-4">
+        <div className="p-4 space-y-2.5">
           <div className="flex items-center justify-between font-hud">
             <div>
               <div className="text-[10px] tracking-[0.18em] text-text-muted">HOST AIRLINES</div>
@@ -459,8 +459,8 @@ export function ConceptCard(p: ConceptCardProps) {
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-2xl font-bold leading-snug text-text-main">{task.title}</h2>
-            <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+            <h2 className="text-xl font-bold leading-snug text-text-main">{task.title}</h2>
+            <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-hud tabular-hud">
@@ -486,7 +486,7 @@ export function ConceptCard(p: ConceptCardProps) {
           <span className="gv06-notch gv06-notch-r" />
         </div>
 
-        <div className="p-5 pt-3 space-y-3">
+        <div className="p-4 pt-2 space-y-2">
           {task.minutes > 0 && (
             <div className="flex items-center justify-between gap-2">
               <span className="font-hud tabular-hud text-2xl font-bold text-glow">{fmt(secondsLeft)}</span>
@@ -506,7 +506,7 @@ export function ConceptCard(p: ConceptCardProps) {
           <div className="gv06-barcode" aria-hidden="true" />
 
           <div className="space-y-1.5">
-            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wider">
+            <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wider">
               登机核销 · 入账 ¥{reward}
             </button>
             {renderReroll()}
@@ -521,7 +521,7 @@ export function ConceptCard(p: ConceptCardProps) {
   // =========================================================================
   if (style === 'gv07') {
     return (
-      <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-5 space-y-3.5">
+      <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-4 space-y-2.5">
         <div className="text-center border-b-2 border-double border-line-strong pb-2.5">
           <div className="text-[10px] font-hud tracking-[0.26em] text-text-muted">THE HOST GAZETTE</div>
           <div className="text-xl font-bold tracking-[0.3em] text-glow mt-0.5">宿 主 日 报</div>
@@ -534,13 +534,13 @@ export function ConceptCard(p: ConceptCardProps) {
 
         <div className="space-y-2 py-1">
           <div className="text-[11px] font-bold tracking-widest text-glow">【今日头版指令】</div>
-          <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-text-main">
+          <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-text-main">
             {task.title}
           </h2>
         </div>
 
         <div className="grid grid-cols-3 gap-3 border-y border-line py-3 items-center">
-          <p className="col-span-2 text-xs text-text-sub leading-relaxed pr-2 border-r border-line">
+          <p className="col-span-2 text-xs text-text-sub leading-snug line-clamp-2 pr-2 border-r border-line">
             {task.desc}
           </p>
           <div className="text-center font-hud tabular-hud">
@@ -569,7 +569,7 @@ export function ConceptCard(p: ConceptCardProps) {
         )}
 
         <div className="space-y-1.5 pt-0.5">
-          <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-widest">
+          <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-widest">
             签发完稿 · 领稿酬 ¥{reward}
           </button>
           {renderReroll()}
@@ -586,9 +586,9 @@ export function ConceptCard(p: ConceptCardProps) {
     const circ = 2 * Math.PI * r;
     const dashOffset = circ * (1 - progressRatio);
     return (
-      <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-5 space-y-4 text-center">
+      <div className="hud-frame-wrap hud-frame-strong hud-floating-panel p-4 space-y-2.5 text-center">
         <div className="flex justify-center">
-          <div className="relative w-[164px] h-[164px] flex items-center justify-center">
+          <div className="relative w-[122px] h-[122px] flex items-center justify-center">
             <svg className="w-full h-full" viewBox="0 0 160 160">
               <circle cx="80" cy="80" r="74" stroke="var(--border-strong)" strokeWidth="2" fill="var(--panel-sub-bg)" />
               <circle cx="80" cy="80" r="68" stroke="var(--primary)" strokeWidth="1" strokeDasharray="1.5 5.6" opacity="0.55" fill="none" />
@@ -621,7 +621,7 @@ export function ConceptCard(p: ConceptCardProps) {
 
         <div className="space-y-1">
           <h2 className="text-xl font-bold text-text-main leading-snug">{task.title}</h2>
-          <p className="text-xs text-text-sub leading-relaxed">{task.desc}</p>
+          <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
           <div className="text-[11px] font-hud tabular-hud text-text-muted pt-0.5">{winLabel}</div>
         </div>
 
@@ -639,7 +639,7 @@ export function ConceptCard(p: ConceptCardProps) {
         )}
 
         <div className="space-y-1.5">
-          <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-3.5 px-4 text-sm tracking-wider rounded-full">
+          <button type="button" onClick={onComplete} className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wider rounded-full">
             停表入账 · ¥{reward}
           </button>
           {renderReroll()}
@@ -653,7 +653,7 @@ export function ConceptCard(p: ConceptCardProps) {
   // =========================================================================
   if (style === 'gv09') {
     return (
-      <div className="gv09-poster p-5 space-y-4">
+      <div className="gv09-poster p-4 space-y-2.5">
         <div className="flex items-stretch justify-between gap-2 border-b-2 border-primary pb-3">
           <div className="font-hud">
             <div className="text-[10px] tracking-[0.22em] text-text-muted">DIRECTIVE / {seq}</div>
@@ -668,15 +668,15 @@ export function ConceptCard(p: ConceptCardProps) {
         </div>
 
         <div className="space-y-2 py-1">
-          <h2 className="text-[28px] font-black leading-[1.15] tracking-tight text-text-main">
+          <h2 className="text-[23px] font-black leading-[1.18] tracking-tight text-text-main">
             {task.title}
           </h2>
-          <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+          <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
         </div>
 
         {task.minutes > 0 && (
           <div className="border-2 border-line-strong p-3 flex items-center justify-between gap-2 bg-panel-sub">
-            <span className="font-hud tabular-hud text-3xl font-black text-glow">{fmt(secondsLeft)}</span>
+            <span className="font-hud tabular-hud text-2xl font-black text-glow">{fmt(secondsLeft)}</span>
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={onTimerToggle} className="border-2 border-primary px-3 py-1.5 text-xs font-bold text-glow hover:bg-primary hover:text-btn-ink transition-colors">
                 {timerBtnLabel}
@@ -691,7 +691,7 @@ export function ConceptCard(p: ConceptCardProps) {
         )}
 
         <div className="space-y-1.5 pt-1">
-          <button type="button" onClick={onComplete} className="gv09-cta w-full py-3.5 px-4 text-sm font-black tracking-widest">
+          <button type="button" onClick={onComplete} className="gv09-cta w-full py-2.5 px-4 text-sm font-black tracking-widest">
             DONE · +¥{reward}
           </button>
           {renderReroll()}
@@ -704,7 +704,7 @@ export function ConceptCard(p: ConceptCardProps) {
   // 10. 棱镜玉简（gv10）：八角切面棱镜主体 + 中轴光脊 + 悬浮双翼数据胶囊
   // =========================================================================
   return (
-    <div className="gv10-prism p-6 space-y-4 relative text-center">
+    <div className="gv10-prism p-4 space-y-2.5 relative text-center">
       <div className="gv10-spine" aria-hidden="true" />
 
       <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-hud tabular-hud">
@@ -717,10 +717,10 @@ export function ConceptCard(p: ConceptCardProps) {
       </div>
 
       <div className="relative z-10 space-y-2 py-2">
-        <h2 className="text-2xl font-bold leading-snug text-text-main tracking-wide">
+        <h2 className="text-xl font-bold leading-snug text-text-main tracking-wide">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-relaxed">{task.desc}</p>
+        <p className="text-xs text-text-sub leading-snug line-clamp-2">{task.desc}</p>
       </div>
 
       <div className="relative z-10 flex items-center justify-center gap-2 flex-wrap text-[11px] font-hud tabular-hud text-text-muted">
@@ -732,8 +732,8 @@ export function ConceptCard(p: ConceptCardProps) {
       </div>
 
       {task.minutes > 0 && (
-        <div className="relative z-10 rounded-xl bg-panel-sub/75 border border-primary/30 px-4 py-3 flex items-center justify-between gap-2">
-          <span className="font-hud tabular-hud text-3xl font-bold text-glow">{fmt(secondsLeft)}</span>
+        <div className="relative z-10 rounded-xl bg-panel-sub/75 border border-primary/30 px-3.5 py-2 flex items-center justify-between gap-2">
+          <span className="font-hud tabular-hud text-2xl font-bold text-glow">{fmt(secondsLeft)}</span>
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={onTimerToggle} className="btn-hud-ghost min-h-[36px] px-3.5 text-xs font-semibold">
               {timerBtnLabel}
@@ -748,7 +748,7 @@ export function ConceptCard(p: ConceptCardProps) {
       )}
 
       <div className="relative z-10 space-y-1.5 pt-1">
-        <button type="button" onClick={onComplete} className="gv10-cta w-full py-3.5 px-4 text-sm font-bold tracking-widest">
+        <button type="button" onClick={onComplete} className="gv10-cta w-full py-2.5 px-4 text-sm font-bold tracking-widest">
           收简入账 · ¥{reward}
         </button>
         {renderReroll()}
