@@ -242,15 +242,7 @@ body {
   color: var(--primary-bright);
 }
 
-.holo-scanner {
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb), 0.65), transparent);
-  pointer-events: none;
-}
+.holo-scanner { display: none; }
 
 .hud-floating-panel {
   box-shadow: var(--shadow-float);
@@ -1389,26 +1381,10 @@ html[data-mode="dark"] .rarity-pill-mythic {
    10. 四级品阶专属通用动效体系（稀有 / 史诗 / 传说 / 典藏，逐级叠加）
    ========================================================================== */
 
-/* ---- 第 1 阶 · 稀有（Rare）：卡片顶部微光高光丝线 + 赏金柔光 ---- */
-html[data-rarity="rare"] .hud-frame-wrap::before,
-html[data-rarity="rare"] .world-card::before,
-html[data-rarity="epic"] .hud-frame-wrap::before,
-html[data-rarity="epic"] .world-card::before,
-html[data-rarity="legendary"] .hud-frame-wrap::before,
-html[data-rarity="legendary"] .world-card::before,
-html[data-rarity="mythic"] .hud-frame-wrap::before,
-html[data-rarity="mythic"] .world-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 14%;
-  right: 14%;
-  height: 1.5px;
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 3;
-  background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb), 0.78), transparent);
-  animation: rareTopBreath 3.6s ease-in-out infinite;
+/* ---- 第 1 阶 · 稀有（Rare）：卡片四周柔和微光润边（无突兀顶部横线） ---- */
+html[data-rarity="rare"] .hud-frame-wrap,
+html[data-rarity="rare"] .world-card {
+  box-shadow: var(--shadow-card), 0 0 18px rgba(var(--primary-rgb), 0.14);
 }
 
 /* ---- 第 2 阶 · 史诗（Epic）及以上：主按钮从左往右一闪而过流光扫光 ---- */
@@ -1460,20 +1436,6 @@ html[data-rarity="mythic"] .hud-frame-wrap,
 html[data-rarity="mythic"] .world-card {
   animation: mythicHaloPulse 4.2s ease-in-out infinite;
 }
-html[data-rarity="mythic"] .hud-frame-wrap::before,
-html[data-rarity="mythic"] .world-card::before {
-  left: 8%;
-  right: 8%;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(244, 138, 198, 0.85) 28%,
-    rgba(174, 152, 252, 0.92) 52%,
-    rgba(124, 212, 252, 0.85) 76%,
-    transparent 100%
-  );
-}
 html[data-rarity="mythic"] .btn-hud-primary {
   box-shadow:
     0 10px 30px rgba(var(--primary-rgb), 0.42),
@@ -1502,10 +1464,6 @@ html[data-rarity="mythic"] .btn-hud-primary {
 .mythic-spark-3 { bottom: 26%; left: 16%; width: 5px; height: 5px; animation-delay: -2.2s; }
 .mythic-spark-4 { bottom: 18%; right: 14%; width: 7px; height: 7px; animation-delay: -0.6s; }
 
-@keyframes rareTopBreath {
-  0%, 100% { opacity: 0.42; transform: scaleX(0.88); }
-  50% { opacity: 1; transform: scaleX(1.04); }
-}
 @keyframes cardGlassSweep {
   0%, 42% { transform: translateX(-135%); }
   74%, 100% { transform: translateX(135%); }
