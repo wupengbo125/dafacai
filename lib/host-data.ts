@@ -1,16 +1,12 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
 export type TieredBaseSkin =
-  | 'jade'
   | 'celestial'
   | 'amethyst'
-  | 'sovereign'
   | 'lab_halo'
   | 'lab_canola'
   | 'lab_cow'
-  | 'lab_cloud'
-  | 'lab_crystal'
-  | 'lab_meadow';
+  | 'lab_cloud';
 
 export type BaseVisualTheme =
   | 'cyber'
@@ -128,27 +124,20 @@ interface SkinPaletteDef {
 
 const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
   {
-    base: 'jade',
-    label: '青瓷雅韵',
-    swatch: '#6FA395',
-    swatchGradient: 'linear-gradient(135deg, #9ec4b8, #6fa395, #4b7368)',
-    tiers: { epic: [3_000, '¥3千'], legendary: [50_000, '¥5万'], mythic: [400_000, '¥40万'] }
-  },
-  {
     base: 'lab_canola',
     label: '樱雾粉霞',
     swatch: '#DE8BB3',
     swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
     topBarColor: '#f4e2ec',
     topBarColorDark: '#09090d',
-    tiers: { epic: [5_000, '¥5千'], legendary: [12_000, '¥1.2万'], mythic: [25_000, '¥2.5万'] }
+    tiers: { epic: [3_000, '¥3千'], legendary: [12_000, '¥1.2万'], mythic: [35_000, '¥3.5万'] }
   },
   {
     base: 'celestial',
     label: '雾岚空间',
     swatch: '#7FA6C4',
     swatchGradient: 'linear-gradient(135deg, #c2d8e8, #7fa6c4, #557691)',
-    tiers: { epic: [8_000, '¥8千'], legendary: [220_000, '¥22万'], mythic: [1_200_000, '¥120万'] }
+    tiers: { epic: [6_000, '¥6千'], legendary: [400_000, '¥40万'], mythic: [1_600_000, '¥160万'] }
   },
   {
     base: 'lab_cow',
@@ -157,7 +146,7 @@ const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
     swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
     topBarColor: '#e6dff5',
     topBarColorDark: '#09090d',
-    tiers: { epic: [18_000, '¥1.8万'], legendary: [70_000, '¥7万'], mythic: [120_000, '¥12万'] }
+    tiers: { epic: [20_000, '¥2万'], legendary: [100_000, '¥10万'], mythic: [250_000, '¥25万'] }
   },
   {
     base: 'lab_cloud',
@@ -166,23 +155,14 @@ const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
     swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
     topBarColor: '#d9e8f8',
     topBarColorDark: '#09090d',
-    tiers: { epic: [35_000, '¥3.5万'], legendary: [550_000, '¥55万'], mythic: [4_000_000, '¥400万'] }
+    tiers: { epic: [60_000, '¥6万'], legendary: [1_000_000, '¥100万'], mythic: [5_800_000, '¥580万'] }
   },
   {
     base: 'amethyst',
     label: '灰紫星谕',
     swatch: '#9E8FB2',
     swatchGradient: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
-    tiers: { epic: [90_000, '¥9万'], legendary: [1_600_000, '¥160万'], mythic: [5_600_000, '¥560万'] }
-  },
-  {
-    base: 'lab_crystal',
-    label: '琉璃水波',
-    swatch: '#73B9D9',
-    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
-    topBarColor: '#d6eef4',
-    topBarColorDark: '#09090d',
-    tiers: { epic: [160_000, '¥16万'], legendary: [2_600_000, '¥260万'], mythic: [7_500_000, '¥750万'] }
+    tiers: { epic: [160_000, '¥16万'], legendary: [4_000_000, '¥400万'], mythic: [7_800_000, '¥780万'] }
   },
   {
     base: 'lab_halo',
@@ -191,23 +171,7 @@ const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
     swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
     topBarColor: '#ece0f4',
     topBarColorDark: '#09090d',
-    tiers: { epic: [300_000, '¥30万'], legendary: [950_000, '¥95万'], mythic: [2_000_000, '¥200万'] }
-  },
-  {
-    base: 'lab_meadow',
-    label: '青岚玉露',
-    swatch: '#6BA368',
-    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
-    topBarColor: '#dcece4',
-    topBarColorDark: '#09090d',
-    tiers: { epic: [750_000, '¥75万'], legendary: [4_800_000, '¥480万'], mythic: [8_800_000, '¥880万'] }
-  },
-  {
-    base: 'sovereign',
-    label: '星曜御令',
-    swatch: '#B8C4E8',
-    swatchGradient: 'linear-gradient(135deg, #1b1f33 0%, #8f9ed4 52%, #d8c8f5 100%)',
-    tiers: { epic: [3_200_000, '¥320万'], legendary: [6_500_000, '¥650万'], mythic: [10_000_000, '¥1000万'] }
+    tiers: { epic: [650_000, '¥65万'], legendary: [2_600_000, '¥260万'], mythic: [10_000_000, '¥1000万'] }
   }
 ];
 

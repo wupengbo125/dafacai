@@ -20,12 +20,6 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
           <div className="atmos-top-seam" />
         </div>
       )}
-      {visual === 'jade' && (
-        <div className="theme-stage theme-stage-jade" aria-hidden="true">
-          <span className="crystal-orb crystal-orb-a" />
-          <span className="crystal-orb crystal-orb-b" />
-        </div>
-      )}
 
       {visual === 'celestial' && (
         <div className="theme-stage theme-stage-celestial" aria-hidden="true">
@@ -62,18 +56,6 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
       )}
 
 
-      {visual === 'sovereign' && (
-        <div className="theme-stage theme-stage-sovereign" aria-hidden="true">
-          <div className="sovereign-rays" />
-          <div className="sovereign-halo" />
-          <span className="gold-ember gold-ember-1" />
-          <span className="gold-ember gold-ember-2" />
-          <span className="gold-ember gold-ember-3" />
-          <span className="gold-ember gold-ember-4" />
-          <span className="gold-ember gold-ember-5" />
-          <span className="gold-ember gold-ember-6" />
-        </div>
-      )}
 
       {!isWorldLab && <div className="hud-grid" aria-hidden="true" />}
     </>

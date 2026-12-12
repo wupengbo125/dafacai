@@ -478,18 +478,13 @@ export function DirectiveTerminal({
       canola: { badge: '樱雾粉霞 · SAKURA' },
       cow: { badge: '星梦浅紫 · LAVENDER' },
       cloud: { badge: '极光晨雾 · AURORA' },
-      crystal: { badge: '琉璃水波 · CRYSTAL' },
-      meadow: { badge: '青岚玉露 · JADE MIST' },
-      jade: { badge: '青瓷雅韵 · CELADON' },
-      amethyst: { badge: '灰紫星谕 · AMETHYST' },
-      sovereign: { badge: '星曜御令 · SOVEREIGN' }
+      amethyst: { badge: '灰紫星谕 · AMETHYST' }
     };
     const meta = metaMap[slug] || { badge: '世界实验室' };
 
     return (
       <div className={`world-card world-card-${slug} p-4 space-y-3 relative`}>
         {mythicSparkles}
-        {slug === 'crystal' && <div className="world-crystal-sheen" aria-hidden="true" />}
         {slug === 'guofeng' && <div className="world-guofeng-inner-border" aria-hidden="true" />}
 
         {/* 顶栏：世界徽章 + 战绩 */}
@@ -584,9 +579,7 @@ export function DirectiveTerminal({
   const visualStyle = getSkinVisualKey(activeStyle);
   const useCompactCard =
     isWorldLabTheme(activeStyle) ||
-    visualStyle === 'jade' ||
-    visualStyle === 'amethyst' ||
-    visualStyle === 'sovereign';
+    visualStyle === 'amethyst';
   const body = visualStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout();
 
   const activeRarity = getThemeOption(activeStyle).rarity;
