@@ -7,6 +7,7 @@ import {
   type TaskItem
 } from '@/lib/host-data';
 import { IconBolt, IconRefresh } from '@/components/Icons';
+import { ConceptCardV2 } from '@/components/ConceptCardsV2';
 
 export interface ConceptCardProps {
   style: StyleTheme;
@@ -59,6 +60,9 @@ export function isConceptTheme(style: StyleTheme): boolean {
 }
 
 export function ConceptCard(p: ConceptCardProps) {
+  if (Number(p.style.slice(2)) >= 11) {
+    return <ConceptCardV2 {...p} />;
+  }
   const {
     style,
     state,

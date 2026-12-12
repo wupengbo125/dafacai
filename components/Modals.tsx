@@ -461,7 +461,7 @@ export function SettingsModal({
 
                       <div className="pt-3 mt-3 border-t border-line">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[13px] font-medium text-text-sub">灰紫概念实验室（10 选 1）</span>
+                          <span className="text-[13px] font-medium text-text-sub">灰紫概念实验室（20 选 1）</span>
                           <span className="text-[11px] text-text-muted">点即切换</span>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">

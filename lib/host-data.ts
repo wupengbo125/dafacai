@@ -21,7 +21,17 @@ export type AccentTheme =
   | 'gv07'
   | 'gv08'
   | 'gv09'
-  | 'gv10';
+  | 'gv10'
+  | 'gv11'
+  | 'gv12'
+  | 'gv13'
+  | 'gv14'
+  | 'gv15'
+  | 'gv16'
+  | 'gv17'
+  | 'gv18'
+  | 'gv19'
+  | 'gv20';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
@@ -143,6 +153,16 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
 ];
 
 export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
+  { key: 'gv11', label: '11 复古掌机', swatch: '#9E8FB2' },
+  { key: 'gv12', label: '12 积木组件墙', swatch: '#9E8FB2' },
+  { key: 'gv13', label: '13 魔法圆阵', swatch: '#9E8FB2' },
+  { key: 'gv14', label: '14 系统对话流', swatch: '#9E8FB2' },
+  { key: 'gv15', label: '15 悬赏木牌', swatch: '#9E8FB2' },
+  { key: 'gv16', label: '16 超跑仪表盘', swatch: '#9E8FB2' },
+  { key: 'gv17', label: '17 图钉便利贴', swatch: '#9E8FB2' },
+  { key: 'gv18', label: '18 声波播放台', swatch: '#9E8FB2' },
+  { key: 'gv19', label: '19 金属黑卡', swatch: '#9E8FB2' },
+  { key: 'gv20', label: '20 无框画廊', swatch: '#9E8FB2' },
   { key: 'gv01', label: '01 卷轴谕旨', swatch: '#9E8FB2' },
   { key: 'gv02', label: '02 黑胶唱片', swatch: '#9E8FB2' },
   { key: 'gv03', label: '03 机密档案', swatch: '#9E8FB2' },
