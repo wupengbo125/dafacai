@@ -24,7 +24,7 @@ import {
 } from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
-import { SpiritAvatar } from '@/components/SpiritCompanion';
+import { SpiritAvatar, useSpiritRenderMode } from '@/components/SpiritCompanion';
 
 export interface ToastItem {
   id: number;
@@ -291,6 +291,7 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
+  const [spiritMode, setSpiritMode] = useSpiritRenderMode();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -302,8 +303,8 @@ export function SettingsModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
       <div className="hud-frame-wrap w-full max-w-[400px] animate-modal-pop">
-        <div className="hud-frame-body p-4 max-h-[86vh] overflow-y-auto">
-          <div className="flex items-center justify-between mb-3">
+        <div className="hud-frame-body max-h-[86dvh] flex flex-col overflow-hidden">
+          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-line bg-panel-bg/95 backdrop-blur-md z-10">
             <span className="text-sm font-bold text-glow">系统设置</span>
             <button
               type="button"
@@ -314,6 +315,7 @@ export function SettingsModal({
               <IconClose className="w-4 h-4" />
             </button>
           </div>
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">
 
           <div className="p-3 rounded-xl bg-panel-sub border border-line space-y-2.5">
             <label className="block">
@@ -603,9 +605,34 @@ export function SettingsModal({
               </div>
             </div>
             <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
-                {spirit && (
+                <div className="flex items-center gap-1.5">
+                  <div className="inline-flex rounded-lg bg-panel-sub border border-line p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setSpiritMode('vector')}
+                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
+                        spiritMode === 'vector'
+                          ? 'bg-primary text-btn-ink'
+                          : 'text-text-muted hover:text-text-main'
+                      }`}
+                    >
+                      原版灵动
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSpiritMode('hd')}
+                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
+                        spiritMode === 'hd'
+                          ? 'bg-primary text-btn-ink'
+                          : 'text-text-muted hover:text-text-main'
+                      }`}
+                    >
+                      高清原画
+                    </button>
+                  </div>
+                  {spirit && (
                   <button
                     type="button"
                     onClick={onToggleSpiritHidden}
@@ -617,7 +644,8 @@ export function SettingsModal({
                   >
                     {spiritHidden ? '已隐藏' : '巡游中'}
                   </button>
-                )}
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {SPIRIT_OPTIONS.map((opt) => {
@@ -764,6 +792,7 @@ export function SettingsModal({
           >
             重置数据
           </button>
+          </div>
         </div>
       </div>
     </div>
