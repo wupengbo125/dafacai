@@ -423,315 +423,16 @@ body {
 ::-webkit-scrollbar-thumb { background: rgba(var(--primary-rgb), 0.3); border-radius: 99px; }
 
 /* ==========================================================================
-   6. 五档仙境琉璃皮肤：绿（凝霜碧玉）→ 蓝（冰魄星璃）→ 紫（紫薇玄晶）→ 绯红（霞光绯璃）→ 鎏金（九霄琼宇）
-      五色完全独立、晶莹剔透，兼容深浅双模式
+   6. 五套架构级专属宿主皮肤（五种完全独立的视觉世界，兼容深浅双模式）
+      1) jade      ¥1万    赛博终端（CYBER HUD · 切角机甲全息扫描）
+      2) celestial ¥10万   液态冰晶（LIQUID GLASS · 极光流璃大圆角空间玻璃）
+      3) amethyst  ¥100万  星轨紫薇（ASTRAL ORBIT · 深空星盘旋转星轨）
+      4) aurora    ¥1000万 赤焰机甲（CRIMSON MECHA · 碳纤黑红超跑高能警戒）
+      5) sovereign ¥1亿    九霄鎏金（IMPERIAL GOLD · 24K黑金双框神殿流光）
    ========================================================================== */
 
-/* ---- ¥1万档：凝霜碧玉（jade · 翡翠翠绿） ---- */
-html[data-accent="jade"],
-body[data-accent="jade"] {
-  --bg-base: #06130e;
-  --panel-bg: rgba(10, 32, 23, 0.56);
-  --panel-sub-bg: rgba(14, 46, 33, 0.48);
-  --primary: #34d399;
-  --primary-bright: #90f7d0;
-  --primary-rgb: 52, 211, 153;
-  --secondary: #1e8f67;
-  --secondary-rgb: 30, 143, 103;
-  --accent-wealth: #34d399;
-  --border-subtle: rgba(110, 240, 190, 0.18);
-  --border-strong: rgba(110, 240, 190, 0.32);
-  --ghost-bg: rgba(52, 211, 153, 0.08);
-  --toast-bg: rgba(8, 28, 20, 0.9);
-  --grid-color: rgba(110, 240, 190, 0.045);
-  --shadow-card: 0 14px 36px rgba(2, 18, 11, 0.48), 0 0 26px rgba(52, 211, 153, 0.1);
-  --shadow-float: 0 24px 52px -12px rgba(2, 18, 11, 0.64), 0 0 32px rgba(52, 211, 153, 0.14), inset 0 1px 0 rgba(196, 255, 232, 0.28);
-}
-
-html[data-mode="light"][data-accent="jade"],
-body[data-mode="light"][data-accent="jade"] {
-  --bg-base: #eaf7f1;
-  --panel-bg: rgba(255, 255, 255, 0.7);
-  --panel-sub-bg: rgba(220, 246, 234, 0.62);
-  --primary: #0f8a5f;
-  --primary-bright: #0a6c49;
-  --primary-rgb: 15, 138, 95;
-  --secondary: #3eb58a;
-  --secondary-rgb: 62, 181, 138;
-  --accent-wealth: #0f8a5f;
-  --border-subtle: rgba(15, 138, 95, 0.18);
-  --border-strong: rgba(15, 138, 95, 0.32);
-  --ghost-bg: rgba(15, 138, 95, 0.06);
-  --toast-bg: rgba(250, 255, 252, 0.94);
-  --grid-color: rgba(15, 138, 95, 0.045);
-  --shadow-card: 0 10px 28px rgba(10, 96, 66, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --shadow-float: 0 22px 44px -12px rgba(10, 96, 66, 0.16), 0 4px 18px rgba(52, 211, 153, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-}
-
-/* ---- ¥10万档：冰魄星璃（celestial · 冰川月蓝） ---- */
-html[data-accent="celestial"],
-body[data-accent="celestial"] {
-  --bg-base: #060e18;
-  --panel-bg: rgba(11, 26, 44, 0.54);
-  --panel-sub-bg: rgba(16, 38, 62, 0.46);
-  --primary: #5cc8ff;
-  --primary-bright: #b8e8ff;
-  --primary-rgb: 92, 200, 255;
-  --secondary: #2e84b8;
-  --secondary-rgb: 46, 132, 184;
-  --accent-wealth: #5cc8ff;
-  --border-subtle: rgba(142, 218, 255, 0.2);
-  --border-strong: rgba(142, 218, 255, 0.35);
-  --ghost-bg: rgba(92, 200, 255, 0.08);
-  --toast-bg: rgba(9, 22, 38, 0.9);
-  --grid-color: rgba(142, 218, 255, 0.045);
-  --shadow-card: 0 16px 40px rgba(2, 10, 24, 0.52), 0 0 30px rgba(92, 200, 255, 0.12);
-  --shadow-float: 0 26px 56px -12px rgba(2, 10, 24, 0.68), 0 0 38px rgba(92, 200, 255, 0.16), inset 0 1px 0 rgba(212, 244, 255, 0.34);
-}
-
-html[data-mode="light"][data-accent="celestial"],
-body[data-mode="light"][data-accent="celestial"] {
-  --bg-base: #eaf4fc;
-  --panel-bg: rgba(255, 255, 255, 0.68);
-  --panel-sub-bg: rgba(220, 239, 254, 0.6);
-  --primary: #146cb8;
-  --primary-bright: #0d528f;
-  --primary-rgb: 20, 108, 184;
-  --secondary: #539fd9;
-  --secondary-rgb: 83, 159, 217;
-  --accent-wealth: #146cb8;
-  --border-subtle: rgba(20, 108, 184, 0.18);
-  --border-strong: rgba(20, 108, 184, 0.34);
-  --ghost-bg: rgba(20, 108, 184, 0.06);
-  --toast-bg: rgba(250, 254, 255, 0.94);
-  --grid-color: rgba(20, 108, 184, 0.045);
-  --shadow-card: 0 12px 30px rgba(14, 78, 138, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(14, 78, 138, 0.18), 0 4px 20px rgba(92, 200, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-/* ---- ¥100万档：紫薇玄晶（amethyst · 梦幻紫晶） ---- */
-html[data-accent="amethyst"],
-body[data-accent="amethyst"] {
-  --bg-base: #0d0716;
-  --panel-bg: rgba(26, 15, 44, 0.54);
-  --panel-sub-bg: rgba(38, 22, 64, 0.46);
-  --primary: #c084fc;
-  --primary-bright: #e9d5ff;
-  --primary-rgb: 192, 132, 252;
-  --secondary: #8648c7;
-  --secondary-rgb: 134, 72, 199;
-  --accent-wealth: #c084fc;
-  --border-subtle: rgba(216, 180, 254, 0.22);
-  --border-strong: rgba(216, 180, 254, 0.36);
-  --ghost-bg: rgba(192, 132, 252, 0.08);
-  --toast-bg: rgba(22, 12, 38, 0.9);
-  --grid-color: rgba(216, 180, 254, 0.045);
-  --shadow-card: 0 16px 42px rgba(10, 4, 24, 0.54), 0 0 32px rgba(192, 132, 252, 0.14);
-  --shadow-float: 0 28px 58px -12px rgba(10, 4, 24, 0.7), 0 0 40px rgba(192, 132, 252, 0.18), inset 0 1px 0 rgba(242, 226, 255, 0.36);
-}
-
-html[data-mode="light"][data-accent="amethyst"],
-body[data-mode="light"][data-accent="amethyst"] {
-  --bg-base: #f4effc;
-  --panel-bg: rgba(255, 254, 255, 0.7);
-  --panel-sub-bg: rgba(238, 228, 254, 0.62);
-  --primary: #7339b8;
-  --primary-bright: #582794;
-  --primary-rgb: 115, 57, 184;
-  --secondary: #a170db;
-  --secondary-rgb: 161, 112, 219;
-  --accent-wealth: #7339b8;
-  --border-subtle: rgba(115, 57, 184, 0.18);
-  --border-strong: rgba(115, 57, 184, 0.34);
-  --ghost-bg: rgba(115, 57, 184, 0.06);
-  --toast-bg: rgba(253, 251, 255, 0.94);
-  --grid-color: rgba(115, 57, 184, 0.045);
-  --shadow-card: 0 12px 32px rgba(88, 39, 148, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(88, 39, 148, 0.18), 0 4px 20px rgba(192, 132, 252, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-/* ---- ¥1000万档：霞光绯璃（aurora · 仙霞绯红玫瑰晶） ---- */
-html[data-accent="aurora"],
-body[data-accent="aurora"] {
-  --bg-base: #15080f;
-  --panel-bg: rgba(40, 14, 28, 0.54);
-  --panel-sub-bg: rgba(56, 20, 38, 0.46);
-  --primary: #fb7da8;
-  --primary-bright: #ffc4da;
-  --primary-rgb: 251, 125, 168;
-  --secondary: #be4872;
-  --secondary-rgb: 190, 72, 114;
-  --accent-wealth: #fb7da8;
-  --border-subtle: rgba(255, 178, 206, 0.22);
-  --border-strong: rgba(255, 178, 206, 0.38);
-  --ghost-bg: rgba(251, 125, 168, 0.08);
-  --toast-bg: rgba(34, 12, 24, 0.9);
-  --grid-color: rgba(255, 178, 206, 0.045);
-  --shadow-card: 0 16px 42px rgba(22, 4, 14, 0.54), 0 0 34px rgba(251, 125, 168, 0.14);
-  --shadow-float: 0 28px 60px -12px rgba(22, 4, 14, 0.7), 0 0 42px rgba(251, 125, 168, 0.18), inset 0 1px 0 rgba(255, 224, 236, 0.38);
-}
-
-html[data-mode="light"][data-accent="aurora"],
-body[data-mode="light"][data-accent="aurora"] {
-  --bg-base: #fcf0f4;
-  --panel-bg: rgba(255, 253, 254, 0.7);
-  --panel-sub-bg: rgba(252, 228, 237, 0.6);
-  --primary: #c2356b;
-  --primary-bright: #9c2452;
-  --primary-rgb: 194, 53, 107;
-  --secondary: #e06d98;
-  --secondary-rgb: 224, 109, 152;
-  --accent-wealth: #c2356b;
-  --border-subtle: rgba(194, 53, 107, 0.18);
-  --border-strong: rgba(194, 53, 107, 0.34);
-  --ghost-bg: rgba(194, 53, 107, 0.06);
-  --toast-bg: rgba(255, 252, 253, 0.94);
-  --grid-color: rgba(194, 53, 107, 0.045);
-  --shadow-card: 0 12px 32px rgba(156, 36, 82, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-float: 0 24px 48px -12px rgba(156, 36, 82, 0.18), 0 4px 22px rgba(251, 125, 168, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-/* ---- ¥1亿档：九霄琼宇（sovereign · 唯一至尊鎏金） ---- */
-html[data-accent="sovereign"],
-body[data-accent="sovereign"] {
-  --bg-base: #100c05;
-  --panel-bg: rgba(34, 26, 12, 0.5);
-  --panel-sub-bg: rgba(48, 36, 16, 0.44);
-  --primary: #f4c753;
-  --primary-bright: #fff0b8;
-  --primary-rgb: 244, 199, 83;
-  --secondary: #bd902b;
-  --secondary-rgb: 189, 144, 43;
-  --accent-wealth: #f4c753;
-  --border-subtle: rgba(255, 230, 156, 0.24);
-  --border-strong: rgba(255, 230, 156, 0.44);
-  --ghost-bg: rgba(244, 199, 83, 0.09);
-  --toast-bg: rgba(28, 21, 10, 0.92);
-  --grid-color: rgba(255, 230, 156, 0.05);
-  --shadow-card: 0 18px 46px rgba(12, 8, 2, 0.56), 0 0 38px rgba(244, 199, 83, 0.16);
-  --shadow-float: 0 30px 64px -12px rgba(12, 8, 2, 0.72), 0 0 48px rgba(244, 199, 83, 0.22), inset 0 1px 0 rgba(255, 248, 216, 0.46);
-}
-
-html[data-mode="light"][data-accent="sovereign"],
-body[data-mode="light"][data-accent="sovereign"] {
-  --bg-base: #faf5e8;
-  --panel-bg: rgba(255, 254, 249, 0.68);
-  --panel-sub-bg: rgba(249, 239, 212, 0.6);
-  --primary: #a6720c;
-  --primary-bright: #805504;
-  --primary-rgb: 166, 114, 12;
-  --secondary: #cfa03e;
-  --secondary-rgb: 207, 160, 62;
-  --accent-wealth: #a6720c;
-  --border-subtle: rgba(166, 114, 12, 0.22);
-  --border-strong: rgba(166, 114, 12, 0.38);
-  --ghost-bg: rgba(166, 114, 12, 0.06);
-  --toast-bg: rgba(255, 254, 248, 0.94);
-  --grid-color: rgba(166, 114, 12, 0.045);
-  --shadow-card: 0 14px 36px rgba(128, 85, 4, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-  --shadow-float: 0 26px 52px -12px rgba(128, 85, 4, 0.2), 0 4px 24px rgba(244, 199, 83, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-}
-
-/* 琉璃磨砂玻璃与折射高光 */
-html[data-accent="jade"] .hud-frame-wrap,
-html[data-accent="celestial"] .hud-frame-wrap,
-html[data-accent="amethyst"] .hud-frame-wrap,
-html[data-accent="aurora"] .hud-frame-wrap,
-html[data-accent="sovereign"] .hud-frame-wrap {
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-}
-
-html[data-accent="jade"] .hud-frame-wrap::before,
-html[data-accent="celestial"] .hud-frame-wrap::before,
-html[data-accent="amethyst"] .hud-frame-wrap::before,
-html[data-accent="aurora"] .hud-frame-wrap::before,
-html[data-accent="sovereign"] .hud-frame-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  z-index: 1;
-}
-
-html[data-accent="jade"] .hud-frame-wrap::before {
-  background: linear-gradient(140deg, rgba(168, 255, 222, 0.18) 0%, rgba(52, 211, 153, 0.04) 40%, transparent 74%);
-  box-shadow: inset 0 1px 0 rgba(196, 255, 232, 0.32);
-}
-
-html[data-accent="celestial"] .hud-frame-wrap::before {
-  background: linear-gradient(140deg, rgba(198, 238, 255, 0.2) 0%, rgba(92, 200, 255, 0.05) 42%, transparent 76%);
-  box-shadow: inset 0 1px 0 rgba(214, 245, 255, 0.36);
-}
-
-html[data-accent="amethyst"] .hud-frame-wrap::before {
-  background: linear-gradient(135deg, rgba(236, 214, 255, 0.22) 0%, rgba(192, 132, 252, 0.06) 44%, transparent 78%);
-  box-shadow: inset 0 1px 0 rgba(242, 226, 255, 0.38);
-}
-
-html[data-accent="aurora"] .hud-frame-wrap::before {
-  background: linear-gradient(135deg, rgba(255, 214, 230, 0.22) 0%, rgba(251, 125, 168, 0.06) 44%, transparent 78%);
-  box-shadow: inset 0 1px 0 rgba(255, 226, 238, 0.4);
-}
-
-html[data-accent="sovereign"] .hud-frame-wrap {
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-}
-
-html[data-accent="sovereign"] .hud-frame-wrap::before {
-  background: linear-gradient(130deg, rgba(255, 246, 204, 0.26) 0%, rgba(244, 199, 83, 0.08) 45%, transparent 82%);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 218, 0.48);
-}
-
-/* 按钮琉璃渐变 */
-html[data-accent="jade"] .btn-hud-primary {
-  background: linear-gradient(135deg, #8ff7cf 0%, var(--primary) 100%);
-  box-shadow: 0 6px 18px rgba(var(--primary-rgb), 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-html[data-mode="light"][data-accent="jade"] .btn-hud-primary {
-  background: linear-gradient(135deg, #1ea876 0%, var(--primary) 100%);
-}
-
-html[data-accent="celestial"] .btn-hud-primary {
-  background: linear-gradient(135deg, #b8e8ff 0%, var(--primary) 60%, #2b9ce8 100%);
-  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.52);
-}
-html[data-mode="light"][data-accent="celestial"] .btn-hud-primary {
-  background: linear-gradient(135deg, #2788d6 0%, var(--primary) 100%);
-}
-
-html[data-accent="amethyst"] .btn-hud-primary {
-  background: linear-gradient(135deg, #e7d0ff 0%, var(--primary) 58%, #9754e8 100%);
-  box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-html[data-mode="light"][data-accent="amethyst"] .btn-hud-primary {
-  background: linear-gradient(135deg, #8f54d4 0%, var(--primary) 100%);
-}
-
-html[data-accent="aurora"] .btn-hud-primary {
-  background: linear-gradient(135deg, #ffc6db 0%, var(--primary) 58%, #e34f82 100%);
-  box-shadow: 0 8px 24px rgba(var(--primary-rgb), 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-html[data-mode="light"][data-accent="aurora"] .btn-hud-primary {
-  background: linear-gradient(135deg, #db4b82 0%, var(--primary) 100%);
-}
-
-html[data-accent="sovereign"] .btn-hud-primary {
-  background: linear-gradient(125deg, #fff5c4 0%, #f4c753 52%, #d4981c 100%);
-  box-shadow: 0 8px 26px rgba(var(--primary-rgb), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-}
-html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
-  background: linear-gradient(125deg, #c98f1c 0%, var(--primary) 100%);
-}
-
-html[data-accent="sovereign"] .holo-scanner {
-  background: linear-gradient(90deg, transparent, rgba(255, 240, 184, 0.95), transparent);
-}
-
-/* 仙境流光云雾背景层 */
-.crystal-aura {
+/* ---- 共用背景舞台容器 ---- */
+.theme-stage {
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -739,152 +440,889 @@ html[data-accent="sovereign"] .holo-scanner {
   overflow: hidden;
 }
 
-.crystal-orb {
+/* ==========================================================================
+   6.1 ¥1万档：赛博终端（jade · CYBER HUD）
+   ========================================================================== */
+html[data-accent="jade"],
+body[data-accent="jade"] {
+  --bg-base: #040c0b;
+  --panel-bg: rgba(6, 22, 20, 0.72);
+  --panel-sub-bg: rgba(9, 32, 29, 0.62);
+  --primary: #00f5a0;
+  --primary-bright: #7effd4;
+  --primary-rgb: 0, 245, 160;
+  --secondary: #00d9f5;
+  --secondary-rgb: 0, 217, 245;
+  --accent-wealth: #00f5a0;
+  --border-subtle: rgba(0, 245, 160, 0.24);
+  --border-strong: rgba(0, 245, 160, 0.52);
+  --ghost-bg: rgba(0, 245, 160, 0.08);
+  --toast-bg: rgba(5, 22, 20, 0.94);
+  --grid-color: rgba(0, 245, 160, 0.055);
+  --shadow-card: 0 14px 36px rgba(1, 14, 12, 0.65), 0 0 28px rgba(0, 245, 160, 0.14);
+  --shadow-float: 0 24px 52px -10px rgba(1, 14, 12, 0.76), 0 0 36px rgba(0, 245, 160, 0.22), inset 0 1px 0 rgba(126, 255, 212, 0.35);
+}
+
+html[data-mode="light"][data-accent="jade"],
+body[data-mode="light"][data-accent="jade"] {
+  --bg-base: #e7f6f2;
+  --panel-bg: rgba(248, 255, 253, 0.82);
+  --panel-sub-bg: rgba(218, 244, 237, 0.72);
+  --primary: #008f65;
+  --primary-bright: #006e4d;
+  --primary-rgb: 0, 143, 101;
+  --secondary: #0088a8;
+  --secondary-rgb: 0, 136, 168;
+  --accent-wealth: #008f65;
+  --border-subtle: rgba(0, 143, 101, 0.24);
+  --border-strong: rgba(0, 143, 101, 0.48);
+  --ghost-bg: rgba(0, 143, 101, 0.07);
+  --toast-bg: rgba(246, 255, 252, 0.96);
+  --grid-color: rgba(0, 143, 101, 0.055);
+  --shadow-card: 0 10px 28px rgba(0, 96, 68, 0.12), 0 0 18px rgba(0, 217, 245, 0.12);
+  --shadow-float: 0 22px 44px -10px rgba(0, 96, 68, 0.18), 0 0 24px rgba(0, 217, 245, 0.18);
+}
+
+html[data-accent="jade"] .hud-frame-wrap {
+  border-radius: 4px;
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(var(--primary-rgb), 0.42);
+}
+
+html[data-accent="jade"] .hud-frame-strong {
+  box-shadow: 0 0 0 1px rgba(var(--primary-rgb), 0.35), inset 0 0 24px rgba(var(--primary-rgb), 0.08);
+}
+
+html[data-accent="jade"] .hud-corner {
+  width: 16px;
+  height: 16px;
+  border-color: var(--primary);
+  filter: drop-shadow(0 0 6px rgba(var(--primary-rgb), 0.75));
+}
+html[data-accent="jade"] .hud-corner-tl { top: 6px; left: 6px; border-top-width: 2px; border-left-width: 2px; border-radius: 0; }
+html[data-accent="jade"] .hud-corner-tr { top: 6px; right: 6px; border-top-width: 2px; border-right-width: 2px; border-radius: 0; }
+html[data-accent="jade"] .hud-corner-bl { bottom: 6px; left: 6px; border-bottom-width: 2px; border-left-width: 2px; border-radius: 0; }
+html[data-accent="jade"] .hud-corner-br { bottom: 6px; right: 6px; border-bottom-width: 2px; border-right-width: 2px; border-radius: 0; }
+
+html[data-accent="jade"] .holo-scanner {
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--secondary) 35%, var(--primary) 50%, var(--secondary) 65%, transparent 100%);
+  background-size: 200% 100%;
+  animation: cyberScanSweep 2.8s linear infinite;
+}
+
+html[data-accent="jade"] .btn-hud-primary {
+  border-radius: 4px;
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  background: linear-gradient(120deg, #00f5a0 0%, #00d9f5 100%);
+  box-shadow: 0 8px 24px rgba(0, 245, 160, 0.32);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"][data-accent="jade"] .btn-hud-primary {
+  background: linear-gradient(120deg, #008f65 0%, #0088a8 100%);
+}
+html[data-accent="jade"] .btn-hud-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.45) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: shimmerSlide 3.4s ease-in-out infinite;
+}
+
+html[data-accent="jade"] header {
+  background: rgba(4, 15, 14, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom-color: rgba(0, 245, 160, 0.32);
+}
+html[data-mode="light"][data-accent="jade"] header {
+  background: rgba(236, 250, 246, 0.86);
+}
+html[data-accent="jade"] nav > div {
+  border-radius: 6px;
+  border-color: rgba(var(--primary-rgb), 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* 赛博终端背景层：透视网格 + 雷达脉冲环 + 扫描光带 */
+.cyber-perspective-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 245, 160, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 217, 245, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 45%, black 15%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, black 15%, transparent 76%);
+}
+
+.cyber-radar-ring {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
+  margin-top: -130px;
+  border-radius: 9999px;
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
+  animation: cyberRadarPulse 5.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.cyber-radar-ring-2 {
+  animation-delay: -2.7s;
+  border-color: rgba(var(--secondary-rgb), 0.25);
+}
+
+.cyber-scanbeam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 110px;
+  background: linear-gradient(180deg, transparent, rgba(0, 245, 160, 0.09), rgba(0, 217, 245, 0.14), transparent);
+  animation: cyberVerticalScan 7s linear infinite;
+}
+
+.theme-stage-jade .crystal-orb {
   position: absolute;
   border-radius: 9999px;
   filter: blur(74px);
+  opacity: 0.42;
+}
+.theme-stage-jade .crystal-orb-a {
+  width: 340px; height: 340px; top: -90px; left: -60px;
+  background: radial-gradient(circle, rgba(0, 245, 160, 0.4) 0%, transparent 70%);
+}
+.theme-stage-jade .crystal-orb-b {
+  width: 320px; height: 320px; bottom: 4%; right: -70px;
+  background: radial-gradient(circle, rgba(0, 217, 245, 0.34) 0%, transparent 70%);
+}
+
+/* ==========================================================================
+   6.2 ¥10万档：液态冰晶（celestial · LIQUID GLASS）
+   ========================================================================== */
+html[data-accent="celestial"],
+body[data-accent="celestial"] {
+  --bg-base: #040b18;
+  --panel-bg: rgba(14, 34, 62, 0.42);
+  --panel-sub-bg: rgba(20, 48, 86, 0.38);
+  --primary: #4cc9ff;
+  --primary-bright: #c4f0ff;
+  --primary-rgb: 76, 201, 255;
+  --secondary: #7b8cff;
+  --secondary-rgb: 123, 140, 255;
+  --accent-wealth: #4cc9ff;
+  --border-subtle: rgba(186, 236, 255, 0.24);
+  --border-strong: rgba(186, 236, 255, 0.44);
+  --ghost-bg: rgba(186, 236, 255, 0.09);
+  --toast-bg: rgba(10, 26, 48, 0.88);
+  --grid-color: transparent;
+  --shadow-card: 0 18px 46px rgba(2, 12, 32, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  --shadow-float: 0 28px 64px -10px rgba(2, 12, 32, 0.66), 0 0 42px rgba(76, 201, 255, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.52);
+}
+
+html[data-mode="light"][data-accent="celestial"],
+body[data-mode="light"][data-accent="celestial"] {
+  --bg-base: #e7f3ff;
+  --panel-bg: rgba(255, 255, 255, 0.58);
+  --panel-sub-bg: rgba(226, 242, 255, 0.54);
+  --primary: #0f74d4;
+  --primary-bright: #09529e;
+  --primary-rgb: 15, 116, 212;
+  --secondary: #5a78f0;
+  --secondary-rgb: 90, 120, 240;
+  --accent-wealth: #0f74d4;
+  --border-subtle: rgba(255, 255, 255, 0.78);
+  --border-strong: rgba(15, 116, 212, 0.32);
+  --ghost-bg: rgba(255, 255, 255, 0.55);
+  --toast-bg: rgba(248, 252, 255, 0.92);
+  --grid-color: transparent;
+  --shadow-card: 0 14px 36px rgba(14, 78, 158, 0.12), inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  --shadow-float: 0 26px 52px -10px rgba(14, 78, 158, 0.2), 0 4px 28px rgba(76, 201, 255, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.98);
+}
+
+html[data-accent="celestial"] .hud-frame-wrap {
+  border-radius: 28px;
+  backdrop-filter: blur(32px) saturate(210%);
+  -webkit-backdrop-filter: blur(32px) saturate(210%);
+  border-color: rgba(200, 242, 255, 0.34);
+}
+html[data-accent="celestial"] .hud-frame-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.28) 0%, rgba(120, 220, 255, 0.08) 32%, transparent 62%, rgba(123, 140, 255, 0.1) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(120, 200, 255, 0.2);
+}
+
+/* 液态冰晶：柔光水晶珠替代硬核折角 */
+html[data-accent="celestial"] .hud-corner {
+  width: 7px;
+  height: 7px;
+  border: none !important;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, var(--primary) 65%, transparent 100%);
+  box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.85);
+}
+html[data-accent="celestial"] .hud-corner-tl { top: 14px; left: 14px; }
+html[data-accent="celestial"] .hud-corner-tr { top: 14px; right: 14px; }
+html[data-accent="celestial"] .hud-corner-bl { bottom: 14px; left: 14px; }
+html[data-accent="celestial"] .hud-corner-br { bottom: 14px; right: 14px; }
+
+html[data-accent="celestial"] .holo-scanner {
+  left: 28px;
+  right: 28px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), rgba(123, 140, 255, 0.7), transparent);
+}
+
+html[data-accent="celestial"] .btn-hud-primary {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #d8f6ff 0%, #4cc9ff 48%, #5482ff 100%);
+  box-shadow: 0 10px 28px rgba(76, 201, 255, 0.38), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+html[data-mode="light"][data-accent="celestial"] .btn-hud-primary {
+  background: linear-gradient(135deg, #349eff 0%, #1565d8 100%);
+}
+html[data-accent="celestial"] .btn-hud-ghost {
+  border-radius: 9999px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+html[data-accent="celestial"] header {
+  background: rgba(6, 18, 36, 0.56);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-bottom-color: rgba(186, 236, 255, 0.22);
+}
+html[data-mode="light"][data-accent="celestial"] header {
+  background: rgba(240, 248, 255, 0.68);
+}
+html[data-accent="celestial"] nav > div {
+  border-radius: 9999px;
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border-color: rgba(200, 242, 255, 0.36);
+}
+html[data-accent="celestial"] nav > div > button {
+  border-radius: 9999px;
+}
+
+/* 液态冰晶背景层：极光绸带 + 漂浮冰晶微粒 */
+.aurora-curtain {
+  position: absolute;
+  border-radius: 46%;
+  filter: blur(64px);
+  opacity: 0.52;
+  will-change: transform;
+}
+.aurora-curtain-a {
+  width: 520px; height: 280px; top: -80px; left: -100px;
+  background: linear-gradient(120deg, rgba(76, 201, 255, 0.58), rgba(123, 140, 255, 0.42), rgba(165, 243, 252, 0.48));
+  animation: auroraWaveA 12s ease-in-out infinite alternate;
+}
+.aurora-curtain-b {
+  width: 480px; height: 300px; bottom: -60px; right: -110px;
+  background: linear-gradient(140deg, rgba(56, 189, 248, 0.5), rgba(147, 197, 253, 0.42), rgba(99, 102, 241, 0.36));
+  animation: auroraWaveB 15s ease-in-out infinite alternate;
+}
+.ice-mote {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, rgba(126, 226, 255, 0.7) 55%, transparent 100%);
+  box-shadow: 0 0 12px rgba(126, 226, 255, 0.85);
+  animation: moteRise 9s linear infinite;
+}
+.ice-mote-1 { left: 14%; bottom: -10px; animation-duration: 9s; animation-delay: 0s; }
+.ice-mote-2 { left: 34%; bottom: -10px; width: 4px; height: 4px; animation-duration: 12s; animation-delay: -3s; }
+.ice-mote-3 { left: 58%; bottom: -10px; width: 7px; height: 7px; animation-duration: 10.5s; animation-delay: -6s; }
+.ice-mote-4 { left: 78%; bottom: -10px; width: 5px; height: 5px; animation-duration: 13s; animation-delay: -1.5s; }
+.ice-mote-5 { left: 90%; bottom: -10px; width: 4px; height: 4px; animation-duration: 11s; animation-delay: -4.5s; }
+
+/* ==========================================================================
+   6.3 ¥100万档：星轨紫薇（amethyst · ASTRAL ORBIT）
+   ========================================================================== */
+html[data-accent="amethyst"],
+body[data-accent="amethyst"] {
+  --bg-base: #070312;
+  --panel-bg: rgba(20, 11, 38, 0.62);
+  --panel-sub-bg: rgba(30, 17, 56, 0.54);
+  --primary: #c084fc;
+  --primary-bright: #f3e8ff;
+  --primary-rgb: 192, 132, 252;
+  --secondary: #f0abfc;
+  --secondary-rgb: 240, 171, 252;
+  --accent-wealth: #c084fc;
+  --border-subtle: rgba(216, 180, 254, 0.24);
+  --border-strong: rgba(216, 180, 254, 0.44);
+  --ghost-bg: rgba(192, 132, 252, 0.09);
+  --toast-bg: rgba(18, 9, 34, 0.92);
+  --grid-color: transparent;
+  --shadow-card: 0 18px 46px rgba(6, 2, 18, 0.64), 0 0 36px rgba(168, 85, 247, 0.18);
+  --shadow-float: 0 28px 64px -10px rgba(6, 2, 18, 0.78), 0 0 48px rgba(168, 85, 247, 0.26), inset 0 0 0 1px rgba(240, 171, 252, 0.24);
+}
+
+html[data-mode="light"][data-accent="amethyst"],
+body[data-mode="light"][data-accent="amethyst"] {
+  --bg-base: #f2ebff;
+  --panel-bg: rgba(255, 252, 255, 0.76);
+  --panel-sub-bg: rgba(236, 224, 255, 0.64);
+  --primary: #7c3aed;
+  --primary-bright: #5b21b6;
+  --primary-rgb: 124, 58, 237;
+  --secondary: #c026d3;
+  --secondary-rgb: 192, 38, 211;
+  --accent-wealth: #7c3aed;
+  --border-subtle: rgba(124, 58, 237, 0.2);
+  --border-strong: rgba(124, 58, 237, 0.4);
+  --ghost-bg: rgba(124, 58, 237, 0.07);
+  --toast-bg: rgba(252, 249, 255, 0.95);
+  --grid-color: transparent;
+  --shadow-card: 0 14px 36px rgba(91, 33, 182, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.88);
+  --shadow-float: 0 26px 52px -10px rgba(91, 33, 182, 0.2), 0 0 32px rgba(192, 132, 252, 0.26);
+}
+
+html[data-accent="amethyst"] .hud-frame-wrap {
+  border-radius: 20px;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(var(--secondary-rgb), 0.14);
+}
+html[data-accent="amethyst"] .hud-frame-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle at 20% 0%, rgba(240, 171, 252, 0.18), transparent 55%);
+}
+
+/* 星轨紫薇：四角菱形星芒 */
+html[data-accent="amethyst"] .hud-corner {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--secondary) !important;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(var(--primary-rgb), 0.28);
+  box-shadow: 0 0 10px rgba(var(--secondary-rgb), 0.75);
+}
+html[data-accent="amethyst"] .hud-corner-tl { top: 11px; left: 11px; }
+html[data-accent="amethyst"] .hud-corner-tr { top: 11px; right: 11px; }
+html[data-accent="amethyst"] .hud-corner-bl { bottom: 11px; left: 11px; }
+html[data-accent="amethyst"] .hud-corner-br { bottom: 11px; right: 11px; }
+
+html[data-accent="amethyst"] .btn-hud-primary {
+  border-radius: 14px;
+  background: linear-gradient(125deg, #f0abfc 0%, #a855f7 48%, #6366f1 100%);
+  box-shadow: 0 10px 28px rgba(168, 85, 247, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"][data-accent="amethyst"] .btn-hud-primary {
+  background: linear-gradient(125deg, #a855f7 0%, #6d28d9 100%);
+}
+
+/* 深空星轨背景：闪烁星幕 + 旋转星盘 + 紫薇星云 */
+.astral-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 18%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.2px 1.2px at 28% 72%, rgba(240, 171, 252, 0.8), transparent),
+    radial-gradient(1.8px 1.8px at 44% 26%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 66% 14%, rgba(192, 132, 252, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 82% 38%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.4px 1.4px at 74% 82%, rgba(240, 171, 252, 0.75), transparent),
+    radial-gradient(1.2px 1.2px at 18% 88%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.6px 1.6px at 90% 68%, rgba(196, 181, 253, 0.85), transparent);
+  animation: starTwinkle 4.5s ease-in-out infinite alternate;
+}
+html[data-mode="light"] .astral-stars {
+  opacity: 0.35;
+}
+.astral-astrolabe {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: 440px;
+  height: 440px;
+  margin-left: -220px;
+  margin-top: -220px;
+  color: var(--primary);
+  opacity: 0.65;
+  animation: astrolabeSpin 48s linear infinite;
+}
+.astral-nebula-a {
+  position: absolute;
+  width: 400px; height: 400px; top: -110px; left: -80px;
+  border-radius: 9999px; filter: blur(80px); opacity: 0.45;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.55) 0%, transparent 70%);
+}
+.astral-nebula-b {
+  position: absolute;
+  width: 380px; height: 380px; bottom: -90px; right: -80px;
+  border-radius: 9999px; filter: blur(80px); opacity: 0.42;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.48) 0%, transparent 70%);
+}
+
+/* ==========================================================================
+   6.4 ¥1000万档：赤焰机甲（aurora · CRIMSON MECHA）
+   ========================================================================== */
+html[data-accent="aurora"],
+body[data-accent="aurora"] {
+  --bg-base: #0d0407;
+  --panel-bg: rgba(28, 9, 15, 0.78);
+  --panel-sub-bg: rgba(42, 13, 22, 0.7);
+  --primary: #ff3b6b;
+  --primary-bright: #ff9eb5;
+  --primary-rgb: 255, 59, 107;
+  --secondary: #ff7b54;
+  --secondary-rgb: 255, 123, 84;
+  --accent-wealth: #ff3b6b;
+  --border-subtle: rgba(255, 59, 107, 0.26);
+  --border-strong: rgba(255, 59, 107, 0.56);
+  --ghost-bg: rgba(255, 59, 107, 0.09);
+  --toast-bg: rgba(26, 8, 14, 0.95);
+  --grid-color: transparent;
+  --shadow-card: 0 18px 44px rgba(16, 2, 6, 0.68), 0 0 32px rgba(255, 59, 107, 0.18);
+  --shadow-float: 0 28px 60px -10px rgba(16, 2, 6, 0.8), 0 0 44px rgba(255, 59, 107, 0.26);
+}
+
+html[data-mode="light"][data-accent="aurora"],
+body[data-mode="light"][data-accent="aurora"] {
+  --bg-base: #fdf0f3;
+  --panel-bg: rgba(255, 250, 251, 0.86);
+  --panel-sub-bg: rgba(252, 228, 234, 0.74);
+  --primary: #d91c50;
+  --primary-bright: #a8103b;
+  --primary-rgb: 217, 28, 80;
+  --secondary: #e85d35;
+  --secondary-rgb: 232, 93, 53;
+  --accent-wealth: #d91c50;
+  --border-subtle: rgba(217, 28, 80, 0.22);
+  --border-strong: rgba(217, 28, 80, 0.48);
+  --ghost-bg: rgba(217, 28, 80, 0.07);
+  --toast-bg: rgba(255, 250, 251, 0.96);
+  --grid-color: transparent;
+  --shadow-card: 0 12px 32px rgba(168, 16, 59, 0.12);
+  --shadow-float: 0 24px 48px -10px rgba(168, 16, 59, 0.2), 0 0 26px rgba(255, 59, 107, 0.2);
+}
+
+html[data-accent="aurora"] .hud-frame-wrap {
+  border-radius: 8px;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(var(--primary-rgb), 0.03) 0px,
+    rgba(var(--primary-rgb), 0.03) 2px,
+    transparent 2px,
+    transparent 10px
+  );
+}
+html[data-accent="aurora"] .hud-frame-strong {
+  border-left: 3px solid var(--primary);
+  border-right: 1px solid rgba(var(--secondary-rgb), 0.42);
+}
+
+html[data-accent="aurora"] .hud-corner {
+  width: 14px;
+  height: 14px;
+  border-color: var(--primary);
+}
+html[data-accent="aurora"] .hud-corner-tl { top: 6px; left: 8px; border-top-width: 2.5px; border-left-width: 2.5px; border-radius: 0; }
+html[data-accent="aurora"] .hud-corner-tr { top: 6px; right: 6px; border-top-width: 2.5px; border-right-width: 2.5px; border-radius: 0; }
+html[data-accent="aurora"] .hud-corner-bl { bottom: 6px; left: 8px; border-bottom-width: 2.5px; border-left-width: 2.5px; border-radius: 0; }
+html[data-accent="aurora"] .hud-corner-br { bottom: 6px; right: 6px; border-bottom-width: 2.5px; border-right-width: 2.5px; border-radius: 0; }
+
+html[data-accent="aurora"] .holo-scanner {
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--primary) 0px,
+    var(--primary) 8px,
+    var(--secondary) 8px,
+    var(--secondary) 14px,
+    transparent 14px,
+    transparent 20px
+  );
+  opacity: 0.85;
+}
+
+html[data-accent="aurora"] .btn-hud-primary {
+  border-radius: 8px;
+  background: linear-gradient(115deg, #ff7b54 0%, #ff3b6b 55%, #c9184a 100%);
+  box-shadow: 0 10px 28px rgba(255, 59, 107, 0.42), inset 0 1px 0 rgba(255, 214, 224, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+html[data-accent="aurora"] .btn-hud-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.36) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shimmerSlide 2.6s ease-in-out infinite;
+}
+
+html[data-accent="aurora"] nav > div {
+  border-radius: 10px;
+  border-top: 2px solid rgba(var(--primary-rgb), 0.6);
+}
+
+/* 赤焰机甲背景：斜向碳纤网格 + 反应堆红光 + 速度光束 */
+.mecha-diag-grid {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(var(--primary-rgb), 0.045) 0px,
+    rgba(var(--primary-rgb), 0.045) 1px,
+    transparent 1px,
+    transparent 22px
+  );
+}
+.mecha-reactor {
+  position: absolute;
+  bottom: -140px;
+  left: 50%;
+  width: 460px;
+  height: 300px;
+  margin-left: -230px;
+  border-radius: 9999px;
+  filter: blur(78px);
+  background: radial-gradient(circle, rgba(255, 59, 107, 0.46) 0%, rgba(255, 123, 84, 0.24) 45%, transparent 72%);
+  animation: reactorPulse 4.2s ease-in-out infinite alternate;
+}
+.mecha-streak {
+  position: absolute;
+  width: 260px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent);
   opacity: 0.48;
-  animation: crystalDrift 14s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+  transform: rotate(-32deg);
+}
+.mecha-streak-a { top: 18%; left: -120px; animation: streakFly 5.5s linear infinite; }
+.mecha-streak-b { top: 64%; left: -160px; animation: streakFly 7.2s linear infinite; animation-delay: -3.2s; }
+
+/* ==========================================================================
+   6.5 ¥1亿档：九霄鎏金（sovereign · IMPERIAL GOLD）
+   ========================================================================== */
+html[data-accent="sovereign"],
+body[data-accent="sovereign"] {
+  --bg-base: #0a0702;
+  --panel-bg: rgba(24, 18, 8, 0.72);
+  --panel-sub-bg: rgba(38, 28, 12, 0.62);
+  --primary: #f5c84c;
+  --primary-bright: #fff3bf;
+  --primary-rgb: 245, 200, 76;
+  --secondary: #d49b27;
+  --secondary-rgb: 212, 155, 39;
+  --accent-wealth: #f5c84c;
+  --border-subtle: rgba(245, 200, 76, 0.3);
+  --border-strong: rgba(255, 232, 158, 0.58);
+  --ghost-bg: rgba(245, 200, 76, 0.1);
+  --toast-bg: rgba(22, 16, 7, 0.95);
+  --grid-color: transparent;
+  --shadow-card: 0 20px 52px rgba(8, 5, 1, 0.72), 0 0 42px rgba(245, 200, 76, 0.18);
+  --shadow-float: 0 32px 72px -10px rgba(8, 5, 1, 0.84), 0 0 56px rgba(245, 200, 76, 0.28), inset 0 1px 0 rgba(255, 246, 204, 0.55);
 }
 
-.crystal-aura-jade .crystal-orb-a {
-  width: 360px; height: 360px; top: -80px; left: -60px;
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.44) 0%, transparent 70%);
-}
-.crystal-aura-jade .crystal-orb-b {
-  width: 340px; height: 340px; bottom: 6%; right: -70px;
-  background: radial-gradient(circle, rgba(134, 245, 200, 0.36) 0%, transparent 70%);
-  animation-delay: -5s;
-}
-
-.crystal-aura-celestial .crystal-orb-a {
-  width: 380px; height: 380px; top: -90px; right: -60px;
-  background: radial-gradient(circle, rgba(92, 200, 255, 0.46) 0%, transparent 70%);
-}
-.crystal-aura-celestial .crystal-orb-b {
-  width: 350px; height: 350px; top: 38%; left: -80px;
-  background: radial-gradient(circle, rgba(164, 228, 255, 0.36) 0%, transparent 70%);
-  animation-delay: -4s;
-}
-.crystal-aura-celestial .crystal-orb-c {
-  width: 320px; height: 320px; bottom: -60px; right: 12%;
-  background: radial-gradient(circle, rgba(84, 158, 255, 0.3) 0%, transparent 70%);
-  animation-delay: -8s;
+html[data-mode="light"][data-accent="sovereign"],
+body[data-mode="light"][data-accent="sovereign"] {
+  --bg-base: #faf2df;
+  --panel-bg: rgba(255, 253, 247, 0.82);
+  --panel-sub-bg: rgba(248, 236, 204, 0.68);
+  --primary: #9e6b08;
+  --primary-bright: #754d02;
+  --primary-rgb: 158, 107, 8;
+  --secondary: #c9942a;
+  --secondary-rgb: 201, 148, 42;
+  --accent-wealth: #9e6b08;
+  --border-subtle: rgba(158, 107, 8, 0.26);
+  --border-strong: rgba(158, 107, 8, 0.52);
+  --ghost-bg: rgba(158, 107, 8, 0.08);
+  --toast-bg: rgba(255, 252, 244, 0.96);
+  --grid-color: transparent;
+  --shadow-card: 0 14px 36px rgba(117, 77, 2, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --shadow-float: 0 28px 56px -10px rgba(117, 77, 2, 0.24), 0 0 34px rgba(245, 200, 76, 0.34);
 }
 
-.crystal-aura-amethyst .crystal-orb-a {
-  width: 380px; height: 380px; top: -90px; left: -60px;
-  background: radial-gradient(circle, rgba(192, 132, 252, 0.46) 0%, transparent 70%);
-}
-.crystal-aura-amethyst .crystal-orb-b {
-  width: 350px; height: 350px; top: 40%; right: -80px;
-  background: radial-gradient(circle, rgba(148, 112, 255, 0.36) 0%, transparent 70%);
-  animation-delay: -4s;
-}
-.crystal-aura-amethyst .crystal-orb-c {
-  width: 320px; height: 320px; bottom: -60px; left: 12%;
-  background: radial-gradient(circle, rgba(232, 180, 255, 0.32) 0%, transparent 70%);
-  animation-delay: -9s;
+/* 九霄鎏金：双层蚀刻金框 + 持续液态金流光 */
+html[data-accent="sovereign"] .hud-frame-wrap {
+  border-radius: 18px;
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border-color: rgba(var(--primary-rgb), 0.52);
+  box-shadow: var(--shadow-card), inset 0 0 0 4px rgba(var(--primary-rgb), 0.07), inset 0 0 0 5px rgba(var(--primary-rgb), 0.22);
 }
 
-.crystal-aura-aurora .crystal-orb-a {
-  width: 400px; height: 400px; top: -100px; right: -70px;
-  background: radial-gradient(circle, rgba(251, 125, 168, 0.46) 0%, transparent 70%);
-}
-.crystal-aura-aurora .crystal-orb-b {
-  width: 360px; height: 360px; top: 36%; left: -90px;
-  background: radial-gradient(circle, rgba(255, 178, 206, 0.38) 0%, transparent 70%);
-  animation-delay: -5s;
-}
-.crystal-aura-aurora .crystal-orb-c {
-  width: 340px; height: 340px; bottom: -70px; right: 14%;
-  background: radial-gradient(circle, rgba(244, 96, 146, 0.32) 0%, transparent 70%);
-  animation-delay: -8s;
+html[data-accent="sovereign"] .hud-frame-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 243, 191, 0.16) 46%, rgba(245, 200, 76, 0.08) 52%, transparent 74%);
+  transform: translateX(-130%);
+  animation: shimmerSlide 5.2s ease-in-out infinite;
 }
 
-.crystal-aura-sovereign .crystal-orb-a {
-  width: 420px; height: 420px; top: -100px; left: -70px;
-  background: radial-gradient(circle, rgba(244, 199, 83, 0.48) 0%, transparent 70%);
+html[data-accent="sovereign"] .hud-corner {
+  width: 14px;
+  height: 14px;
+  border-color: var(--primary-bright);
+  filter: drop-shadow(0 0 6px rgba(var(--primary-rgb), 0.7));
 }
-.crystal-aura-sovereign .crystal-orb-b {
-  width: 380px; height: 380px; top: 32%; right: -80px;
-  background: radial-gradient(circle, rgba(255, 232, 162, 0.4) 0%, transparent 70%);
-  animation-delay: -4s;
-}
-.crystal-aura-sovereign .crystal-orb-c {
-  width: 360px; height: 360px; bottom: -70px; left: 16%;
-  background: radial-gradient(circle, rgba(218, 158, 38, 0.34) 0%, transparent 70%);
-  animation-delay: -8s;
+html[data-accent="sovereign"] .hud-corner-tl { top: 9px; left: 9px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 5px; }
+html[data-accent="sovereign"] .hud-corner-tr { top: 9px; right: 9px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 5px; }
+html[data-accent="sovereign"] .hud-corner-bl { bottom: 9px; left: 9px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 5px; }
+html[data-accent="sovereign"] .hud-corner-br { bottom: 9px; right: 9px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 5px; }
+
+html[data-accent="sovereign"] .holo-scanner {
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff3bf 35%, #f5c84c 50%, #fff3bf 65%, transparent);
 }
 
-html[data-mode="light"] .crystal-orb {
-  opacity: 0.54;
+html[data-accent="sovereign"] .btn-hud-primary {
+  border-radius: 14px;
+  background: linear-gradient(125deg, #fff6c8 0%, #f5c84c 42%, #c98b16 100%);
+  color: #1c1202;
+  box-shadow: 0 10px 30px rgba(245, 200, 76, 0.44), inset 0 1.5px 0 rgba(255, 255, 255, 0.78);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
+  background: linear-gradient(125deg, #d9a021 0%, #9e6b08 100%);
+  color: #ffffff;
+}
+html[data-accent="sovereign"] .btn-hud-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.55) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: shimmerSlide 3.2s ease-in-out infinite;
 }
 
-@keyframes crystalDrift {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.44; }
-  100% { transform: translate3d(18px, -16px, 0) scale(1.08); opacity: 0.6; }
+html[data-accent="sovereign"] header {
+  background: rgba(14, 10, 3, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom-color: rgba(245, 200, 76, 0.42);
+}
+html[data-mode="light"][data-accent="sovereign"] header {
+  background: rgba(252, 246, 230, 0.88);
+}
+html[data-accent="sovereign"] nav > div {
+  border-color: rgba(245, 200, 76, 0.48);
+  box-shadow: var(--shadow-dock), inset 0 1px 0 rgba(255, 243, 191, 0.35);
+}
+
+/* 九霄鎏金背景：天穹金芒 + 上升金尘 */
+.sovereign-rays {
+  position: absolute;
+  top: -160px;
+  left: 50%;
+  width: 640px;
+  height: 460px;
+  margin-left: -320px;
+  background: conic-gradient(
+    from 150deg at 50% 0%,
+    transparent 0deg,
+    rgba(245, 200, 76, 0.14) 12deg,
+    transparent 24deg,
+    rgba(255, 243, 191, 0.16) 36deg,
+    transparent 48deg,
+    rgba(245, 200, 76, 0.14) 60deg,
+    transparent 74deg
+  );
+  filter: blur(18px);
+  opacity: 0.85;
+}
+.sovereign-halo {
+  position: absolute;
+  top: -100px;
+  left: 50%;
+  width: 440px;
+  height: 300px;
+  margin-left: -220px;
+  border-radius: 9999px;
+  filter: blur(76px);
+  background: radial-gradient(circle, rgba(245, 200, 76, 0.44) 0%, transparent 72%);
+}
+.gold-ember {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff8d6 0%, #f5c84c 60%, transparent 100%);
+  box-shadow: 0 0 10px rgba(245, 200, 76, 0.9);
+  animation: moteRise 8.5s linear infinite;
+}
+.gold-ember-1 { left: 10%; bottom: -10px; animation-duration: 8.5s; animation-delay: 0s; }
+.gold-ember-2 { left: 26%; bottom: -10px; width: 4px; height: 4px; animation-duration: 11s; animation-delay: -2.4s; }
+.gold-ember-3 { left: 45%; bottom: -10px; width: 6px; height: 6px; animation-duration: 9.5s; animation-delay: -5.1s; }
+.gold-ember-4 { left: 64%; bottom: -10px; width: 4px; height: 4px; animation-duration: 12s; animation-delay: -1.2s; }
+.gold-ember-5 { left: 80%; bottom: -10px; width: 5px; height: 5px; animation-duration: 10s; animation-delay: -3.8s; }
+.gold-ember-6 { left: 92%; bottom: -10px; width: 3.5px; height: 3.5px; animation-duration: 11.5s; animation-delay: -6.2s; }
+
+/* ---- 五套皮肤专属关键帧动画 ---- */
+@keyframes cyberScanSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes cyberRadarPulse {
+  0% { transform: scale(0.45); opacity: 0.6; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes cyberVerticalScan {
+  0% { transform: translateY(-140px); }
+  100% { transform: translateY(110dvh); }
+}
+@keyframes auroraWaveA {
+  0% { transform: translate3d(0, 0, 0) rotate(-6deg) scale(1); }
+  100% { transform: translate3d(40px, 24px, 0) rotate(8deg) scale(1.12); }
+}
+@keyframes auroraWaveB {
+  0% { transform: translate3d(0, 0, 0) rotate(5deg) scale(1); }
+  100% { transform: translate3d(-36px, -28px, 0) rotate(-7deg) scale(1.1); }
+}
+@keyframes moteRise {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.7; }
+  100% { transform: translateY(-95dvh) scale(1.1); opacity: 0; }
+}
+@keyframes starTwinkle {
+  0% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+@keyframes astrolabeSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes reactorPulse {
+  0% { transform: scale(0.92); opacity: 0.55; }
+  100% { transform: scale(1.12); opacity: 0.85; }
+}
+@keyframes streakFly {
+  0% { transform: translate3d(-100px, 80px, 0) rotate(-32deg); opacity: 0; }
+  20% { opacity: 0.65; }
+  80% { opacity: 0.55; }
+  100% { transform: translate3d(580px, -280px, 0) rotate(-32deg); opacity: 0; }
+}
+@keyframes shimmerSlide {
+  0%, 35% { transform: translateX(-130%); }
+  65%, 100% { transform: translateX(130%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crystal-orb {
+  .cyber-radar-ring,
+  .cyber-scanbeam,
+  .aurora-curtain,
+  .ice-mote,
+  .astral-stars,
+  .astral-astrolabe,
+  .mecha-reactor,
+  .mecha-streak,
+  .gold-ember,
+  .holo-scanner,
+  .btn-hud-primary::after,
+  .hud-frame-strong::after {
     animation: none !important;
   }
 }
 
 /* ==========================================================================
-   7. 底部漫步灵兽动效（左右平滑巡游 + 边缘转身 + 轻盈步态）
+   7. 底部漫步灵兽动效（左右生动巡游 + 边缘转身 + 轻盈步态 + 地面投影）
    ========================================================================== */
 .spirit-roam-track {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 52px;
-  height: 52px;
-  animation: spiritPatrol 22s linear infinite;
-  will-change: transform;
+  width: 54px;
+  height: 58px;
+  animation: spiritPatrol 14s linear infinite;
+  will-change: left;
 }
 
 .spirit-roam-actor {
   display: block;
-  width: 52px;
-  height: 52px;
-  animation: spiritFacing 22s linear infinite;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28));
+  width: 54px;
+  height: 54px;
+  animation: spiritFacing 14s linear infinite;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.28));
 }
 
 .spirit-roam-bob {
-  animation: spiritBob 1.35s ease-in-out infinite;
+  animation: spiritBob 0.78s ease-in-out infinite;
   will-change: transform;
 }
 
+.spirit-roam-shadow {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 28px;
+  height: 5px;
+  margin-left: -14px;
+  border-radius: 9999px;
+  background: var(--float-floor);
+  filter: blur(2px);
+  animation: spiritShadow 0.78s ease-in-out infinite;
+}
+
 @keyframes spiritPatrol {
-  0% { left: 4%; }
-  48% { left: calc(96% - 52px); }
-  50% { left: calc(96% - 52px); }
-  98% { left: 4%; }
-  100% { left: 4%; }
+  0% { left: 2%; }
+  47% { left: calc(98% - 54px); }
+  50% { left: calc(98% - 54px); }
+  97% { left: 2%; }
+  100% { left: 2%; }
 }
 
 @keyframes spiritFacing {
-  0%, 48.5% { transform: scaleX(1); }
-  50%, 98.5% { transform: scaleX(-1); }
+  0%, 48% { transform: scaleX(1); }
+  50%, 98% { transform: scaleX(-1); }
   100% { transform: scaleX(1); }
 }
 
 @keyframes spiritBob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+@keyframes spiritShadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.65; }
+  50% { transform: scaleX(0.72); opacity: 0.35; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spirit-roam-track,
   .spirit-roam-actor,
-  .spirit-roam-bob {
+  .spirit-roam-bob,
+  .spirit-roam-shadow {
     animation: none !important;
   }
   .spirit-roam-track {
-    left: calc(100% - 56px);
+    left: calc(100% - 58px);
   }
 }

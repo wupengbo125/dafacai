@@ -474,16 +474,17 @@ export function HostSystemApp() {
       }
       setPreviewStyle(style);
       applyAppearance(state.themeMode, style);
+      setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
-        `预览「${opt.label}」（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        `全屏预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       previewTimerRef.current = window.setTimeout(() => {
         previewTimerRef.current = null;
         setPreviewStyle(null);
         applyAppearance(latestStateRef.current.themeMode, latestStateRef.current.style);
-      }, 4000);
+      }, 6000);
       return;
     }
     if (previewTimerRef.current !== null) {
@@ -528,15 +529,16 @@ export function HostSystemApp() {
         window.clearTimeout(spiritPreviewTimerRef.current);
       }
       setPreviewSpirit(spirit);
+      setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
-        `底部预览「${opt.label}」（不保存）：达 ${opt.tierTag} 自动伴行，差 ¥${formatCompactAmount(gap)}`,
+        `底部预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 自动伴行，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       spiritPreviewTimerRef.current = window.setTimeout(() => {
         spiritPreviewTimerRef.current = null;
         setPreviewSpirit(null);
-      }, 4500);
+      }, 6000);
       return;
     }
     clearSpiritPreview();
@@ -1063,23 +1065,7 @@ export function HostSystemApp() {
       <>
         <BackgroundLayers styleTheme={previewStyle ?? state.style} />
         <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
-        <RoamingCompanion
-        spirit={
-          previewSpirit ??
-          (state.companion.hidden ? null : state.companion.spirit)
-        }
-        mood={
-          (moodOverride ??
-            (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
-        }
-        isPreview={!!previewSpirit}
-        onTap={(msg) => {
-          SoundFX.ding();
-          pushToast(msg, 'info');
-        }}
-      />
-
-      <ToastContainer toasts={toasts} />
+        <ToastContainer toasts={toasts} />
       </>
     );
   }
@@ -1089,7 +1075,7 @@ export function HostSystemApp() {
       <BackgroundLayers styleTheme={previewStyle ?? state.style} />
 
       <TopBar
-        styleTheme={state.style}
+        styleTheme={previewStyle ?? state.style}
         coins={state.coins}
         onOpenManualEntry={() => setDemeritOpen((v) => !v)}
         onOpenSettings={() => {
@@ -1219,6 +1205,22 @@ export function HostSystemApp() {
         onExportData={handleExportData}
         onImportFile={handleImportFile}
         onResetAll={handleResetAll}
+      />
+
+      <RoamingCompanion
+        spirit={
+          previewSpirit ??
+          (state.companion.hidden ? null : state.companion.spirit)
+        }
+        mood={
+          (moodOverride ??
+            (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
+        }
+        isPreview={!!previewSpirit}
+        onTap={(msg) => {
+          SoundFX.ding();
+          pushToast(msg, 'info');
+        }}
       />
 
       <ToastContainer toasts={toasts} />

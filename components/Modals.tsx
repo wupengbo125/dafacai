@@ -393,11 +393,11 @@ export function SettingsModal({
                   const nextRank = getNextWealthRank(coins);
                   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
                   const swatchBg: Record<string, string> = {
-                    jade: 'linear-gradient(135deg, #c6ffea, #34d399, #10b981)',
-                    celestial: 'linear-gradient(135deg, #dff4ff, #5cc8ff, #2596e8)',
-                    amethyst: 'linear-gradient(135deg, #f3e8ff, #c084fc, #8b5cf6)',
-                    aurora: 'linear-gradient(135deg, #ffe0ec, #fb7da8, #f43f7e)',
-                    sovereign: 'linear-gradient(135deg, #fff7d6, #f4c753, #d99b1e)'
+                    jade: 'linear-gradient(135deg, #00f5a0, #00d9f5)',
+                    celestial: 'linear-gradient(135deg, #e0f7ff, #4cc9ff, #3b82f6)',
+                    amethyst: 'linear-gradient(135deg, #f5d0fe, #b77cff, #6366f1)',
+                    aurora: 'linear-gradient(135deg, #ff7b54, #ff3b6b, #991b1b)',
+                    sovereign: 'linear-gradient(135deg, #fff6c2, #f5c84c, #b7791f)'
                   };
                   return (
                     <>

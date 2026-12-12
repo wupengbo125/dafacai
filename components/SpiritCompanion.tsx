@@ -34,8 +34,8 @@ export function SpiritAvatar({
     >
       <defs>
         <radialGradient id={`${uid}-glow`} cx="50%" cy="52%" r="48%">
-          <stop offset="0%" stopColor="var(--primary-bright)" stopOpacity="0.34" />
-          <stop offset="70%" stopColor="var(--primary)" stopOpacity="0.06" />
+          <stop offset="0%" stopColor="var(--primary-bright)" stopOpacity="0.38" />
+          <stop offset="70%" stopColor="var(--primary)" stopOpacity="0.08" />
           <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${uid}-fur`} x1="25%" y1="15%" x2="80%" y2="90%">
@@ -198,7 +198,7 @@ export function SpiritAvatar({
 const TAP_QUOTES: Record<SpiritKey, string[]> = {
   fox: ['九尾白狐摇了摇尾巴', '守住 ¥8千，我会一直陪着你'],
   crane: ['云岫仙鹤轻展双翼', '步履从容，财气自来'],
-  phoenix: ['碧霄青鸾清鸣一声', '百万气象，稳步向前'],
+  phoenix: ['碧霄青鸾清鸣一声', '八十万气象，稳步向前'],
   dragon: ['星渊应龙盘云而行', '八百万风云际会']
 };
 
@@ -233,11 +233,13 @@ export function RoamingCompanion({
 
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-30 w-full max-w-[460px] px-4 pointer-events-none"
-      style={{ bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))' }}
+      className={`fixed left-1/2 -translate-x-1/2 w-full max-w-[460px] px-4 pointer-events-none ${
+        isPreview ? 'z-[60]' : 'z-[45]'
+      }`}
+      style={{ bottom: 'calc(66px + env(safe-area-inset-bottom, 0px))' }}
       aria-hidden={!onTap}
     >
-      <div className="relative h-[54px] w-full overflow-visible">
+      <div className="relative h-[58px] w-full overflow-visible">
         <div className="spirit-roam-track">
           <button
             type="button"
@@ -245,13 +247,14 @@ export function RoamingCompanion({
             title={opt.label}
             aria-label={opt.label}
             className={`pointer-events-auto spirit-roam-actor focus:outline-none ${
-              hop ? 'scale-110 -translate-y-2' : ''
+              hop ? 'scale-115 -translate-y-2.5' : ''
             } transition-transform duration-200`}
           >
-            <div className="spirit-roam-bob">
-              <SpiritAvatar spirit={spirit} mood={mood} size={52} />
-            </div>
+            <span className="spirit-roam-bob block">
+              <SpiritAvatar spirit={spirit} mood={mood} size={54} />
+            </span>
           </button>
+          <span className="spirit-roam-shadow" aria-hidden="true" />
         </div>
       </div>
     </div>
