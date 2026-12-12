@@ -364,33 +364,6 @@ export function SettingsModal({
               </div>
 
               <div>
-                <span className="text-[13px] font-medium text-text-sub block mb-1.5">基础主题色</span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {BASE_ACCENT_OPTIONS.map((opt) => {
-                    const active = styleTheme === opt.key;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => onSetStyle(opt.key)}
-                        className={`min-h-[36px] px-2 py-1.5 rounded-xl text-xs border transition-colors flex items-center justify-center gap-1.5 ${
-                          active
-                            ? 'border-primary bg-primary/15 text-glow font-bold'
-                            : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
-                        }`}
-                      >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
-                          style={{ backgroundColor: opt.swatch }}
-                        />
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
                 {(() => {
                   const curRank = getWealthRank(coins);
                   const nextRank = getNextWealthRank(coins);
@@ -402,28 +375,30 @@ export function SettingsModal({
                     aurora: 'linear-gradient(135deg, #d8bfb4, #b88e7d, #876354)',
                     sovereign: 'linear-gradient(135deg, #e6d6b0, #c8ad72, #917946)'
                   };
+                  const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
+                  const labSkins = [...WORLD_LAB_OPTIONS, ...CONCEPT_LAB_OPTIONS];
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-[13px] font-medium text-text-sub">专属皮肤</span>
+                        <span className="text-[13px] font-medium text-text-sub">主题皮肤</span>
                         <span className="text-[11px] text-text-muted truncate">
                           当前：<b className="text-glow font-semibold">{curRank.label}</b>
                           {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {TIERED_SKIN_OPTIONS.map((opt) => {
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {officialSkins.map((opt) => {
+                          const minCoins = opt.minCoins ?? 0;
                           const unlocked = isThemeUnlocked(opt.key, coins);
                           const active = styleTheme === opt.key;
                           const previewing = previewStyle === opt.key && !active;
-                          const minCoins = opt.minCoins ?? 0;
                           const gap = Math.max(0, minCoins - coins);
                           return (
                             <button
                               key={opt.key}
                               type="button"
                               onClick={() => onSetStyle(opt.key)}
-                              className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
+                              className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden ${
                                 active
                                   ? 'border-primary bg-primary/15 text-glow'
                                   : previewing
@@ -433,7 +408,7 @@ export function SettingsModal({
                                       : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1.5 mb-1">
+                              <div className="flex items-center justify-between gap-1.5 mb-0.5">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
                                   <span
                                     className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
@@ -441,20 +416,26 @@ export function SettingsModal({
                                   />
                                   <span className="truncate">{opt.label}</span>
                                 </span>
-                                {unlocked ? (
-                                  <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
-                                ) : (
-                                  <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-                                )}
+                                {minCoins > 0 ? (
+                                  unlocked ? (
+                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                  ) : (
+                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                  )
+                                ) : null}
                               </div>
                               <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
                                 {active
-                                  ? `已启用 · ${opt.rankLabel}`
+                                  ? opt.rankLabel
+                                    ? `已启用 · ${opt.rankLabel}`
+                                    : '已启用'
                                   : previewing
                                     ? `预览中 · 需 ${opt.tierTag}`
-                                    : unlocked
-                                      ? `${opt.rankLabel} · ${opt.tierTag}`
-                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                                    : minCoins <= 0
+                                      ? '经典主题'
+                                      : unlocked
+                                        ? `${opt.rankLabel} · ${opt.tierTag}`
+                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
                               </div>
                             </button>
                           );
@@ -463,69 +444,44 @@ export function SettingsModal({
 
                       <div className="pt-3 mt-3 border-t border-line">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[13px] font-medium text-text-sub">世界原画实验室（11 种超清画风）</span>
-                          <span className="text-[11px] text-text-muted">点即切换</span>
+                          <span className="text-[13px] font-medium text-text-sub">皮肤实验室</span>
+                          <span className="text-[11px] text-text-muted">挑中可转正</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {WORLD_LAB_OPTIONS.map((opt) => {
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {labSkins.map((opt) => {
                             const active = styleTheme === opt.key;
                             return (
                               <button
                                 key={opt.key}
                                 type="button"
                                 onClick={() => onSetStyle(opt.key)}
-                                className={`p-1.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                                className={`p-1.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
                                   active
                                     ? 'border-primary bg-primary/15 text-glow'
                                     : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
                                 }`}
                               >
-                                <div className="w-10 h-12 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base">
-                                  {opt.artSrc && (
+                                {opt.artSrc ? (
+                                  <div className="w-8 h-9 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base">
                                     <img
                                       src={opt.artSrc}
                                       alt={opt.label}
                                       className="w-full h-full object-cover"
                                       loading="lazy"
                                     />
-                                  )}
-                                </div>
+                                  </div>
+                                ) : (
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full shrink-0 ml-1 border border-line-strong"
+                                    style={{ background: opt.swatch }}
+                                  />
+                                )}
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-bold truncate">{opt.label}</div>
                                   <div className="text-[10px] text-text-muted truncate mt-0.5">
                                     {active ? '已启用' : '点击体验'}
                                   </div>
                                 </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="pt-3 mt-3 border-t border-line">
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[13px] font-medium text-text-sub">灰紫概念实验室（20 选 1）</span>
-                          <span className="text-[11px] text-text-muted">点即切换</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {CONCEPT_LAB_OPTIONS.map((opt) => {
-                            const active = styleTheme === opt.key;
-                            return (
-                              <button
-                                key={opt.key}
-                                type="button"
-                                onClick={() => onSetStyle(opt.key)}
-                                className={`min-h-[38px] px-2.5 py-2 rounded-xl border text-left text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                                  active
-                                    ? 'border-primary bg-primary/15 text-glow'
-                                    : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                                }`}
-                              >
-                                <span
-                                  className="w-2 h-2 rounded-full shrink-0"
-                                  style={{ background: '#9E8FB2' }}
-                                />
-                                <span className="truncate">{opt.label}</span>
                               </button>
                             );
                           })}
