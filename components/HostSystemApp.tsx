@@ -562,13 +562,6 @@ export function HostSystemApp() {
     SoundFX.ding();
   };
 
-  const handleToggleSpiritHidden = () => {
-    updateState((prev) => ({
-      ...prev,
-      companion: { ...prev.companion, hidden: !prev.companion.hidden }
-    }));
-    SoundFX.ding();
-  };
 
   const handleToggleSound = () => {
     const nextEnabled = !state.sound;
@@ -1117,7 +1110,7 @@ export function HostSystemApp() {
             task={displayTask}
             spirit={
               previewSpirit ??
-              (state.companion.hidden ? null : state.companion.spirit)
+              (state.companion.spirit || 'mycat')
             }
             spiritMood={
               (moodOverride ??
@@ -1198,7 +1191,6 @@ export function HostSystemApp() {
         soundEnabled={state.sound}
         soundTheme={state.soundTheme}
         spirit={state.companion.spirit}
-        spiritHidden={state.companion.hidden}
         previewSpirit={previewSpirit}
         authToken={authToken}
         syncStatus={syncStatus}
@@ -1213,7 +1205,6 @@ export function HostSystemApp() {
         onToggleSound={handleToggleSound}
         onSetSoundTheme={handleSetSoundTheme}
         onSelectSpirit={handleSelectSpirit}
-        onToggleSpiritHidden={handleToggleSpiritHidden}
         onCopyToken={handleCopyToken}
         onCopyApiGuide={handleCopyApiGuide}
         onLogout={() => void handleLogout()}

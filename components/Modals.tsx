@@ -242,7 +242,6 @@ export function SettingsModal({
   soundEnabled,
   soundTheme,
   spirit,
-  spiritHidden,
   previewSpirit,
   authToken,
   syncStatus,
@@ -253,7 +252,6 @@ export function SettingsModal({
   onToggleSound,
   onSetSoundTheme,
   onSelectSpirit,
-  onToggleSpiritHidden,
   onCopyToken,
   onCopyApiGuide,
   onLogout,
@@ -270,7 +268,6 @@ export function SettingsModal({
   soundEnabled: boolean;
   soundTheme: SoundTheme;
   spirit: SpiritKey | null;
-  spiritHidden?: boolean;
   previewSpirit?: SpiritKey | null;
   authToken?: string | null;
   syncStatus?: SyncStatus;
@@ -281,7 +278,6 @@ export function SettingsModal({
   onToggleSound: () => void;
   onSetSoundTheme: (theme: SoundTheme) => void;
   onSelectSpirit: (spirit: SpiritKey) => void;
-  onToggleSpiritHidden: () => void;
   onCopyToken?: () => void;
   onCopyApiGuide?: () => void;
   onLogout?: () => void;
@@ -514,26 +510,11 @@ export function SettingsModal({
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
-                <div className="flex items-center gap-1.5">
-                  {spirit && (
-                  <button
-                    type="button"
-                    onClick={onToggleSpiritHidden}
-                    className={`min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                      !spiritHidden
-                        ? 'border-primary/45 bg-primary/12 text-glow'
-                        : 'border-line-strong bg-panel-sub text-text-muted'
-                    }`}
-                  >
-                    {spiritHidden ? '已隐藏' : '巡游中'}
-                  </button>
-                  )}
-                </div>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {SPIRIT_OPTIONS.map((opt) => {
                   const unlocked = isSpiritUnlocked(opt.key, coins);
-                  const active = spirit === opt.key && !spiritHidden;
+                  const active = (spirit || 'mycat') === opt.key;
                   const previewing = previewSpirit === opt.key && !active;
                   const gap = Math.max(0, opt.minCoins - coins);
                   return (

@@ -233,14 +233,14 @@ async function loadAuthedAccount(
 
 const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
   { key: 'jade', minCoins: 5_000 },
-  { key: 'lab_meadow', minCoins: 15_000 },
+  { key: 'lab_canola', minCoins: 15_000 },
   { key: 'celestial', minCoins: 40_000 },
   { key: 'lab_cloud', minCoins: 90_000 },
   { key: 'amethyst', minCoins: 180_000 },
   { key: 'lab_crystal', minCoins: 360_000 },
-  { key: 'lab_cow', minCoins: 700_000 },
-  { key: 'lab_canola', minCoins: 2_800_000 },
-  { key: 'lab_halo', minCoins: 5_000_000 },
+  { key: 'lab_halo', minCoins: 700_000 },
+  { key: 'lab_meadow', minCoins: 2_000_000 },
+  { key: 'lab_cow', minCoins: 5_000_000 },
   { key: 'sovereign', minCoins: 10_000_000 }
 ];
 
@@ -281,18 +281,18 @@ const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
   { key: 'tea', minCoins: 2_000 },
   { key: 'fox', minCoins: 8_000 },
   { key: 'cloud', minCoins: 25_000 },
-  { key: 'crane', minCoins: 60_000 },
+  { key: 'butterfly', minCoins: 60_000 },
   { key: 'scroll', minCoins: 130_000 },
-  { key: 'lantern', minCoins: 260_000 },
-  { key: 'butterfly', minCoins: 450_000 },
-  { key: 'sword', minCoins: 550_000 },
+  { key: 'crane', minCoins: 260_000 },
+  { key: 'lantern', minCoins: 450_000 },
   { key: 'phoenix', minCoins: 1_000_000 },
-  { key: 'coin', minCoins: 2_000_000 },
-  { key: 'butterfly_dress', minCoins: 3_200_000 },
-  { key: 'clock', minCoins: 4_200_000 },
+  { key: 'sword', minCoins: 1_500_000 },
+  { key: 'butterfly_dress', minCoins: 2_800_000 },
+  { key: 'coin', minCoins: 3_800_000 },
   { key: 'orb', minCoins: 6_500_000 },
-  { key: 'mech', minCoins: 8_000_000 },
-  { key: 'dragon', minCoins: 9_000_000 }
+  { key: 'clock', minCoins: 8_000_000 },
+  { key: 'mech', minCoins: 8_800_000 },
+  { key: 'dragon', minCoins: 9_200_000 }
 ];
 
 const FREE_SPIRIT_KEYS = new Set<string>([

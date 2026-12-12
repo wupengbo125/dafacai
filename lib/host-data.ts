@@ -115,15 +115,15 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     rarity: 'rare'
   },
   {
-    key: 'lab_meadow',
-    label: '青岚玉露',
-    swatch: '#6BA368',
-    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
-    topBarColor: '#dcece4',
+    key: 'lab_canola',
+    label: '樱雾粉霞',
+    swatch: '#DE8BB3',
+    swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
+    topBarColor: '#f4e2ec',
     topBarColorDark: '#09090d',
     minCoins: 15_000,
     tierTag: '¥1.5万',
-    rarity: 'epic'
+    rarity: 'mythic'
   },
   {
     key: 'celestial',
@@ -132,7 +132,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     swatchGradient: 'linear-gradient(135deg, #c2d8e8, #7fa6c4, #557691)',
     minCoins: 40_000,
     tierTag: '¥4万',
-    rarity: 'rare'
+    rarity: 'epic'
   },
   {
     key: 'lab_cloud',
@@ -152,7 +152,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     swatchGradient: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
     minCoins: 180_000,
     tierTag: '¥18万',
-    rarity: 'epic'
+    rarity: 'rare'
   },
   {
     key: 'lab_crystal',
@@ -166,37 +166,37 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     rarity: 'epic'
   },
   {
-    key: 'lab_cow',
-    label: '星梦浅紫',
-    swatch: '#9B8CE0',
-    swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
-    topBarColor: '#e6dff5',
-    topBarColorDark: '#09090d',
-    minCoins: 700_000,
-    tierTag: '¥70万',
-    rarity: 'legendary'
-  },
-  {
-    key: 'lab_canola',
-    label: '樱雾粉霞',
-    swatch: '#DE8BB3',
-    swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
-    topBarColor: '#f4e2ec',
-    topBarColorDark: '#09090d',
-    minCoins: 2_800_000,
-    tierTag: '¥280万',
-    rarity: 'mythic'
-  },
-  {
     key: 'lab_halo',
     label: '碎钻粉紫',
     swatch: '#B98AE0',
     swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
     topBarColor: '#ece0f4',
     topBarColorDark: '#09090d',
+    minCoins: 700_000,
+    tierTag: '¥70万',
+    rarity: 'mythic'
+  },
+  {
+    key: 'lab_meadow',
+    label: '青岚玉露',
+    swatch: '#6BA368',
+    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
+    topBarColor: '#dcece4',
+    topBarColorDark: '#09090d',
+    minCoins: 2_000_000,
+    tierTag: '¥200万',
+    rarity: 'rare'
+  },
+  {
+    key: 'lab_cow',
+    label: '星梦浅紫',
+    swatch: '#9B8CE0',
+    swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
+    topBarColor: '#e6dff5',
+    topBarColorDark: '#09090d',
     minCoins: 5_000_000,
     tierTag: '¥500万',
-    rarity: 'mythic'
+    rarity: 'legendary'
   },
   {
     key: 'sovereign',
@@ -353,24 +353,24 @@ export interface CompanionState {
 
 export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 8_000, tierTag: '¥8千', rarity: 'legendary', category: 'mythical', motion: 'run' },
-  { key: 'crane', label: '云岫仙鹤', title: '星辉云鹤', minCoins: 60_000, tierTag: '¥6万', rarity: 'epic', category: 'mythical', motion: 'fly' },
+  { key: 'crane', label: '云岫仙鹤', title: '星辉云鹤', minCoins: 260_000, tierTag: '¥26万', rarity: 'epic', category: 'mythical', motion: 'fly' },
   { key: 'phoenix', label: '碧霄青鸾', title: '虹羽青鸾', minCoins: 1_000_000, tierTag: '¥100万', rarity: 'legendary', category: 'mythical', motion: 'fly' },
-  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 9_000_000, tierTag: '¥900万', rarity: 'legendary', category: 'mythical', motion: 'fly' }
+  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 9_200_000, tierTag: '¥920万', rarity: 'mythic', category: 'mythical', motion: 'fly' }
 ];
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '专属免费', category: 'system', motion: 'run' },
   { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 2_000, tierTag: '¥2千', rarity: 'rare', category: 'system', motion: 'run' },
-  { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 25_000, tierTag: '¥2.5万', rarity: 'rare', category: 'system', motion: 'fly' },
-  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', rarity: 'epic', category: 'system', motion: 'fly' },
-  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 260_000, tierTag: '¥26万', rarity: 'rare', category: 'system', motion: 'fly' },
-  { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 450_000, tierTag: '¥45万', rarity: 'mythic', category: 'system', motion: 'fly' },
-  { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 550_000, tierTag: '¥55万', rarity: 'epic', category: 'system', motion: 'run' },
-  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 2_000_000, tierTag: '¥200万', rarity: 'rare', category: 'system', motion: 'fly' },
-  { key: 'butterfly_dress', label: '霓裳蝶灵', title: '轻纱彩蝶灵', minCoins: 3_200_000, tierTag: '¥320万', rarity: 'mythic', category: 'system', motion: 'fly' },
-  { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 4_200_000, tierTag: '¥420万', rarity: 'epic', category: 'system', motion: 'fly' },
+  { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 25_000, tierTag: '¥2.5万', rarity: 'epic', category: 'system', motion: 'fly' },
+  { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 60_000, tierTag: '¥6万', rarity: 'mythic', category: 'system', motion: 'fly' },
+  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', rarity: 'rare', category: 'system', motion: 'fly' },
+  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 450_000, tierTag: '¥45万', rarity: 'rare', category: 'system', motion: 'fly' },
+  { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 1_500_000, tierTag: '¥150万', rarity: 'epic', category: 'system', motion: 'run' },
+  { key: 'butterfly_dress', label: '霓裳蝶灵', title: '轻纱彩蝶灵', minCoins: 2_800_000, tierTag: '¥280万', rarity: 'mythic', category: 'system', motion: 'fly' },
+  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 3_800_000, tierTag: '¥380万', rarity: 'rare', category: 'system', motion: 'fly' },
   { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 6_500_000, tierTag: '¥650万', rarity: 'legendary', category: 'system', motion: 'fly' },
-  { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 8_000_000, tierTag: '¥800万', rarity: 'epic', category: 'system', motion: 'fly' }
+  { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 8_000_000, tierTag: '¥800万', rarity: 'epic', category: 'system', motion: 'fly' },
+  { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 8_800_000, tierTag: '¥880万', rarity: 'epic', category: 'system', motion: 'fly' }
 ];
 
 export const SPIRIT_OPTIONS: SpiritOption[] = [
@@ -418,10 +418,7 @@ export function resolveAllowedSpirit(
 }
 
 export function createDefaultCompanion(): CompanionState {
-  return {
-    spirit: null,
-    hidden: false
-  };
+  return { spirit: 'mycat', hidden: false };
 }
 
 export function normalizeCompanionState(raw: unknown, coins: number): CompanionState {
