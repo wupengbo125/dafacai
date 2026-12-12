@@ -1378,18 +1378,14 @@ html[data-mode="dark"] .rarity-pill-mythic {
 }
 
 /* ==========================================================================
-   10. 四级品阶专属通用动效体系（稀有 / 史诗 / 传说 / 典藏，逐级叠加）
+   10. 四级品阶专属通用动效体系（零全卡扫光，呼吸光圈仅典藏独享）
+   - 免费 / 稀有：保持现有配色与磨砂质感，无额外动画
+   - 史诗：主按钮从左往右扫光
+   - 传说：主按钮扫光 + 卡片内小星点闪烁
+   - 典藏：主按钮扫光 + 卡片内小星点闪烁 + 独家卡片外圈呼吸光
    ========================================================================== */
 
-/* ---- 第 1 阶 · 稀有（Rare）& 第 2 阶 · 史诗（Epic）：主屏卡片轻柔单色呼吸微光 ---- */
-html[data-rarity="rare"] .hud-frame-wrap,
-html[data-rarity="rare"] .world-card,
-html[data-rarity="epic"] .hud-frame-wrap,
-html[data-rarity="epic"] .world-card {
-  animation: softAuraBreath 4.8s ease-in-out infinite;
-}
-
-/* ---- 第 2 阶 · 史诗（Epic）及以上：主按钮从左往右一闪而过流光扫光 ---- */
+/* ---- 史诗 / 传说 / 典藏：主按钮从左往右一闪而过流光扫光 ---- */
 html[data-rarity="epic"] .btn-hud-primary,
 html[data-rarity="legendary"] .btn-hud-primary,
 html[data-rarity="mythic"] .btn-hud-primary {
@@ -1408,32 +1404,7 @@ html[data-rarity="mythic"] .btn-hud-primary::after {
   animation: shimmerSlide 3.8s ease-in-out infinite;
 }
 
-/* ---- 第 3 阶 · 传说（Legendary）及以上：整卡斜向镜面流光扫过 + 呼吸光晕边 ---- */
-html[data-rarity="legendary"] .hud-frame-wrap::after,
-html[data-rarity="legendary"] .world-card::after,
-html[data-rarity="mythic"] .hud-frame-wrap::after,
-html[data-rarity="mythic"] .world-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: linear-gradient(
-    120deg,
-    transparent 24%,
-    rgba(var(--primary-rgb), 0.14) 48%,
-    rgba(255, 255, 255, 0.12) 52%,
-    transparent 74%
-  );
-  transform: translateX(-135%);
-  animation: cardGlassSweep 6.2s ease-in-out infinite;
-}
-html[data-rarity="legendary"] .hud-frame-wrap,
-html[data-rarity="legendary"] .world-card {
-  animation: legendaryAuraPulse 4.6s ease-in-out infinite;
-}
-
-/* ---- 第 4 阶 · 典藏（Mythic）：虹彩呼吸光环 + 飘浮星芒微粒 + 主按钮双层柔光 ---- */
+/* ---- 典藏独家：卡片外圈一亮一暗双色呼吸光环 ---- */
 html[data-rarity="mythic"] .hud-frame-wrap,
 html[data-rarity="mythic"] .world-card {
   animation: mythicHaloPulse 4.2s ease-in-out infinite;
@@ -1445,6 +1416,7 @@ html[data-rarity="mythic"] .btn-hud-primary {
     inset 0 1px 0 rgba(255, 255, 255, 0.60) !important;
 }
 
+/* ---- 传说 / 典藏：卡片内轻盈闪烁的小星点 ---- */
 .mythic-sparkles {
   position: absolute;
   inset: 0;
@@ -1466,26 +1438,6 @@ html[data-rarity="mythic"] .btn-hud-primary {
 .mythic-spark-3 { bottom: 26%; left: 16%; width: 5px; height: 5px; animation-delay: -2.2s; }
 .mythic-spark-4 { bottom: 18%; right: 14%; width: 7px; height: 7px; animation-delay: -0.6s; }
 
-@keyframes softAuraBreath {
-  0%, 100% {
-    box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.34), 0 0 12px rgba(var(--primary-rgb), 0.14), 0 0 0 1px rgba(var(--primary-rgb), 0.18);
-  }
-  50% {
-    box-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.42), 0 0 26px rgba(var(--primary-rgb), 0.32), 0 0 0 1px rgba(var(--primary-rgb), 0.36);
-  }
-}
-@keyframes cardGlassSweep {
-  0%, 42% { transform: translateX(-135%); }
-  74%, 100% { transform: translateX(135%); }
-}
-@keyframes legendaryAuraPulse {
-  0%, 100% {
-    box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.36), 0 0 14px rgba(var(--primary-rgb), 0.16), 0 0 0 1px rgba(var(--primary-rgb), 0.24);
-  }
-  50% {
-    box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.46), 0 0 34px rgba(var(--primary-rgb), 0.42), 0 0 0 1px rgba(var(--primary-rgb), 0.48);
-  }
-}
 @keyframes mythicHaloPulse {
   0%, 100% {
     box-shadow:
@@ -1510,10 +1462,6 @@ html[data-rarity="mythic"] .btn-hud-primary {
   .mythic-spark,
   html[data-rarity] .hud-frame-wrap,
   html[data-rarity] .world-card,
-  html[data-rarity] .hud-frame-wrap::before,
-  html[data-rarity] .world-card::before,
-  html[data-rarity] .hud-frame-wrap::after,
-  html[data-rarity] .world-card::after,
   html[data-rarity] .btn-hud-primary::after {
     animation: none !important;
   }

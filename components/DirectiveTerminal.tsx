@@ -585,7 +585,8 @@ export function DirectiveTerminal({
     activeStyle === 'sovereign';
   const body = activeStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout();
 
-  const isMythicSkin = getThemeOption(activeStyle).rarity === 'mythic';
+  const activeRarity = getThemeOption(activeStyle).rarity;
+  const isMythicSkin = activeRarity === 'legendary' || activeRarity === 'mythic';
   const mythicSparkles = isMythicSkin ? (
     <div className="mythic-sparkles" aria-hidden="true">
       <span className="mythic-spark mythic-spark-1" />
