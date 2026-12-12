@@ -239,7 +239,6 @@ const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
   { key: 'amethyst', minCoins: 180_000 },
   { key: 'lab_crystal', minCoins: 360_000 },
   { key: 'lab_cow', minCoins: 700_000 },
-  { key: 'aurora', minCoins: 1_400_000 },
   { key: 'lab_canola', minCoins: 2_800_000 },
   { key: 'lab_halo', minCoins: 5_000_000 },
   { key: 'sovereign', minCoins: 10_000_000 }

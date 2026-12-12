@@ -21,10 +21,6 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
       )}
       {styleTheme === 'jade' && (
         <div className="theme-stage theme-stage-jade" aria-hidden="true">
-          <div className="cyber-perspective-grid" />
-          <div className="cyber-radar-ring cyber-radar-ring-1" />
-          <div className="cyber-radar-ring cyber-radar-ring-2" />
-          <div className="cyber-scanbeam" />
           <span className="crystal-orb crystal-orb-a" />
           <span className="crystal-orb crystal-orb-b" />
         </div>
@@ -64,14 +60,6 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
         </div>
       )}
 
-      {styleTheme === 'aurora' && (
-        <div className="theme-stage theme-stage-aurora" aria-hidden="true">
-          <div className="mecha-diag-grid" />
-          <div className="mecha-reactor" />
-          <div className="mecha-streak mecha-streak-a" />
-          <div className="mecha-streak mecha-streak-b" />
-        </div>
-      )}
 
       {styleTheme === 'sovereign' && (
         <div className="theme-stage theme-stage-sovereign" aria-hidden="true">

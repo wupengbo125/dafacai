@@ -351,203 +351,6 @@ export function DirectiveTerminal({
     </div>
   );
 
-  // 3) 灰紫星谕（amethyst）：莫兰迪灰紫对称神谕卡 + 菱形星轨分隔线
-  const renderAmethystLayout = () => (
-    <div className="hud-frame-body p-4 space-y-3 relative text-center">
-      <div className="holo-scanner" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-br" aria-hidden="true" />
-
-      <div className="flex items-center justify-center gap-3 text-[11px] text-glow font-hud tracking-[0.2em]">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/40" />
-        <span>星谕 · 第 {seqPadded} 签</span>
-        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/40" />
-      </div>
-
-      <div className="space-y-2 py-2">
-        <h2 className="text-xl font-bold leading-snug tracking-wide text-text-main">
-          {task.title}
-        </h2>
-        <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto">
-          {task.desc}
-        </p>
-      </div>
-
-      <div className="flex items-center justify-center gap-2.5 text-xs font-hud tabular-hud text-text-sub py-2 border-y border-line">
-        <span>{task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}</span>
-        <span className="text-primary/60">◆</span>
-        <span className="font-bold text-positive">+¥{reward}</span>
-      </div>
-
-      {task.minutes > 0 && (
-        <div className="rounded-2xl bg-panel-sub/75 border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left">
-          <div>
-            <div className="text-[11px] text-text-muted">星轨司时{running ? ' · 运行中' : ''}</div>
-            <div className={`font-hud tabular-hud text-2xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
-              {formatSeconds(secondsLeft)}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-3.5 text-xs font-semibold">
-              {timerBtnLabel}
-            </button>
-            {(secondsLeft < totalSec || running) && (
-              <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[38px] px-3 text-xs">
-                重置
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="text-[11px] text-text-muted font-hud tabular-hud">
-        已历 {state.completed} 签 · 连胜 {streakTag} 次{task.repeatMode === 'multi' ? ' · 一日多次' : ''}
-      </div>
-
-      {renderActions(`应谕归账 · ¥${reward}`)}
-    </div>
-  );
-
-  // 4) 暮砂时计（aurora）：莫兰迪暖砂高级期刊 / 瑞士精密时计排版
-  const renderAuroraLayout = () => (
-    <div className="hud-frame-body p-4 space-y-3 relative overflow-hidden">
-      <div className="holo-scanner" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-br" aria-hidden="true" />
-
-      {/* 巨型期刊编号水印 */}
-      <div
-        className="pointer-events-none select-none absolute -top-2 right-4 font-hud text-[78px] font-bold leading-none text-primary/[0.08] tabular-hud"
-        aria-hidden="true"
-      >
-        {seqShort}
-      </div>
-
-      <div className="relative space-y-1.5">
-        <div className="flex items-center gap-2 text-[11px] font-hud tracking-[0.18em] text-glow">
-          <span>CHRONO NO.{seqPadded}</span>
-          <span className="h-px w-8 bg-primary/50" />
-          <span className="text-text-muted">连胜 {streakTag}</span>
-        </div>
-        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main pr-12">
-          {task.title}
-        </h2>
-        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-line text-xs font-hud tabular-hud">
-        <span className="text-text-muted">
-          {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
-          {task.repeatMode === 'multi' ? ' · 多次' : ''}
-        </span>
-        <span className="text-base font-bold text-positive">+¥{reward}</span>
-      </div>
-
-      {task.minutes > 0 && (
-        <div className="rounded-xl bg-panel-sub/80 border border-line p-3.5 space-y-2.5">
-          <div className="chrono-ticks" aria-hidden="true" />
-          <div className="flex items-center justify-between gap-2">
-            <div className={`font-hud tabular-hud text-2xl font-bold leading-none ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
-              {formatSeconds(secondsLeft)}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-3.5 text-xs font-semibold">
-                {timerBtnLabel}
-              </button>
-              {(secondsLeft < totalSec || running) && (
-                <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[38px] px-3 text-xs">
-                  重置
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="h-1 w-full rounded-full bg-bg-base/70 overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-500"
-              style={{ width: `${Math.round(progressRatio * 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {renderActions(`记功入账 · ¥${reward}`)}
-    </div>
-  );
-
-  // 5) 墨金御令（sovereign）：黑金御令玉玺牌匾 + 右侧印章赏金 + 仪式感双栏
-  const renderSovereignLayout = () => (
-    <div className="hud-frame-body p-4 space-y-3 relative">
-      <div className="holo-scanner" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-br" aria-hidden="true" />
-
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
-        <div>
-          <div className="text-[11px] font-bold tracking-[0.22em] text-glow">
-            天命御令 · 第 {seqPadded} 诏
-          </div>
-          <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
-            {state.name || '宿主'}亲启 · 已成 {state.completed} · 连胜 {streakTag}
-          </div>
-        </div>
-        {/* 御赐赏金印章 */}
-        <div className="px-3 py-1.5 rounded-lg border border-primary/50 bg-primary/10 text-right shrink-0">
-          <div className="text-[10px] tracking-[0.18em] text-glow leading-none">御赏</div>
-          <div className="font-hud tabular-hud text-base font-bold text-positive leading-tight mt-0.5">
-            ¥{reward}
-          </div>
-        </div>
-      </div>
-
-      {/* 左侧金柱御令正文 */}
-      <div className="pl-3.5 border-l-2 border-primary/60 space-y-1.5 py-0.5">
-        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
-          {task.title}
-        </h2>
-        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
-      </div>
-
-      <div className="flex items-center gap-2 flex-wrap text-xs font-hud tabular-hud text-text-muted">
-        <span className="px-2.5 py-1 rounded-md bg-panel-sub/80 border border-line text-glow">
-          {task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}
-        </span>
-        {task.repeatMode === 'multi' && (
-          <span className="px-2.5 py-1 rounded-md bg-primary/12 text-glow">一日多次</span>
-        )}
-      </div>
-
-      {task.minutes > 0 && (
-        <div className="rounded-xl bg-panel-sub/80 border border-primary/30 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-          <div>
-            <div className="text-[11px] text-text-muted">刻漏司时{running ? ' · 进行中' : ''}</div>
-            <div className={`font-hud tabular-hud text-2xl font-bold leading-none mt-1 ${secondsLeft === 0 ? 'text-positive' : 'text-glow'}`}>
-              {formatSeconds(secondsLeft)}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[40px] px-3.5 text-xs font-semibold">
-              {timerBtnLabel}
-            </button>
-            {(secondsLeft < totalSec || running) && (
-              <button type="button" onClick={() => onTimerChange(null)} className="btn-hud-ghost min-h-[40px] px-3 text-xs">
-                重置
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {renderActions(`奉旨完结 · 入库 ¥${reward}`)}
-    </div>
-  );
-
-  // 基础免费皮肤：经典简洁 HUD 布局
   const renderClassicLayout = () => (
     <div className="hud-frame-body p-4 space-y-3 relative">
       <div className="holo-scanner" aria-hidden="true" />
@@ -666,14 +469,17 @@ export function DirectiveTerminal({
   };
 
   const renderWorldLabCard = () => {
-    const slug = activeStyle.slice(4);
+    const slug = activeStyle.startsWith('lab_') ? activeStyle.slice(4) : activeStyle;
     const metaMap: Record<string, { badge: string; seal?: string }> = {
       halo: { badge: '碎钻粉紫 · PRISM' },
       canola: { badge: '樱雾粉霞 · SAKURA' },
       cow: { badge: '星梦浅紫 · LAVENDER' },
       cloud: { badge: '极光晨雾 · AURORA' },
       crystal: { badge: '琉璃水波 · CRYSTAL' },
-      meadow: { badge: '青岚玉露 · JADE MIST' }
+      meadow: { badge: '青岚玉露 · JADE MIST' },
+      jade: { badge: '青瓷雅韵 · CELADON' },
+      amethyst: { badge: '灰紫星谕 · AMETHYST' },
+      sovereign: { badge: '星曜御令 · SOVEREIGN' }
     };
     const meta = metaMap[slug] || { badge: '世界实验室' };
 
@@ -772,18 +578,12 @@ export function DirectiveTerminal({
     );
   };
 
-  const body =
-    activeStyle === 'jade'
-      ? renderJadeLayout()
-      : activeStyle === 'celestial'
-        ? renderCelestialLayout()
-        : activeStyle === 'amethyst'
-          ? renderAmethystLayout()
-          : activeStyle === 'aurora'
-            ? renderAuroraLayout()
-            : activeStyle === 'sovereign'
-              ? renderSovereignLayout()
-              : renderClassicLayout();
+  const useCompactCard =
+    isWorldLabTheme(activeStyle) ||
+    activeStyle === 'jade' ||
+    activeStyle === 'amethyst' ||
+    activeStyle === 'sovereign';
+  const body = activeStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout();
 
   const isMythicSkin = getThemeOption(activeStyle).rarity === 'mythic';
   const mythicSparkles = isMythicSkin ? (
@@ -807,7 +607,7 @@ export function DirectiveTerminal({
           celebrating={haloBurst}
           onTap={onSpiritTap}
         />
-        {isWorldLabTheme(activeStyle) ? (
+        {useCompactCard ? (
           <div
             key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
             className="animate-dispatch-pop"

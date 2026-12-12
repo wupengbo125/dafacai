@@ -8,7 +8,6 @@ export type AccentTheme =
   | 'jade'
   | 'celestial'
   | 'amethyst'
-  | 'aurora'
   | 'sovereign'
   | 'lab_halo'
   | 'lab_canola'
@@ -108,7 +107,7 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
 export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'jade',
-    label: '青瓷战术',
+    label: '青瓷雅韵',
     swatch: '#6FA395',
     swatchGradient: 'linear-gradient(135deg, #9ec4b8, #6fa395, #4b7368)',
     minCoins: 5_000,
@@ -176,15 +175,6 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     minCoins: 700_000,
     tierTag: '¥70万',
     rarity: 'legendary'
-  },
-  {
-    key: 'aurora',
-    label: '暮砂时计',
-    swatch: '#B88E7D',
-    swatchGradient: 'linear-gradient(135deg, #d8bfb4, #b88e7d, #876354)',
-    minCoins: 1_400_000,
-    tierTag: '¥140万',
-    rarity: 'rare'
   },
   {
     key: 'lab_canola',
@@ -313,7 +303,7 @@ const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
 const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
 
 export function normalizeStyleTheme(raw: unknown): AccentTheme {
-  if (raw === 'oat' || raw === 'gold' || raw === 'clay') return 'mist';
+  if (raw === 'oat' || raw === 'gold' || raw === 'clay' || raw === 'aurora') return 'mist';
   return ACCENT_OPTIONS.some((t) => t.key === raw) ? (raw as AccentTheme) : 'mist';
 }
 

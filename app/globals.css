@@ -703,83 +703,6 @@ html[data-mode="light"] .astral-stars { opacity: 0.25; }
 .astral-nebula-b { position: absolute; width: 360px; height: 360px; bottom: -90px; right: -80px; border-radius: 9999px; filter: blur(88px); opacity: 0.3; background: radial-gradient(circle, rgba(118, 110, 142, 0.44) 0%, transparent 70%); }
 
 /* ==========================================================================
-   6.4 ¥1000万档：暮砂时计（aurora · 莫兰迪暖砂陶灰，彻底避开刺眼亮红）
-   ========================================================================== */
-html[data-accent="aurora"],
-body[data-accent="aurora"] {
-  --bg-base: #14100e;
-  --panel-bg: rgba(31, 25, 22, 0.78);
-  --panel-sub-bg: rgba(43, 35, 31, 0.7);
-  --primary: #b88e7d;
-  --primary-bright: #d9bbb0;
-  --primary-rgb: 184, 142, 125;
-  --secondary: #8f7265;
-  --secondary-rgb: 143, 114, 101;
-  --accent-wealth: #b88e7d;
-  --border-subtle: rgba(217, 187, 176, 0.16);
-  --border-strong: rgba(217, 187, 176, 0.34);
-  --ghost-bg: rgba(184, 142, 125, 0.08);
-  --toast-bg: rgba(28, 22, 20, 0.95);
-  --grid-color: transparent;
-  --shadow-card: 0 18px 44px rgba(10, 7, 5, 0.62);
-  --shadow-float: 0 28px 58px -12px rgba(10, 7, 5, 0.76), 0 0 30px rgba(184, 142, 125, 0.14);
-}
-
-html[data-mode="light"][data-accent="aurora"],
-body[data-mode="light"][data-accent="aurora"] {
-  --bg-base: #f4efec;
-  --panel-bg: rgba(253, 251, 249, 0.88);
-  --panel-sub-bg: rgba(240, 232, 227, 0.78);
-  --primary: #8c6252;
-  --primary-bright: #6d4a3d;
-  --primary-rgb: 140, 98, 82;
-  --secondary: #a88374;
-  --secondary-rgb: 168, 131, 116;
-  --accent-wealth: #8c6252;
-  --border-subtle: rgba(140, 98, 82, 0.16);
-  --border-strong: rgba(140, 98, 82, 0.34);
-  --ghost-bg: rgba(140, 98, 82, 0.06);
-  --toast-bg: rgba(253, 250, 248, 0.96);
-  --grid-color: transparent;
-  --shadow-card: 0 12px 30px rgba(82, 56, 44, 0.1);
-  --shadow-float: 0 24px 48px -12px rgba(82, 56, 44, 0.18);
-}
-
-html[data-accent="aurora"] .hud-frame-wrap {
-  border-radius: 10px;
-  backdrop-filter: blur(18px) saturate(125%);
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
-}
-html[data-accent="aurora"] .hud-frame-strong {
-  border-top: 2px solid rgba(var(--primary-rgb), 0.6);
-}
-html[data-accent="aurora"] .btn-hud-primary {
-  border-radius: 10px;
-  background: linear-gradient(125deg, #cfa99a 0%, var(--primary) 58%, #966f60 100%);
-}
-html[data-mode="light"][data-accent="aurora"] .btn-hud-primary {
-  background: linear-gradient(125deg, #a17565 0%, var(--primary) 100%);
-}
-
-.mecha-diag-grid {
-  position: absolute; inset: 0;
-  background-image: repeating-linear-gradient(-45deg, rgba(var(--primary-rgb), 0.03) 0px, rgba(var(--primary-rgb), 0.03) 1px, transparent 1px, transparent 26px);
-}
-.mecha-reactor {
-  position: absolute; bottom: -140px; left: 50%; width: 440px; height: 280px; margin-left: -220px;
-  border-radius: 9999px; filter: blur(86px);
-  background: radial-gradient(circle, rgba(184, 142, 125, 0.34) 0%, transparent 72%);
-  animation: reactorPulse 5.5s ease-in-out infinite alternate;
-}
-.mecha-streak {
-  position: absolute; width: 220px; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb), 0.5), transparent);
-  opacity: 0.4; transform: rotate(-32deg);
-}
-.mecha-streak-a { top: 20%; left: -120px; animation: streakFly 7.5s linear infinite; }
-.mecha-streak-b { top: 64%; left: -160px; animation: streakFly 9.5s linear infinite; animation-delay: -4s; }
-
-/* ==========================================================================
    6.5 ¥1亿档：星曜御令（sovereign · 曜黑铂银紫 + 星辉双框牌匾）
    ========================================================================== */
 html[data-accent="sovereign"],
@@ -898,6 +821,19 @@ html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
   border-radius: 28px;
   backdrop-filter: blur(22px) saturate(148%);
   -webkit-backdrop-filter: blur(22px) saturate(148%);
+}
+.world-card-jade,
+.world-card-amethyst,
+.world-card-sovereign {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+html[data-mode="light"] .world-card-jade,
+html[data-mode="light"] .world-card-amethyst,
+html[data-mode="light"] .world-card-sovereign {
+  border-color: rgba(var(--primary-rgb), 0.24);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.90);
 }
 
 .world-timer-box {
