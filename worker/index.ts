@@ -258,17 +258,20 @@ function enforceStyleEligibility(state: Record<string, unknown>): void {
 }
 
 const TIERED_SOUND_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'jade', minCoins: 10_000 },
-  { key: 'chime', minCoins: 100_000 },
-  { key: 'celestial', minCoins: 1_000_000 }
+  { key: 'chime', minCoins: 50_000 },
+  { key: 'celestial', minCoins: 1_200_000 }
 ];
 
 function enforceSoundEligibility(state: Record<string, unknown>): void {
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
   const soundTheme = typeof state.soundTheme === 'string' ? state.soundTheme : '';
+  if (soundTheme === 'tap' || !soundTheme) {
+    state.soundTheme = 'jade';
+    return;
+  }
   const target = TIERED_SOUND_THRESHOLDS.find((t) => t.key === soundTheme);
   if (!target || coins >= target.minCoins) return;
-  let fallback = 'tap';
+  let fallback = 'jade';
   for (const t of TIERED_SOUND_THRESHOLDS) {
     if (coins >= t.minCoins) fallback = t.key;
   }

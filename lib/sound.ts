@@ -7,7 +7,7 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private iosAudioUnlocked = false;
   public enabled = true;
-  public theme: SoundTheme = 'tap';
+  public theme: SoundTheme = 'jade';
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -92,21 +92,6 @@ class SoundEngine {
   private playDingForTheme(ac: AudioContext, theme: SoundTheme): void {
     const now = ac.currentTime;
 
-    if (theme === 'tap') {
-      // 基础：朴素短促的机械/木质轻叩
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(260, now + 0.065);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-      osc.connect(gain).connect(ac.destination);
-      osc.start(now);
-      osc.stop(now + 0.085);
-      return;
-    }
 
     if (theme === 'jade') {
       // ¥1万档（清玉）：原版极清脆双音叮咚
@@ -171,22 +156,6 @@ class SoundEngine {
   private playLevelUpForTheme(ac: AudioContext, theme: SoundTheme): void {
     const now = ac.currentTime;
 
-    if (theme === 'tap') {
-      // 基础：朴素两连轻叩
-      [440, 587.33].forEach((freq, i) => {
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.09);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.09 + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.16);
-        osc.connect(gain).connect(ac.destination);
-        osc.start(now + i * 0.09);
-        osc.stop(now + i * 0.09 + 0.18);
-      });
-      return;
-    }
 
     if (theme === 'jade') {
       // ¥1万档（清玉）：原版四音清脆上行

@@ -204,7 +204,7 @@ export const ACCENT_OPTIONS: ThemeOption[] = [
 
 export const THEME_OPTIONS = ACCENT_OPTIONS;
 
-export type SoundTheme = 'tap' | 'jade' | 'chime' | 'celestial';
+export type SoundTheme = 'jade' | 'chime' | 'celestial';
 
 export interface SoundOption {
   key: SoundTheme;
@@ -216,10 +216,9 @@ export interface SoundOption {
 }
 
 export const SOUND_OPTIONS: SoundOption[] = [
-  { key: 'tap', label: '轻叩', desc: '基础按键音', minCoins: 0, tierTag: '免费' },
-  { key: 'jade', label: '清玉', desc: '清脆双音叮咚', minCoins: 10_000, tierTag: '¥1万', rankLabel: '万元户' },
-  { key: 'chime', label: '星铃', desc: '通透水晶泛音', minCoins: 100_000, tierTag: '¥10万', rankLabel: '资深打工人' },
-  { key: 'celestial', label: '仙韵', desc: '空灵五声仙磬', minCoins: 1_000_000, tierTag: '¥100万', rankLabel: '高级打工人' }
+  { key: 'jade', label: '清玉', desc: '清脆双音叮咚', minCoins: 0, tierTag: '免费' },
+  { key: 'chime', label: '星铃', desc: '通透水晶泛音', minCoins: 50_000, tierTag: '¥5万' },
+  { key: 'celestial', label: '仙韵', desc: '空灵五声仙磬', minCoins: 1_200_000, tierTag: '¥120万' }
 ];
 
 export function getSoundOption(key: SoundTheme): SoundOption {
@@ -227,7 +226,7 @@ export function getSoundOption(key: SoundTheme): SoundOption {
 }
 
 export function normalizeSoundTheme(raw: unknown): SoundTheme {
-  return SOUND_OPTIONS.some((t) => t.key === raw) ? (raw as SoundTheme) : 'tap';
+  return SOUND_OPTIONS.some((t) => t.key === raw) ? (raw as SoundTheme) : 'jade';
 }
 
 export function isSoundUnlocked(key: SoundTheme, coins: number): boolean {
@@ -244,7 +243,7 @@ export function resolveAllowedSoundTheme(
   if (opt.minCoins <= 0 || safeCoins >= opt.minCoins) {
     return { soundTheme };
   }
-  let fallback: SoundTheme = 'tap';
+  let fallback: SoundTheme = 'jade';
   for (const item of SOUND_OPTIONS) {
     if (safeCoins >= item.minCoins) {
       fallback = item.key;
@@ -640,7 +639,7 @@ export function createDefaultState(): HostState {
     themeMode: 'system',
     style: 'mist',
     sound: true,
-    soundTheme: 'tap',
+    soundTheme: 'jade',
     coins: 0,
     completed: 0,
     streak: 0,

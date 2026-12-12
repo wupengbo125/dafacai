@@ -463,7 +463,7 @@ export function SettingsModal({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {SOUND_OPTIONS.map((opt) => {
                   const unlocked = isSoundUnlocked(opt.key, coins);
                   const active = soundTheme === opt.key;
@@ -496,7 +496,7 @@ export function SettingsModal({
                           ? `已启用 · ${opt.desc}`
                           : unlocked
                             ? `${opt.desc}`
-                            : `点此试听 · 差 ¥${formatCompactAmount(gap)}`}
+                            : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
                       </div>
                     </button>
                   );
