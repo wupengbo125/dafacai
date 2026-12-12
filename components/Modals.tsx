@@ -5,8 +5,7 @@ import {
   BASE_ACCENT_OPTIONS,
   MODE_OPTIONS,
   SOUND_OPTIONS,
-  MYTHICAL_SPIRIT_OPTIONS,
-  SYSTEM_SPIRIT_OPTIONS,
+  SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
   CONCEPT_LAB_OPTIONS,
   WORLD_LAB_OPTIONS,
@@ -624,7 +623,7 @@ export function SettingsModal({
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {MYTHICAL_SPIRIT_OPTIONS.map((opt) => {
+                {SPIRIT_OPTIONS.map((opt) => {
                   const unlocked = isSpiritUnlocked(opt.key, coins);
                   const active = spirit === opt.key && !spiritHidden;
                   const previewing = previewSpirit === opt.key && !active;
@@ -644,8 +643,8 @@ export function SettingsModal({
                               : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
                       }`}
                     >
-                      <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0">
-                        <SpiritAvatar spirit={opt.key} size={30} />
+                      <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
+                        <SpiritAvatar spirit={opt.key} size={30} renderMode="sprite" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
@@ -664,54 +663,15 @@ export function SettingsModal({
                             : previewing
                               ? `预览中 · ${opt.tierTag}`
                               : unlocked
-                                ? `已解锁 · ${opt.tierTag}`
+                                ? opt.minCoins > 0
+                                  ? `已解锁 · ${opt.tierTag}`
+                                  : opt.tierTag
                                 : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
                         </div>
                       </div>
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="pt-2 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-text-sub">宿主系统精灵</span>
-                  <span className="text-[11px] text-text-muted">10 选 1 · 免费任选</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {SYSTEM_SPIRIT_OPTIONS.map((opt) => {
-                    const active = spirit === opt.key && !spiritHidden;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => onSelectSpirit(opt.key)}
-                        className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                          active
-                            ? 'border-primary bg-primary/15 text-glow'
-                            : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                          <SpiritAvatar spirit={opt.key} size={30} renderMode="sprite" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-bold truncate">{opt.label}</span>
-                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                          </div>
-                          <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
-                            {active
-                              ? opt.motion === 'fly'
-                                ? '空中巡飞中'
-                                : '卡面奔跑中'
-                              : opt.tierTag}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
           </div>

@@ -76,13 +76,13 @@ const FLYING_SPIRITS = new Set<SpiritKey>([
   'crane',
   'phoenix',
   'dragon',
+  'butterfly',
   'orb',
   'scroll',
   'lantern',
-  'sword',
   'mech',
   'cloud',
-  'butterfly',
+  'coin',
   'clock'
 ]);
 
@@ -145,7 +145,14 @@ function SpriteRunnerPet({
     frame: number;
   }>({ x: 14, y: isFlyer ? -120 : 0, tilt: 0, facing: 1, action: 'move', frame: 0 });
   const [lineIdx, setLineIdx] = useState(0);
-  const [showBubble, setShowBubble] = useState(true);
+  const prevActionRef = useRef<'move' | 'sit' | 'jump'>('move');
+
+  useEffect(() => {
+    if (renderState.action === 'sit' && prevActionRef.current !== 'sit') {
+      setLineIdx((n) => n + 1);
+    }
+    prevActionRef.current = renderState.action;
+  }, [renderState.action]);
 
   const simRef = useRef({
     x: 14,
@@ -188,8 +195,6 @@ function SpriteRunnerPet({
   // 切换神兽或新任务派发时：飞行神兽直接从天际斜掠飞落到任务卡上！
   useEffect(() => {
     setLineIdx((n) => n + 1);
-    setShowBubble(true);
-    const t = window.setTimeout(() => setShowBubble(false), 4200);
 
     const trackW = trackRef.current?.clientWidth || 320;
     const petSize = 90;
@@ -222,7 +227,6 @@ function SpriteRunnerPet({
       s.action = 'move';
     }
 
-    return () => window.clearTimeout(t);
   }, [dispatchKey, spirit]);
 
   // 60fps 物理与行为状态机（高帧率 16~17fps 动作切帧）
@@ -413,8 +417,6 @@ function SpriteRunnerPet({
     s.jumpLoopsLeft = 1;
     s.jumpProgress = 0;
     setLineIdx((n) => n + 1);
-    setShowBubble(true);
-    window.setTimeout(() => setShowBubble(false), 3600);
     if (onTap) {
       const nextLine = pool[(lineIdx + 1) % pool.length];
       onTap(isPreview ? `${opt.label}正在展翅互动！` : nextLine);
@@ -429,7 +431,7 @@ function SpriteRunnerPet({
         className="sprite-runner-mover"
         style={{ transform: `translate3d(${renderState.x}px, ${renderState.y}px, 0)` }}
       >
-        {showBubble && !celebrating && renderState.action === 'sit' && (
+        {!celebrating && renderState.action === 'sit' && (
           <div className="sprite-mini-bubble" role="status">
             {bubbleText}
           </div>
@@ -927,52 +929,52 @@ const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy
     sad: ['微澜而已，下一令百倍讨回']
   },
   orb: {
-    idle: ['叮！宿主，新任务已送达，快拿下它', '星光已就位，完成立马结算赏金', '本系统精灵亲自盯场，冲鸭'],
-    focus: ['专注光环已开启，稳住节奏', '我在上方护航，倒计时结束就领赏'],
-    happy: ['叮咚！任务完成，赏金全额到账', '宿主太强了！连胜气场全开'],
-    sad: ['没关系，下一单立马翻盘']
+    idle: ['虹翼掠空而来，宿主，新赏金已送达', '乘风踏星，这条任务一鼓作气拿下', '星穹天马就位，陪你稳赢这一局'],
+    focus: ['虹光护航中，全神贯注冲向终点', '节奏极佳，倒计时结束立马领赏'],
+    happy: ['踏星报喜！赏金已全额入账', '势不可挡，下一程继续高飞'],
+    sad: ['轻振虹翼，下一单立刻翻盘']
   },
   scroll: {
-    idle: ['宿主接旨！今日赏金任务已展开', '玉简记档中，这条完成直接加身家', '墨韵已备，请宿主落笔成局'],
-    focus: ['正在记录你的专注战绩，别分心', '一笔一画皆为底气，稳步推进'],
-    happy: ['功成名就！已为你载入赏金玉简', '漂亮！下一卷任务随时待命'],
-    sad: ['无妨，翻过此页再续新篇']
+    idle: ['琉璃锦鲤巡游至此，好运与赏金同来', '锦鲤附体！做完这条财运直接拉满', '彩尾轻摆，快开启今日好运任务'],
+    focus: ['正在为你蓄满锦鲤好运，安心专注', '稳步向前，丰厚赏金就在眼前'],
+    happy: ['锦鲤跃门！真金白银顺顺利利落袋', '好运爆棚，连胜势头挡不住'],
+    sad: ['水波微澜而已，好运马上回来']
   },
   lantern: {
-    idle: ['明灯已点亮，宿主请放心前行', '暖光陪着你，做完这一条就领赏', '不急不躁，一步步把赏金收入囊中'],
-    focus: ['灯火为你守时，安心专注当下', '微光不灭，胜利就在前方'],
-    happy: ['灯火同庆！赏金温暖落袋', '今晚好运连连，继续发光'],
-    sad: ['歇一口气，明灯一直在等你']
+    idle: ['极光轻漾，宿主请接下这份星光任务', '霓裳微光陪着你，从容拿下这一单', '不急不躁，把赏金稳稳收入囊中'],
+    focus: ['极光为你静心守时，专注此刻就好', '流光闪烁，终点就在不远处'],
+    happy: ['霓光绽放！赏金温柔落袋', '今晚星运极佳，继续发光'],
+    sad: ['随波轻歇片刻，下一刻重新启程']
   },
   sword: {
-    idle: ['剑鸣出鞘！宿主，速战速决', '拖延斩尽，这条任务一剑拿下', '霜锋已指，即刻开干'],
-    focus: ['剑意锁定目标，全神贯注', '心如止水，一击即中'],
-    happy: ['一剑封喉！赏金干净利落入账', '剑势如虹，下一条继续秒杀'],
-    sad: ['收剑蓄力，下一回合必胜']
+    idle: ['晶角生花，灵鹿踏星来报新任务', '轻跃一步，这条赏金轻松收入囊中', '霜月灵鹿在卡面陪你，出发吧'],
+    focus: ['林间静谧，我在此为你守望倒计时', '沉心笃行，很快便能满载而归'],
+    happy: ['灵鹿欢跃！星花盛开，赏金入账', '步履生光，下一条继续漂亮拿下'],
+    sad: ['无妨，轻抖星尘再赴新程']
   },
   mech: {
-    idle: ['滴——宿主系统上线，任务效率拉满', 'AI 导航已锁定，立即启动领赏', '量子扫描完毕，这条性价比极高'],
-    focus: ['专注模式运行中，干扰已屏蔽', '进度稳定上升，预计圆满达成'],
-    happy: ['结算完成！账户收益 +100% 爽感', '宿主表现超出预期，点赞'],
-    sad: ['已自动校准状态，下一条稳过']
+    idle: ['星海灵鲸巡航抵达，大额赏金在前', '乘星海长风，把这条任务稳稳拿下', '极光尾迹已点亮，即刻启航'],
+    focus: ['深海般沉静专注，干扰尽数退散', '航向笔直，胜利正在稳步靠近'],
+    happy: ['星鲸跃海！海量赏金稳稳入库', '气势如虹，下一片星海等你征服'],
+    sad: ['调整航向，下一程必定满载']
   },
   cloud: {
-    idle: ['飘过来啦～宿主，我们一起搞定它', '软绵绵的好心情，做完拿赏金去', '彩虹尾巴摇呀摇，快开始吧'],
-    focus: ['静静飘在你头顶陪你计时哦', '放轻松，保持节奏很快就完成啦'],
-    happy: ['耶！任务完成，赏金像糖果一样甜', '云朵转圈圈庆祝！宿主真棒'],
-    sad: ['抱抱宿主，下一条肯定顺顺利利']
+    idle: ['彩翼振风，闪电般速战速决吧宿主', '虹羽微闪，这条任务效率拉满拿下', '蜂鸟悬停盯场，快把赏金收进来'],
+    focus: ['高频专注模式已开启，一鼓作气', '节奏飞快，眼看就要完美达标'],
+    happy: ['虹翼报捷！干净利落拿下一笔赏金', '状态火热，下一单继续秒杀'],
+    sad: ['轻振彩翼，下一秒立马反超']
   },
   tea: {
-    idle: ['嗒嗒嗒跑来报信：新任务热乎着呢', '先定定神，做完这条赏金就到手', '清茶提神，宿主精力满格出发'],
-    focus: ['茶香袅袅，陪你沉心走完倒计时', '不疾不徐，好戏在后头'],
-    happy: ['干杯！赏金清清爽爽落袋啦', '神清气爽，下一条接着拿捏'],
-    sad: ['喝口热茶缓一缓，咱们再战']
+    idle: ['月羽灵猫轻跃上卡：宿主该开工啦', '彩虹小翼抖一抖，做完赏金就到手', '本喵亲自督战，这条必须稳过'],
+    focus: ['乖乖坐着陪你倒计时，不许分心喵', '专注的宿主最帅，很快就能领赏'],
+    happy: ['喵呜！赏金完美落袋，奖励小星星', '连胜起飞！不愧是本喵挑的宿主'],
+    sad: ['蹭蹭宿主，下一条双倍赚回来']
   },
   coin: {
-    idle: ['叮当叮当！赏金自己跑来找宿主啦', '做完这一条，身家蹭蹭往上涨', '元宝小跑催单：快去赚大钱呀'],
-    focus: ['金币正在铸造中，坚持到倒计时归零', '每一秒都在变富，稳住别停'],
-    happy: ['发财啦！真金白银稳稳入账', '财气爆棚！宿主今天手气绝佳'],
-    sad: ['小钱不计较，下一笔赚双倍']
+    idle: ['琉璃玄龟凌空而来，稳稳攒下大身家', '日拱一卒，这条赏金稳如泰山', '玄光护体，开始今日的积累吧'],
+    focus: ['稳扎稳打，每一秒都在沉淀财富', '气定神闲，坚持到倒计时归零'],
+    happy: ['玄光大盛！赏金稳稳入府库', '厚积薄发，身家又上一层楼'],
+    sad: ['行稳致远，下一局从容赢回来']
   },
   butterfly: {
     idle: ['星尘轻落，新任务翩然而至', '跟随蝶翼的指引，轻松拿下这一局', '灵感已就位，开始今日的高光时刻'],
@@ -981,10 +983,10 @@ const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy
     sad: ['轻拂微风，下一刻重新起飞']
   },
   clock: {
-    idle: ['滴答滴答，黄金窗口已开启，出发', '时光不负有心人，这条任务准时拿下', '金翼怀表报时：此刻正是行动良机'],
-    focus: ['精准司时中，每一分钟都算数', '节奏完美，胜利正在倒数'],
-    happy: ['准点达成！时间与赏金双丰收', '完美卡点，宿主掌控力满分'],
-    sad: ['拨回指针，下一刻重新掌控节奏']
+    idle: ['极光彩翼轻展，新任务已降临', '流光星尘为你引路，快拿下这一单', '月蛾翩跹落座，一起把赏金收入囊中'],
+    focus: ['彩翼微光守护，安心沉浸在当下', '时光静好，胜利就在倒计时尽头'],
+    happy: ['极光流转！漂亮的一笔赏金到账', '优雅满分，下一段星途已开启'],
+    sad: ['轻挥彩翼，下一刻重新起飞']
   }
 };
 

@@ -344,16 +344,16 @@ export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
 ];
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
-  { key: 'orb', label: '浮光星灵', title: '光翼系统灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'scroll', label: '玉简书灵', title: '传旨玉简灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'lantern', label: '祈愿灯灵', title: '明灯引路灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'sword', label: '浮霜剑灵', title: '青锋飞剑灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'mech', label: '量子机灵', title: '智脑核心灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'cloud', label: '软云小灵', title: '虹尾云朵灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'tea', label: '青瓷茶灵', title: '清茗小跑灵', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
-  { key: 'coin', label: '招财元宝灵', title: '金冠赏金灵', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
   { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'clock', label: '时光怀表灵', title: '金翼司时灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' }
+  { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
+  { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
+  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
+  { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' }
 ];
 
 export const SPIRIT_OPTIONS: SpiritOption[] = [
