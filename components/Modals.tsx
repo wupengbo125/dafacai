@@ -8,6 +8,7 @@ import {
   SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
   CONCEPT_LAB_OPTIONS,
+  WORLD_LAB_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
   getNextWealthRank,
@@ -421,7 +422,7 @@ export function SettingsModal({
                               key={opt.key}
                               type="button"
                               onClick={() => onSetStyle(opt.key)}
-                              className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden flex items-center gap-2.5 ${
+                              className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden ${
                                 active
                                   ? 'border-primary bg-primary/15 text-glow'
                                   : previewing
@@ -431,48 +432,73 @@ export function SettingsModal({
                                       : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
                               }`}
                             >
-                              <div className="w-11 h-14 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base relative">
-                                {opt.artSrc ? (
-                                  <img
-                                    src={opt.artSrc}
-                                    alt={opt.label}
-                                    className="w-full h-full object-cover object-[center_36%]"
-                                    loading="lazy"
-                                  />
-                                ) : (
+                              <div className="flex items-center justify-between gap-1.5 mb-1">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
                                   <span
-                                    className="block w-full h-full"
+                                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
                                     style={{ background: swatchBg[opt.key] || opt.swatch }}
                                   />
-                                )}
-                                {!unlocked && (
-                                  <span className="absolute inset-0 bg-black/35 flex items-center justify-center">
-                                    <IconLock className="w-3.5 h-3.5 text-white/90" />
-                                  </span>
+                                  <span className="truncate">{opt.label}</span>
+                                </span>
+                                {unlocked ? (
+                                  <IconSparkle className="w-3.5 h-3.5 shrink-0 text-glow" />
+                                ) : (
+                                  <IconLock className="w-3.5 h-3.5 shrink-0 text-text-muted" />
                                 )}
                               </div>
-                              <div className="min-w-0 flex-1 space-y-0.5">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-bold truncate">{opt.label}</span>
-                                  {opt.rarity && (
-                                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/15 text-glow shrink-0">
-                                      {opt.rarity}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[10px] font-hud tabular-hud leading-snug text-text-muted truncate">
-                                  {active
-                                    ? `已启用 · ${opt.rankLabel}`
-                                    : previewing
-                                      ? `预览中 · 需 ${opt.tierTag}`
-                                      : unlocked
-                                        ? `${opt.rankLabel} · ${opt.tierTag}`
-                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
-                                </div>
+                              <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
+                                {active
+                                  ? `已启用 · ${opt.rankLabel}`
+                                  : previewing
+                                    ? `预览中 · 需 ${opt.tierTag}`
+                                    : unlocked
+                                      ? `${opt.rankLabel} · ${opt.tierTag}`
+                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
                               </div>
                             </button>
                           );
                         })}
+                      </div>
+
+                      <div className="pt-3 mt-3 border-t border-line">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="text-[13px] font-medium text-text-sub">世界原画实验室（6 种全新画风）</span>
+                          <span className="text-[11px] text-text-muted">点即切换</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {WORLD_LAB_OPTIONS.map((opt) => {
+                            const active = styleTheme === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => onSetStyle(opt.key)}
+                                className={`p-1.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                                  active
+                                    ? 'border-primary bg-primary/15 text-glow'
+                                    : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                                }`}
+                              >
+                                <div className="w-10 h-12 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base">
+                                  {opt.artSrc && (
+                                    <img
+                                      src={opt.artSrc}
+                                      alt={opt.label}
+                                      className="w-full h-full object-cover"
+                                      loading="lazy"
+                                    />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-bold truncate">{opt.label}</div>
+                                  <div className="text-[10px] text-text-muted truncate mt-0.5">
+                                    {active ? '已启用' : '点击体验'}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className="pt-3 mt-3 border-t border-line">

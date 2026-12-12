@@ -31,7 +31,13 @@ export type AccentTheme =
   | 'gv17'
   | 'gv18'
   | 'gv19'
-  | 'gv20';
+  | 'gv20'
+  | 'lab_cloud'
+  | 'lab_meadow'
+  | 'lab_canola'
+  | 'lab_cow'
+  | 'lab_crystal'
+  | 'lab_guofeng';
 export type StyleTheme = AccentTheme;
 
 export interface ThemeOption {
@@ -41,7 +47,6 @@ export interface ThemeOption {
   minCoins?: number;
   tierTag?: string;
   rankLabel?: string;
-  rarity?: string;
   artSrc?: string;
 }
 
@@ -114,50 +119,40 @@ export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
 export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
   {
     key: 'jade',
-    label: '凝霜碧玉',
-    rarity: '史诗',
-    artSrc: '/skins/jade.webp',
-    swatch: '#5E9987',
+    label: '青瓷战术',
+    swatch: '#6FA395',
     minCoins: 10_000,
     tierTag: '¥1万',
     rankLabel: '万元户'
   },
   {
     key: 'celestial',
-    label: '极光冰晶',
-    rarity: '传说',
-    artSrc: '/skins/celestial.webp',
-    swatch: '#7AD0E4',
+    label: '雾岚空间',
+    swatch: '#7FA6C4',
     minCoins: 100_000,
     tierTag: '¥10万',
     rankLabel: '资深打工人'
   },
   {
     key: 'amethyst',
-    label: '虹彩贝母',
-    rarity: '至臻',
-    artSrc: '/skins/amethyst.webp',
-    swatch: '#B9A3CC',
+    label: '灰紫星谕',
+    swatch: '#9E8FB2',
     minCoins: 1_000_000,
     tierTag: '¥100万',
     rankLabel: '高级打工人'
   },
   {
     key: 'aurora',
-    label: '绯樱瓷韵',
-    rarity: '典藏',
-    artSrc: '/skins/aurora.webp',
-    swatch: '#D4A5A5',
+    label: '暮砂时计',
+    swatch: '#B88E7D',
     minCoins: 10_000_000,
     tierTag: '¥1000万',
     rankLabel: '财务自由者'
   },
   {
     key: 'sovereign',
-    label: '九霄墨金',
-    rarity: '神话',
-    artSrc: '/skins/sovereign.webp',
-    swatch: '#D6B76E',
+    label: '墨金御令',
+    swatch: '#C8AD72',
     minCoins: 100_000_000,
     tierTag: '¥1亿',
     rankLabel: '亿万主宰'
@@ -187,9 +182,19 @@ export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
   { key: 'gv10', label: '10 棱镜玉简', swatch: '#9E8FB2' }
 ];
 
+export const WORLD_LAB_OPTIONS: ThemeOption[] = [
+  { key: 'lab_cloud', label: '软绵云海', swatch: '#7FB3D9', artSrc: '/lab-skins/cloud.webp' },
+  { key: 'lab_meadow', label: '晴日青草', swatch: '#6BA368', artSrc: '/lab-skins/meadow.webp' },
+  { key: 'lab_canola', label: '盛夏油菜花', swatch: '#D6A83A', artSrc: '/lab-skins/canola.webp' },
+  { key: 'lab_cow', label: '奶油奶牛', swatch: '#5E4230', artSrc: '/lab-skins/cow.webp' },
+  { key: 'lab_crystal', label: '晶莹剔透', swatch: '#73B9D9', artSrc: '/lab-skins/crystal.webp' },
+  { key: 'lab_guofeng', label: '烟雨国风', swatch: '#5F847B', artSrc: '/lab-skins/guofeng.webp' }
+];
+
 export const ACCENT_OPTIONS: ThemeOption[] = [
   ...BASE_ACCENT_OPTIONS,
   ...TIERED_SKIN_OPTIONS,
+  ...WORLD_LAB_OPTIONS,
   ...CONCEPT_LAB_OPTIONS
 ];
 
