@@ -2556,3 +2556,47 @@ html[data-accent="lab_iceland"] .btn-hud-primary {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   12. 序列帧跑宠轨道（真实迈腿小跑 + 停下坐姿眨眼 + 跃起庆祝）
+   ========================================================================== */
+.sprite-runner-track {
+  position: relative;
+  z-index: 22;
+  width: 100%;
+  height: 76px;
+  margin-bottom: -14px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.sprite-runner-mover {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.sprite-mini-bubble {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 190px;
+  width: max-content;
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-main);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -21,15 +21,17 @@ const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
 };
 
 
-export type SpiritRenderMode = 'vector' | 'hd';
-const SPIRIT_MODE_KEY = 'dafacai_spirit_render_mode_v1';
+export type SpiritRenderMode = 'vector' | 'hd' | 'sprite';
+const SPIRIT_MODE_KEY = 'dafacai_spirit_render_mode_v2';
 
 export function getSpiritRenderMode(): SpiritRenderMode {
-  if (typeof window === 'undefined') return 'hd';
+  if (typeof window === 'undefined') return 'sprite';
   try {
-    return window.localStorage.getItem(SPIRIT_MODE_KEY) === 'vector' ? 'vector' : 'hd';
+    const raw = window.localStorage.getItem(SPIRIT_MODE_KEY);
+    if (raw === 'vector' || raw === 'hd' || raw === 'sprite') return raw;
+    return 'sprite';
   } catch {
-    return 'hd';
+    return 'sprite';
   }
 }
 
@@ -49,7 +51,8 @@ export function useSpiritRenderMode(): [SpiritRenderMode, (m: SpiritRenderMode) 
     setMode(getSpiritRenderMode());
     const handler = (e: Event) => {
       const ce = e as CustomEvent<SpiritRenderMode>;
-      setMode(ce.detail === 'vector' ? 'vector' : 'hd');
+      const v = ce.detail;
+      setMode(v === 'vector' || v === 'hd' || v === 'sprite' ? v : 'sprite');
     };
     window.addEventListener('dafacai:spirit-mode', handler);
     return () => window.removeEventListener('dafacai:spirit-mode', handler);
@@ -59,6 +62,256 @@ export function useSpiritRenderMode(): [SpiritRenderMode, (m: SpiritRenderMode) 
     setSpiritRenderMode(m);
   };
   return [mode, update];
+}
+
+/**
+ * 真实多动作序列帧跑宠（4x3 精灵图 + 60fps 行为状态机：真实迈腿小跑 / 停下坐姿眨眼 / 跃起庆祝）
+ */
+function SpriteFrameBox({
+  row,
+  col,
+  size = 86,
+  facing = 1
+}: {
+  row: number;
+  col: number;
+  size?: number;
+  facing?: 1 | -1;
+}) {
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        backgroundImage: 'url(/spirits/fox-sheet.webp)',
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: `${size * 4}px ${size * 3}px`,
+        backgroundPosition: `-${col * size}px -${row * size}px`,
+        transform: facing === -1 ? 'scaleX(-1)' : 'none',
+        filter: 'drop-shadow(0 6px 12px rgba(24, 38, 56, 0.20))'
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
+function SpriteRunnerPet({
+  spirit,
+  mood,
+  dispatchKey,
+  isPreview = false,
+  celebrating = false,
+  onTap
+}: {
+  spirit: SpiritKey;
+  mood: CompanionMood;
+  dispatchKey?: string | number;
+  isPreview?: boolean;
+  celebrating?: boolean;
+  onTap?: (msg: string) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [renderState, setRenderState] = useState<{
+    x: number;
+    facing: 1 | -1;
+    action: 'run' | 'sit' | 'jump';
+    frame: number;
+  }>({ x: 14, facing: 1, action: 'sit', frame: 0 });
+  const [lineIdx, setLineIdx] = useState(0);
+  const [showBubble, setShowBubble] = useState(true);
+
+  const simRef = useRef({
+    x: 14,
+    targetX: 14,
+    facing: 1 as 1 | -1,
+    action: 'run' as 'run' | 'sit' | 'jump',
+    frame: 0,
+    frameAcc: 0,
+    stateTimer: 0,
+    nextSitDuration: 3.2,
+    jumpLoopsLeft: 0
+  });
+
+  // 触发跳跃庆祝（确认完成或新任务派发）
+  useEffect(() => {
+    const s = simRef.current;
+    if (celebrating) {
+      s.action = 'jump';
+      s.frame = 0;
+      s.frameAcc = 0;
+      s.jumpLoopsLeft = 2;
+    }
+  }, [celebrating]);
+
+  useEffect(() => {
+    setLineIdx((n) => n + 1);
+    setShowBubble(true);
+    const t = window.setTimeout(() => setShowBubble(false), 4500);
+    return () => window.clearTimeout(t);
+  }, [dispatchKey, spirit]);
+
+  // 60fps 行为状态机：跑 -> 到达停下坐好眨眼 -> 选新落点转身再跑
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const pickNewTarget = (curX: number, maxX: number) => {
+      const candidates = [
+        Math.max(4, maxX * 0.08),
+        maxX * 0.34,
+        maxX * 0.62,
+        Math.max(4, maxX * 0.88)
+      ].filter((c) => Math.abs(c - curX) > Math.max(44, maxX * 0.22));
+      const list = candidates.length ? candidates : [curX < maxX / 2 ? maxX * 0.82 : maxX * 0.12];
+      return list[Math.floor(Math.random() * list.length)];
+    };
+
+    let raf = 0;
+    let lastTs = performance.now();
+
+    const step = (ts: number) => {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const trackW = trackRef.current?.clientWidth || 320;
+      const petSize = 86;
+      const maxX = Math.max(20, trackW - petSize - 6);
+      const s = simRef.current;
+
+      // 初始化第一次起跑目标
+      if (s.action === 'run' && Math.abs(s.targetX - s.x) < 2) {
+        s.targetX = pickNewTarget(s.x, maxX);
+        s.facing = s.targetX >= s.x ? 1 : -1;
+      }
+
+      if (s.action === 'jump') {
+        s.frameAcc += dt * 9.5; // 9.5 fps 欢呼跳跃
+        if (s.frameAcc >= 1) {
+          s.frameAcc -= 1;
+          s.frame += 1;
+          if (s.frame >= 4) {
+            s.jumpLoopsLeft -= 1;
+            if (s.jumpLoopsLeft > 0) {
+              s.frame = 0;
+            } else {
+              s.action = 'sit';
+              s.frame = 0;
+              s.stateTimer = 0;
+              s.nextSitDuration = 2.6 + Math.random() * 2.2;
+            }
+          }
+        }
+      } else if (s.action === 'run') {
+        const speed = 104; // px/sec，与 11fps 迈腿步频严丝合缝
+        const diff = s.targetX - s.x;
+        if (Math.abs(diff) <= speed * dt + 1.5) {
+          s.x = Math.max(4, Math.min(maxX, s.targetX));
+          s.action = 'sit';
+          s.frame = 0;
+          s.frameAcc = 0;
+          s.stateTimer = 0;
+          s.nextSitDuration = 2.8 + Math.random() * 3.2;
+        } else {
+          const dir: 1 | -1 = diff > 0 ? 1 : -1;
+          s.facing = dir;
+          s.x = Math.max(4, Math.min(maxX, s.x + dir * speed * dt));
+          s.frameAcc += dt * 11; // 11 fps 真实迈腿小跑
+          if (s.frameAcc >= 1) {
+            s.frameAcc -= 1;
+            s.frame = (s.frame + 1) % 4;
+          }
+        }
+      } else {
+        // sit 待机：呼吸、抬头、眨眼、摆尾
+        s.stateTimer += dt;
+        s.frameAcc += dt * 1.9;
+        if (s.frameAcc >= 1) {
+          s.frameAcc -= 1;
+          // 自然眨眼与摆尾顺序: 0 -> 1 -> 0 -> 2(眨眼) -> 3(收尾)
+          const seq = [0, 1, 0, 2, 0, 3];
+          s.frame = seq[Math.floor(s.stateTimer * 1.8) % seq.length];
+        }
+        if (s.stateTimer >= s.nextSitDuration) {
+          s.targetX = pickNewTarget(s.x, maxX);
+          s.facing = s.targetX >= s.x ? 1 : -1;
+          s.action = 'run';
+          s.frame = 0;
+          s.frameAcc = 0;
+        }
+      }
+
+      setRenderState((prev) => {
+        const nx = Math.round(s.x * 10) / 10;
+        if (
+          prev.x === nx &&
+          prev.facing === s.facing &&
+          prev.action === s.action &&
+          prev.frame === s.frame
+        ) {
+          return prev;
+        }
+        return { x: nx, facing: s.facing, action: s.action, frame: s.frame };
+      });
+
+      raf = window.requestAnimationFrame(step);
+    };
+
+    raf = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  const opt = getSpiritOption(spirit);
+  const pool = DISPATCH_LINES[spirit][mood] || DISPATCH_LINES[spirit].idle;
+  const bubbleText = isPreview
+    ? '序列帧跑宠预览：会真实迈腿小跑、停下眨眼、点完成跳起庆祝'
+    : pool[lineIdx % pool.length];
+
+  const handlePetTap = () => {
+    const s = simRef.current;
+    s.action = 'jump';
+    s.frame = 0;
+    s.frameAcc = 0;
+    s.jumpLoopsLeft = 1;
+    setLineIdx((n) => n + 1);
+    setShowBubble(true);
+    window.setTimeout(() => setShowBubble(false), 3600);
+    if (onTap) {
+      const nextLine = pool[(lineIdx + 1) % pool.length];
+      onTap(isPreview ? '序列帧小狐狸正在热身奔跑中！' : nextLine);
+    }
+  };
+
+  const row = renderState.action === 'run' ? 0 : renderState.action === 'sit' ? 1 : 2;
+
+  return (
+    <div ref={trackRef} className="sprite-runner-track">
+      <div
+        className="sprite-runner-mover"
+        style={{ transform: `translate3d(${renderState.x}px, 0, 0)` }}
+      >
+        {showBubble && !celebrating && (
+          <div className="sprite-mini-bubble" role="status">
+            {bubbleText}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handlePetTap}
+          title={opt.label}
+          aria-label={`点击互动${opt.label}`}
+          className="block bg-transparent border-0 p-0 cursor-pointer focus:outline-none active:scale-95 transition-transform"
+        >
+          <SpriteFrameBox
+            row={row}
+            col={renderState.frame}
+            size={86}
+            facing={renderState.facing}
+          />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function VectorSpiritSvg({
@@ -331,6 +584,10 @@ export function SpiritAvatar({
     );
   }
 
+  if (activeMode === 'sprite') {
+    return <SpriteFrameBox row={1} col={0} size={size} facing={1} />;
+  }
+
   const isHappy = mood === 'happy';
   const glow = SPIRIT_GLOW_COLOR[spirit] || 'rgba(220, 198, 145, 0.55)';
 
@@ -561,7 +818,22 @@ export function TaskCardSpirit({
     return () => window.clearInterval(id);
   }, [spirit]);
 
+  const [renderMode] = useSpiritRenderMode();
+
   if (!spirit) return null;
+
+  if (renderMode === 'sprite') {
+    return (
+      <SpriteRunnerPet
+        spirit={spirit}
+        mood={mood}
+        dispatchKey={dispatchKey}
+        isPreview={isPreview}
+        celebrating={celebrating}
+        onTap={onTap}
+      />
+    );
+  }
 
   const opt = getSpiritOption(spirit);
   const pool = DISPATCH_LINES[spirit][mood] || DISPATCH_LINES[spirit].idle;

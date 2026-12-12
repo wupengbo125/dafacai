@@ -631,6 +631,17 @@ export function SettingsModal({
                     >
                       高清原画
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSpiritMode('sprite')}
+                      className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
+                        spiritMode === 'sprite'
+                          ? 'bg-primary text-btn-ink'
+                          : 'text-text-muted hover:text-text-main'
+                      }`}
+                    >
+                      序列帧跑宠
+                    </button>
                   </div>
                   {spirit && (
                   <button
