@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BASE_ACCENT_OPTIONS,
   MODE_OPTIONS,
+  RARITY_META,
   SOUND_OPTIONS,
   SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
@@ -406,13 +407,20 @@ export function SettingsModal({
                                   />
                                   <span className="truncate">{opt.label}</span>
                                 </span>
-                                {minCoins > 0 ? (
-                                  unlocked ? (
-                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                                  ) : (
-                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                                  )
-                                ) : null}
+                                <span className="inline-flex items-center gap-1 shrink-0">
+                                  {opt.rarity && (
+                                    <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
+                                      {RARITY_META[opt.rarity].label}
+                                    </span>
+                                  )}
+                                  {minCoins > 0 ? (
+                                    unlocked ? (
+                                      <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                    ) : (
+                                      <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                    )
+                                  ) : null}
+                                </span>
                               </div>
                               <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
                                 {active
@@ -549,11 +557,18 @@ export function SettingsModal({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs font-bold truncate">{opt.label}</span>
-                          {unlocked ? (
-                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                          ) : (
-                            <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                          )}
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            {opt.rarity && (
+                              <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
+                                {RARITY_META[opt.rarity].label}
+                              </span>
+                            )}
+                            {unlocked ? (
+                              <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                            ) : (
+                              <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                            )}
+                          </span>
                         </div>
                         <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
                           {active
