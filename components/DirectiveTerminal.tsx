@@ -949,16 +949,14 @@ export function DirectiveTerminal({
     <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="hud-float-stage relative">
-        {activeStyle !== 'lab_halo' && (
-          <TaskCardSpirit
-            spirit={spirit}
-            mood={spiritMood}
-            dispatchKey={`${task.id}-${state.directiveSeq}`}
-            isPreview={isSpiritPreview}
-            celebrating={haloBurst}
-            onTap={onSpiritTap}
-          />
-        )}
+        <TaskCardSpirit
+          spirit={spirit}
+          mood={spiritMood}
+          dispatchKey={`${task.id}-${state.directiveSeq}`}
+          isPreview={isSpiritPreview}
+          celebrating={haloBurst}
+          onTap={onSpiritTap}
+        />
         {isConceptTheme(activeStyle) ? (
           <div key={`${task.id}-${state.directiveSeq}-${activeStyle}`} className="animate-dispatch-pop">
             <ConceptCard
@@ -981,13 +979,6 @@ export function DirectiveTerminal({
               onComplete={onComplete}
               onReroll={onReroll}
             />
-          </div>
-        ) : activeStyle === 'lab_halo' ? (
-          <div
-            key={`${task.id}-${state.directiveSeq}-${activeStyle}`}
-            className="animate-dispatch-pop"
-          >
-            {renderHaloGlassStage()}
           </div>
         ) : isWorldLabTheme(activeStyle) ? (
           <div

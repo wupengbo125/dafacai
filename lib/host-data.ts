@@ -192,16 +192,30 @@ export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
 export const WORLD_LAB_OPTIONS: ThemeOption[] = [
   {
     key: 'lab_halo',
-    label: '光翼云镜',
-    swatch: '#D9C396',
-    swatchGradient: 'linear-gradient(135deg, #dce6f4 0%, #f2e5cf 55%, #d6c5e8 100%)',
-    topBarColor: '#dce6f4'
+    label: '碎钻粉紫',
+    swatch: '#B98AE0',
+    swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
+    topBarColor: '#ece0f4'
+  },
+  {
+    key: 'lab_canola',
+    label: '樱雾粉霞',
+    swatch: '#DE8BB3',
+    swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
+    topBarColor: '#f4e2ec'
+  },
+  {
+    key: 'lab_cow',
+    label: '星梦浅紫',
+    swatch: '#9B8CE0',
+    swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
+    topBarColor: '#e6dff5'
   },
   {
     key: 'lab_cloud',
     label: '极光晨雾',
     swatch: '#7FB3D9',
-    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f5e6d8 100%)',
+    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
     topBarColor: '#d9e8f8'
   },
   {
@@ -212,25 +226,11 @@ export const WORLD_LAB_OPTIONS: ThemeOption[] = [
     topBarColor: '#d6eef4'
   },
   {
-    key: 'lab_canola',
-    label: '琥珀朝霞',
-    swatch: '#D6A83A',
-    swatchGradient: 'linear-gradient(135deg, #f6e4d4 0%, #f5d6de 55%, #e4d9f2 100%)',
-    topBarColor: '#f6e4d4'
-  },
-  {
     key: 'lab_meadow',
     label: '青岚玉露',
     swatch: '#6BA368',
-    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #eef2dc 100%)',
+    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
     topBarColor: '#dcece4'
-  },
-  {
-    key: 'lab_cow',
-    label: '燕麦奶霜',
-    swatch: '#9B7B5E',
-    swatchGradient: 'linear-gradient(135deg, #f1e9df 0%, #f7f1e8 55%, #e7d9c9 100%)',
-    topBarColor: '#f1e9df'
   }
 ];
 

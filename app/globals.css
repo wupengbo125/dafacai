@@ -2643,6 +2643,134 @@ html[data-accent="lab_iceland"] .btn-hud-primary {
   }
 }
 
+
+/* 粉色 / 紫色系弥散渐变升级（零发黄、零僵硬悬浮，统一使用真实动画灵兽 + 通透毛玻璃卡） */
+html[data-accent="lab_halo"],
+body[data-accent="lab_halo"],
+html[data-mode="light"][data-accent="lab_halo"],
+html[data-mode="dark"][data-accent="lab_halo"] {
+  --bg-base: #ece0f4;
+  --panel-bg: rgba(255, 255, 255, 0.78);
+  --panel-sub-bg: rgba(247, 238, 253, 0.68);
+  --text-main: #2d233a;
+  --text-sub: #5b4b70;
+  --text-muted: #847499;
+  --btn-ink: #ffffff;
+  --primary: #9c6ec9;
+  --primary-bright: #8052b0;
+  --primary-rgb: 156, 110, 201;
+  --secondary: #e29cc4;
+  --secondary-rgb: 226, 156, 196;
+  --accent-wealth: #9c6ec9;
+  --positive: #2b8a70;
+  --border-subtle: rgba(156, 110, 201, 0.16);
+  --border-strong: rgba(156, 110, 201, 0.30);
+  --ghost-bg: rgba(156, 110, 201, 0.09);
+  color-scheme: light;
+}
+.world-card-halo {
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.84) 0%, rgba(252, 245, 255, 0.72) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 22px 48px -12px rgba(108, 66, 148, 0.18), inset 0 2px 12px rgba(255, 255, 255, 0.95);
+}
+html[data-accent="lab_halo"] .btn-hud-primary {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #c28ce8 0%, #9b6bc9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(155, 107, 201, 0.30);
+}
+.world-art-halo { background: linear-gradient(180deg, #ece0f4 0%, #f3dff0 52%, #e0e3fa 100%); }
+.world-art-halo .atmos-orb-a { background: radial-gradient(circle, rgba(248, 186, 224, 0.85), transparent 70%); }
+.world-art-halo .atmos-orb-b { background: radial-gradient(circle, rgba(196, 174, 248, 0.86), transparent 70%); }
+.world-art-halo .atmos-orb-c { background: radial-gradient(circle, rgba(182, 214, 252, 0.72), transparent 70%); }
+
+html[data-accent="lab_canola"],
+body[data-accent="lab_canola"],
+html[data-mode="light"][data-accent="lab_canola"],
+html[data-mode="dark"][data-accent="lab_canola"] {
+  --bg-base: #f4e2ec;
+  --panel-bg: rgba(255, 255, 255, 0.80);
+  --panel-sub-bg: rgba(253, 240, 247, 0.70);
+  --text-main: #382230;
+  --text-sub: #6b4b5e;
+  --text-muted: #967488;
+  --btn-ink: #ffffff;
+  --primary: #cc6d9b;
+  --primary-bright: #b05280;
+  --primary-rgb: 204, 109, 155;
+  --secondary: #b69ae0;
+  --secondary-rgb: 182, 154, 224;
+  --accent-wealth: #cc6d9b;
+  --positive: #2b8a70;
+  --border-subtle: rgba(204, 109, 155, 0.16);
+  --border-strong: rgba(204, 109, 155, 0.30);
+  --ghost-bg: rgba(204, 109, 155, 0.09);
+  color-scheme: light;
+}
+.world-card-canola {
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 246, 250, 0.74) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 22px 48px -12px rgba(158, 78, 118, 0.16), inset 0 2px 12px rgba(255, 255, 255, 0.96);
+}
+html[data-accent="lab_canola"] .btn-hud-primary {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #e48bb8 0%, #c86898 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(200, 104, 152, 0.28);
+}
+.world-art-canola { background: linear-gradient(180deg, #f4e2ec 0%, #f8dfeb 52%, #e8dff6 100%); }
+.world-art-canola .atmos-orb-a { background: radial-gradient(circle, rgba(252, 186, 218, 0.88), transparent 70%); }
+.world-art-canola .atmos-orb-b { background: radial-gradient(circle, rgba(214, 186, 248, 0.82), transparent 70%); }
+.world-art-canola .atmos-orb-c { background: radial-gradient(circle, rgba(255, 236, 246, 0.88), transparent 70%); }
+
+html[data-accent="lab_cow"],
+body[data-accent="lab_cow"],
+html[data-mode="light"][data-accent="lab_cow"],
+html[data-mode="dark"][data-accent="lab_cow"] {
+  --bg-base: #e6dff5;
+  --panel-bg: rgba(255, 255, 255, 0.80);
+  --panel-sub-bg: rgba(242, 238, 253, 0.70);
+  --text-main: #25223b;
+  --text-sub: #4e4a6e;
+  --text-muted: #787499;
+  --btn-ink: #ffffff;
+  --primary: #7c6ed0;
+  --primary-bright: #6052b5;
+  --primary-rgb: 124, 110, 208;
+  --secondary: #8eb8e8;
+  --secondary-rgb: 142, 184, 232;
+  --accent-wealth: #7c6ed0;
+  --positive: #26876c;
+  --border-subtle: rgba(124, 110, 208, 0.16);
+  --border-strong: rgba(124, 110, 208, 0.30);
+  --ghost-bg: rgba(124, 110, 208, 0.09);
+  color-scheme: light;
+}
+.world-card-cow {
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 0%, rgba(246, 244, 255, 0.74) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 22px 48px -12px rgba(78, 66, 148, 0.16), inset 0 2px 12px rgba(255, 255, 255, 0.96);
+}
+html[data-accent="lab_cow"] .btn-hud-primary {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #9b8ee8 0%, #7869cc 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(120, 105, 204, 0.28);
+}
+.world-art-cow { background: linear-gradient(180deg, #e6dff5 0%, #e1e0f8 52%, #dbeaf9 100%); }
+.world-art-cow .atmos-orb-a { background: radial-gradient(circle, rgba(186, 172, 248, 0.86), transparent 70%); }
+.world-art-cow .atmos-orb-b { background: radial-gradient(circle, rgba(168, 210, 252, 0.84), transparent 70%); }
+.world-art-cow .atmos-orb-c { background: radial-gradient(circle, rgba(232, 198, 246, 0.76), transparent 70%); }
+
 /* ==========================================================================
    11. 高定 2.5D 神兽浮动振翅与全局确认完成绕卡飞舞动画
    ========================================================================== */
