@@ -35,6 +35,8 @@ const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
 /**
  * 真实多动作序列帧灵兽引擎（4 只灵兽独立 4x3 精灵图 + 16~17fps 高帧率 + 陆行奔跑 / 空中飞降双物理状态机）
  */
+const CALM_GLIDE_SPIRITS = new Set<SpiritKey>(['scroll', 'lantern', 'mech', 'coin']);
+
 const FLYING_SPIRITS = new Set<SpiritKey>([
   'crane',
   'phoenix',
@@ -179,7 +181,7 @@ function SpriteRunnerPet({
       s.y = s.p0y;
       s.facing = landX >= s.p0x ? 1 : -1;
       s.flightT = 0;
-      s.flightDuration = 1.25;
+      s.flightDuration = CALM_GLIDE_SPIRITS.has(spirit) ? 2.35 : 1.85;
       s.action = 'move';
       s.frame = 0;
       s.frameAcc = 0;
@@ -224,8 +226,8 @@ function SpriteRunnerPet({
       const flyer = FLYING_SPIRITS.has(spirit);
 
       if (s.action === 'jump') {
-        s.frameAcc += dt * 12; // 12 fps 欢呼跃起
-        s.jumpProgress += dt * 2.2;
+        s.frameAcc += dt * 8.5; // 8.5 fps 舒缓欢呼跃起
+        s.jumpProgress += dt * 1.7;
         // 庆祝时轻盈腾空弧线
         s.y = flyer ? -Math.abs(Math.sin(s.jumpProgress * Math.PI)) * 34 : 0;
         s.tilt = 0;
@@ -264,8 +266,9 @@ function SpriteRunnerPet({
           s.x = nx;
           s.y = ny;
 
-          // 高帧率振翅：爬升/俯冲 17fps，临近落地稍缓 12fps
-          const wingFps = u > 0.78 ? 12.5 : 17;
+          // 舒缓振翅/游动帧率：锦鲤/水母/灵鲸/灵龟更从容丝滑（6.5fps），其余飞行灵宠 9.5fps
+          const isCalm = CALM_GLIDE_SPIRITS.has(spirit);
+          const wingFps = isCalm ? (u > 0.78 ? 5.5 : 6.8) : (u > 0.78 ? 7.8 : 9.8);
           s.frameAcc += dt * wingFps;
           if (s.frameAcc >= 1) {
             s.frameAcc -= 1;
@@ -286,7 +289,7 @@ function SpriteRunnerPet({
           // 陆行九尾白狐：高帧率 16fps 真实迈腿小跑，带起停缓冲
           const diff = s.targetX - s.x;
           const dist = Math.abs(diff);
-          const speed = dist < 26 ? 92 : 138;
+          const speed = dist < 26 ? 62 : 92;
           if (dist <= speed * dt + 1.5) {
             s.x = Math.max(4, Math.min(maxX, s.targetX));
             s.y = 0;
@@ -302,7 +305,7 @@ function SpriteRunnerPet({
             s.x = Math.max(4, Math.min(maxX, s.x + dir * speed * dt));
             s.y = 0;
             s.tilt = 0;
-            s.frameAcc += dt * 16; // 16 fps 丝滑迈腿奔跑
+            s.frameAcc += dt * 10.5; // 10.5 fps 舒缓迈腿小跑
             if (s.frameAcc >= 1) {
               s.frameAcc -= 1;
               s.frame = (s.frame + 1) % 4;
@@ -315,7 +318,7 @@ function SpriteRunnerPet({
         s.tilt = 0;
         s.stateTimer += dt;
         const seq = [0, 1, 0, 2, 0, 3];
-        s.frame = seq[Math.floor(s.stateTimer * 2.1) % seq.length];
+        s.frame = seq[Math.floor(s.stateTimer * 1.45) % seq.length];
 
         if (s.stateTimer >= s.nextSitDuration) {
           const nextX = pickNewTargetX(s.x, maxX);
@@ -329,7 +332,7 @@ function SpriteRunnerPet({
             s.p1x = (s.x + nextX) * 0.5 + (Math.random() - 0.5) * 44;
             s.p1y = highArc ? -(76 + Math.random() * 44) : -(50 + Math.random() * 24);
             s.flightT = 0;
-            s.flightDuration = 1.15 + Math.random() * 0.45;
+            s.flightDuration = CALM_GLIDE_SPIRITS.has(spirit) ? 2.15 + Math.random() * 0.65 : 1.72 + Math.random() * 0.55;
             s.facing = nextX >= s.x ? 1 : -1;
           } else {
             s.targetX = nextX;

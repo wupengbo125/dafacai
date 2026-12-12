@@ -7,7 +7,6 @@ import {
   SOUND_OPTIONS,
   SPIRIT_OPTIONS,
   TIERED_SKIN_OPTIONS,
-  WORLD_LAB_OPTIONS,
   calcTaskReward,
   formatCompactAmount,
   getNextWealthRank,
@@ -367,15 +366,7 @@ export function SettingsModal({
                   const curRank = getWealthRank(coins);
                   const nextRank = getNextWealthRank(coins);
                   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
-                  const swatchBg: Record<string, string> = {
-                    jade: 'linear-gradient(135deg, #9ec4b8, #6fa395, #4b7368)',
-                    celestial: 'linear-gradient(135deg, #c2d8e8, #7fa6c4, #557691)',
-                    amethyst: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
-                    aurora: 'linear-gradient(135deg, #d8bfb4, #b88e7d, #876354)',
-                    sovereign: 'linear-gradient(135deg, #e6d6b0, #c8ad72, #917946)'
-                  };
                   const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
-                  const labSkins = WORLD_LAB_OPTIONS;
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -410,8 +401,8 @@ export function SettingsModal({
                               <div className="flex items-center justify-between gap-1.5 mb-0.5">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
                                   <span
-                                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
-                                    style={{ background: swatchBg[opt.key] || opt.swatch }}
+                                    className="w-3 h-3 rounded-full shrink-0 border border-line-strong"
+                                    style={{ background: opt.swatchGradient || opt.swatch }}
                                   />
                                   <span className="truncate">{opt.label}</span>
                                 </span>
@@ -425,62 +416,20 @@ export function SettingsModal({
                               </div>
                               <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
                                 {active
-                                  ? opt.rankLabel
-                                    ? `已启用 · ${opt.rankLabel}`
+                                  ? minCoins > 0
+                                    ? `已启用 · ${opt.tierTag}`
                                     : '已启用'
                                   : previewing
                                     ? `预览中 · 需 ${opt.tierTag}`
                                     : minCoins <= 0
-                                      ? '经典主题'
+                                      ? '免费主题'
                                       : unlocked
-                                        ? `${opt.rankLabel} · ${opt.tierTag}`
+                                        ? `已解锁 · ${opt.tierTag}`
                                         : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
                               </div>
                             </button>
                           );
                         })}
-                      </div>
-
-                      <div className="pt-3 mt-3 border-t border-line">
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[13px] font-medium text-text-sub">皮肤实验室</span>
-                          <span className="text-[11px] text-text-muted">挑中可转正</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {labSkins.map((opt) => {
-                            const active = styleTheme === opt.key;
-                            return (
-                              <button
-                                key={opt.key}
-                                type="button"
-                                onClick={() => onSetStyle(opt.key)}
-                                className={`p-1.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                                  active
-                                    ? 'border-primary bg-primary/15 text-glow'
-                                    : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                                }`}
-                              >
-                                {opt.swatchGradient ? (
-                                  <span
-                                    className="w-6 h-6 rounded-lg shrink-0 border border-white/40 shadow-sm"
-                                    style={{ background: opt.swatchGradient }}
-                                  />
-                                ) : (
-                                  <span
-                                    className="w-2.5 h-2.5 rounded-full shrink-0 ml-1 border border-line-strong"
-                                    style={{ background: opt.swatch }}
-                                  />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-xs font-bold truncate">{opt.label}</div>
-                                  <div className="text-[10px] text-text-muted truncate mt-0.5">
-                                    {active ? '已启用' : '点击体验'}
-                                  </div>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
                       </div>
                     </>
                   );

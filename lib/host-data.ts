@@ -1,7 +1,6 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
 export type AccentTheme =
-  | 'gold'
   | 'cyber'
   | 'moss'
   | 'mist'
@@ -43,9 +42,8 @@ export const WEALTH_RANKS: WealthRank[] = [
   { key: 'novice', label: '初级打工人', minCoins: 0, tierTag: '起步' },
   { key: 'ten_k', label: '万元户', minCoins: 10_000, tierTag: '¥1万' },
   { key: 'hundred_k', label: '资深打工人', minCoins: 100_000, tierTag: '¥10万' },
-  { key: 'million', label: '高级打工人', minCoins: 1_000_000, tierTag: '¥100万' },
-  { key: 'ten_million', label: '财务自由者', minCoins: 10_000_000, tierTag: '¥1000万' },
-  { key: 'hundred_million', label: '亿万主宰', minCoins: 100_000_000, tierTag: '¥1亿' }
+  { key: 'million', label: '百万达人', minCoins: 1_000_000, tierTag: '¥100万' },
+  { key: 'ten_million', label: '千万主宰', minCoins: 10_000_000, tierTag: '¥1000万' }
 ];
 
 export function getWealthRank(coins: number): WealthRank {
@@ -90,11 +88,10 @@ export const MODE_BG: Record<ResolvedThemeMode, string> = {
 };
 
 export const BASE_ACCENT_OPTIONS: ThemeOption[] = [
-  { key: 'gold', label: '曜金', swatch: '#C9A24B' },
+  { key: 'mist', label: '雾蓝', swatch: '#7296BA' },
   { key: 'cyber', label: '青石', swatch: '#4FACB8' },
   { key: 'moss', label: '松烟', swatch: '#78A388' },
-  { key: 'mist', label: '雾蓝', swatch: '#7296BA' },
-  { key: 'mauve', label: '藕灰', swatch: '#A88AA2' }
+  { key: 'mauve', label: '藕灰', swatch: '#C49FC0' }
 ];
 
 export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
@@ -102,85 +99,9 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = [
     key: 'jade',
     label: '青瓷战术',
     swatch: '#6FA395',
-    minCoins: 10_000,
-    tierTag: '¥1万',
-    rankLabel: '万元户'
-  },
-  {
-    key: 'celestial',
-    label: '雾岚空间',
-    swatch: '#7FA6C4',
-    minCoins: 100_000,
-    tierTag: '¥10万',
-    rankLabel: '资深打工人'
-  },
-  {
-    key: 'amethyst',
-    label: '灰紫星谕',
-    swatch: '#9E8FB2',
-    minCoins: 1_000_000,
-    tierTag: '¥100万',
-    rankLabel: '高级打工人'
-  },
-  {
-    key: 'aurora',
-    label: '暮砂时计',
-    swatch: '#B88E7D',
-    minCoins: 10_000_000,
-    tierTag: '¥1000万',
-    rankLabel: '财务自由者'
-  },
-  {
-    key: 'sovereign',
-    label: '星曜御令',
-    swatch: '#B8C4E8',
-    swatchGradient: 'linear-gradient(135deg, #1b1f33 0%, #8f9ed4 52%, #d8c8f5 100%)',
-    minCoins: 100_000_000,
-    tierTag: '¥1亿',
-    rankLabel: '亿万主宰'
-  }
-];
-
-export const WORLD_LAB_OPTIONS: ThemeOption[] = [
-  {
-    key: 'lab_halo',
-    label: '碎钻粉紫',
-    swatch: '#B98AE0',
-    swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
-    topBarColor: '#ece0f4',
-    topBarColorDark: '#120d1d'
-  },
-  {
-    key: 'lab_canola',
-    label: '樱雾粉霞',
-    swatch: '#DE8BB3',
-    swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
-    topBarColor: '#f4e2ec',
-    topBarColorDark: '#190d16'
-  },
-  {
-    key: 'lab_cow',
-    label: '星梦浅紫',
-    swatch: '#9B8CE0',
-    swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
-    topBarColor: '#e6dff5',
-    topBarColorDark: '#0f1022'
-  },
-  {
-    key: 'lab_cloud',
-    label: '极光晨雾',
-    swatch: '#7FB3D9',
-    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
-    topBarColor: '#d9e8f8',
-    topBarColorDark: '#0c1322'
-  },
-  {
-    key: 'lab_crystal',
-    label: '琉璃水波',
-    swatch: '#73B9D9',
-    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
-    topBarColor: '#d6eef4',
-    topBarColorDark: '#0a1620'
+    swatchGradient: 'linear-gradient(135deg, #9ec4b8, #6fa395, #4b7368)',
+    minCoins: 5_000,
+    tierTag: '¥5千'
   },
   {
     key: 'lab_meadow',
@@ -188,14 +109,97 @@ export const WORLD_LAB_OPTIONS: ThemeOption[] = [
     swatch: '#6BA368',
     swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #e4e8f5 100%)',
     topBarColor: '#dcece4',
-    topBarColorDark: '#0b1815'
+    topBarColorDark: '#0b1815',
+    minCoins: 15_000,
+    tierTag: '¥1.5万'
+  },
+  {
+    key: 'celestial',
+    label: '雾岚空间',
+    swatch: '#7FA6C4',
+    swatchGradient: 'linear-gradient(135deg, #c2d8e8, #7fa6c4, #557691)',
+    minCoins: 40_000,
+    tierTag: '¥4万'
+  },
+  {
+    key: 'lab_cloud',
+    label: '极光晨雾',
+    swatch: '#7FB3D9',
+    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f2e2ee 100%)',
+    topBarColor: '#d9e8f8',
+    topBarColorDark: '#0c1322',
+    minCoins: 90_000,
+    tierTag: '¥9万'
+  },
+  {
+    key: 'amethyst',
+    label: '灰紫星谕',
+    swatch: '#9E8FB2',
+    swatchGradient: 'linear-gradient(135deg, #cbc0d9, #9e8fb2, #6f6382)',
+    minCoins: 180_000,
+    tierTag: '¥18万'
+  },
+  {
+    key: 'lab_crystal',
+    label: '琉璃水波',
+    swatch: '#73B9D9',
+    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
+    topBarColor: '#d6eef4',
+    topBarColorDark: '#0a1620',
+    minCoins: 360_000,
+    tierTag: '¥36万'
+  },
+  {
+    key: 'lab_cow',
+    label: '星梦浅紫',
+    swatch: '#9B8CE0',
+    swatchGradient: 'linear-gradient(135deg, #e6dff5 0%, #dcd8f8 52%, #d8e8f8 100%)',
+    topBarColor: '#e6dff5',
+    topBarColorDark: '#0f1022',
+    minCoins: 700_000,
+    tierTag: '¥70万'
+  },
+  {
+    key: 'aurora',
+    label: '暮砂时计',
+    swatch: '#B88E7D',
+    swatchGradient: 'linear-gradient(135deg, #d8bfb4, #b88e7d, #876354)',
+    minCoins: 1_400_000,
+    tierTag: '¥140万'
+  },
+  {
+    key: 'lab_canola',
+    label: '樱雾粉霞',
+    swatch: '#DE8BB3',
+    swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
+    topBarColor: '#f4e2ec',
+    topBarColorDark: '#190d16',
+    minCoins: 2_800_000,
+    tierTag: '¥280万'
+  },
+  {
+    key: 'lab_halo',
+    label: '碎钻粉紫',
+    swatch: '#B98AE0',
+    swatchGradient: 'linear-gradient(135deg, #ece0f4 0%, #f5d8ea 52%, #d8dcf8 100%)',
+    topBarColor: '#ece0f4',
+    topBarColorDark: '#120d1d',
+    minCoins: 5_000_000,
+    tierTag: '¥500万'
+  },
+  {
+    key: 'sovereign',
+    label: '星曜御令',
+    swatch: '#B8C4E8',
+    swatchGradient: 'linear-gradient(135deg, #1b1f33 0%, #8f9ed4 52%, #d8c8f5 100%)',
+    minCoins: 10_000_000,
+    tierTag: '¥1000万'
   }
 ];
 
 export const ACCENT_OPTIONS: ThemeOption[] = [
   ...BASE_ACCENT_OPTIONS,
-  ...TIERED_SKIN_OPTIONS,
-  ...WORLD_LAB_OPTIONS
+  ...TIERED_SKIN_OPTIONS
 ];
 
 export const THEME_OPTIONS = ACCENT_OPTIONS;
@@ -288,7 +292,7 @@ const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
 const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
 
 export function normalizeStyleTheme(raw: unknown): AccentTheme {
-  if (raw === 'oat') return 'gold';
+  if (raw === 'oat' || raw === 'gold' || raw === 'clay') return 'mist';
   return ACCENT_OPTIONS.some((t) => t.key === raw) ? (raw as AccentTheme) : 'mist';
 }
 
@@ -337,31 +341,30 @@ export interface CompanionState {
 
 export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'fox', label: '九尾白狐', title: '霜雪灵狐', minCoins: 8_000, tierTag: '¥8千', category: 'mythical', motion: 'run' },
-  { key: 'crane', label: '云岫仙鹤', title: '丹顶云鹤', minCoins: 80_000, tierTag: '¥8万', category: 'mythical', motion: 'fly' },
-  { key: 'phoenix', label: '碧霄青鸾', title: '青玉仙鸾', minCoins: 800_000, tierTag: '¥80万', category: 'mythical', motion: 'fly' },
-  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 8_000_000, tierTag: '¥800万', category: 'mythical', motion: 'fly' }
+  { key: 'crane', label: '云岫仙鹤', title: '星辉云鹤', minCoins: 60_000, tierTag: '¥6万', category: 'mythical', motion: 'fly' },
+  { key: 'phoenix', label: '碧霄青鸾', title: '虹羽青鸾', minCoins: 1_000_000, tierTag: '¥100万', category: 'mythical', motion: 'fly' },
+  { key: 'dragon', label: '星渊应龙', title: '星辉灵龙', minCoins: 9_000_000, tierTag: '¥900万', category: 'mythical', motion: 'fly' }
 ];
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
-  { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
-  { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'butterfly_dress', label: '幻梦蝶灵·纱裙', title: '纱裙彩蝶灵', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
-  { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 0, tierTag: '卡面奔跑', category: 'system', motion: 'run' },
-  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' },
-  { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 0, tierTag: '空中巡飞', category: 'system', motion: 'fly' }
+  { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '免费 · 奔跑', category: 'system', motion: 'run' },
+  { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 0, tierTag: '免费 · 巡飞', category: 'system', motion: 'fly' },
+  { key: 'butterfly_dress', label: '霓裳蝶灵', title: '轻纱彩蝶灵', minCoins: 0, tierTag: '免费 · 巡飞', category: 'system', motion: 'fly' },
+  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 2_000, tierTag: '¥2千', category: 'system', motion: 'run' },
+  { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 25_000, tierTag: '¥2.5万', category: 'system', motion: 'fly' },
+  { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', category: 'system', motion: 'fly' },
+  { key: 'lantern', label: '霓裳水母', title: '极光莲母', minCoins: 260_000, tierTag: '¥26万', category: 'system', motion: 'fly' },
+  { key: 'sword', label: '霜月灵鹿', title: '晶角灵鹿', minCoins: 500_000, tierTag: '¥50万', category: 'system', motion: 'run' },
+  { key: 'coin', label: '玄光灵龟', title: '琉璃玄龟', minCoins: 2_000_000, tierTag: '¥200万', category: 'system', motion: 'fly' },
+  { key: 'clock', label: '极光灵蛾', title: '彩翼月蛾', minCoins: 3_800_000, tierTag: '¥380万', category: 'system', motion: 'fly' },
+  { key: 'orb', label: '星穹天马', title: '虹翼天马', minCoins: 6_500_000, tierTag: '¥650万', category: 'system', motion: 'fly' },
+  { key: 'mech', label: '星海灵鲸', title: '极光星鲸', minCoins: 8_000_000, tierTag: '¥800万', category: 'system', motion: 'fly' }
 ];
 
 export const SPIRIT_OPTIONS: SpiritOption[] = [
-  SYSTEM_SPIRIT_OPTIONS[0],
-  ...MYTHICAL_SPIRIT_OPTIONS,
-  ...SYSTEM_SPIRIT_OPTIONS.slice(1)
-];
+  ...SYSTEM_SPIRIT_OPTIONS,
+  ...MYTHICAL_SPIRIT_OPTIONS
+].sort((a, b) => a.minCoins - b.minCoins);
 
 export function getSpiritOption(key: SpiritKey): SpiritOption {
   return SPIRIT_OPTIONS.find((item) => item.key === key) || SPIRIT_OPTIONS[0];

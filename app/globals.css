@@ -65,16 +65,6 @@ body[data-mode="light"] {
 }
 
 /* 强调色（深色与默认基准） */
-html[data-accent="gold"],
-body[data-accent="gold"] {
-  --primary: #c9a24b;
-  --primary-bright: #dfc078;
-  --primary-rgb: 201, 162, 75;
-  --secondary: #8c6d2e;
-  --secondary-rgb: 140, 109, 46;
-  --accent-wealth: #c9a24b;
-}
-
 html[data-accent="cyber"],
 body[data-accent="cyber"] {
   --primary: #4facb8;
@@ -108,25 +98,15 @@ body[data-accent="mist"] {
 
 html[data-accent="mauve"],
 body[data-accent="mauve"] {
-  --primary: #a88aa2;
-  --primary-bright: #c5adc0;
-  --primary-rgb: 168, 138, 162;
-  --secondary: #7c6277;
-  --secondary-rgb: 124, 98, 119;
-  --accent-wealth: #a88aa2;
+  --primary: #c49fc0;
+  --primary-bright: #dfbedb;
+  --primary-rgb: 196, 159, 192;
+  --secondary: #9a7496;
+  --secondary-rgb: 154, 116, 150;
+  --accent-wealth: #c49fc0;
 }
 
 /* 浅色模式下的高对比度强调色覆写 */
-html[data-mode="light"][data-accent="gold"],
-body[data-mode="light"][data-accent="gold"] {
-  --primary: #9c7429;
-  --primary-bright: #7d5b1d;
-  --primary-rgb: 156, 116, 41;
-  --secondary: #b59252;
-  --secondary-rgb: 181, 146, 82;
-  --accent-wealth: #9c7429;
-}
-
 html[data-mode="light"][data-accent="cyber"],
 body[data-mode="light"][data-accent="cyber"] {
   --primary: #2d7f8c;
@@ -159,12 +139,12 @@ body[data-mode="light"][data-accent="mist"] {
 
 html[data-mode="light"][data-accent="mauve"],
 body[data-mode="light"][data-accent="mauve"] {
-  --primary: #7e5f78;
-  --primary-bright: #64495f;
-  --primary-rgb: 126, 95, 120;
-  --secondary: #9d8097;
-  --secondary-rgb: 157, 128, 151;
-  --accent-wealth: #7e5f78;
+  --primary: #996d94;
+  --primary-bright: #7d5378;
+  --primary-rgb: 153, 109, 148;
+  --secondary: #ba90b5;
+  --secondary-rgb: 186, 144, 181;
+  --accent-wealth: #996d94;
 }
 
 /* ==========================================================================
@@ -866,12 +846,13 @@ html[data-mode="light"][data-accent="sovereign"] .btn-hud-primary {
   color: #ffffff;
 }
 
-/* 全系 5 款高阶付费皮肤（青瓷战术 / 雾岚空间 / 灰紫星谕 / 暮砂时计 / 星曜御令）统一应用流光扫过主按钮动效 */
+/* 全系 11 款高阶付费皮肤（含 6 套转正弥散渐变）统一应用从左往右一闪而过流光主按钮动效 */
 html[data-accent="jade"] .btn-hud-primary,
 html[data-accent="celestial"] .btn-hud-primary,
 html[data-accent="amethyst"] .btn-hud-primary,
 html[data-accent="aurora"] .btn-hud-primary,
-html[data-accent="sovereign"] .btn-hud-primary {
+html[data-accent="sovereign"] .btn-hud-primary,
+html[data-accent^="lab_"] .btn-hud-primary {
   position: relative;
   overflow: hidden;
 }
@@ -879,7 +860,8 @@ html[data-accent="jade"] .btn-hud-primary::after,
 html[data-accent="celestial"] .btn-hud-primary::after,
 html[data-accent="amethyst"] .btn-hud-primary::after,
 html[data-accent="aurora"] .btn-hud-primary::after,
-html[data-accent="sovereign"] .btn-hud-primary::after {
+html[data-accent="sovereign"] .btn-hud-primary::after,
+html[data-accent^="lab_"] .btn-hud-primary::after {
   content: '';
   position: absolute;
   inset: 0;

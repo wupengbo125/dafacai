@@ -232,11 +232,17 @@ async function loadAuthedAccount(
 }
 
 const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'jade', minCoins: 10_000 },
-  { key: 'celestial', minCoins: 100_000 },
-  { key: 'amethyst', minCoins: 1_000_000 },
-  { key: 'aurora', minCoins: 10_000_000 },
-  { key: 'sovereign', minCoins: 100_000_000 }
+  { key: 'jade', minCoins: 5_000 },
+  { key: 'lab_meadow', minCoins: 15_000 },
+  { key: 'celestial', minCoins: 40_000 },
+  { key: 'lab_cloud', minCoins: 90_000 },
+  { key: 'amethyst', minCoins: 180_000 },
+  { key: 'lab_crystal', minCoins: 360_000 },
+  { key: 'lab_cow', minCoins: 700_000 },
+  { key: 'aurora', minCoins: 1_400_000 },
+  { key: 'lab_canola', minCoins: 2_800_000 },
+  { key: 'lab_halo', minCoins: 5_000_000 },
+  { key: 'sovereign', minCoins: 10_000_000 }
 ];
 
 function enforceStyleEligibility(state: Record<string, unknown>): void {
@@ -270,25 +276,25 @@ function enforceSoundEligibility(state: Record<string, unknown>): void {
 }
 
 const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
+  { key: 'tea', minCoins: 2_000 },
   { key: 'fox', minCoins: 8_000 },
-  { key: 'crane', minCoins: 80_000 },
-  { key: 'phoenix', minCoins: 800_000 },
-  { key: 'dragon', minCoins: 8_000_000 }
+  { key: 'cloud', minCoins: 25_000 },
+  { key: 'crane', minCoins: 60_000 },
+  { key: 'scroll', minCoins: 130_000 },
+  { key: 'lantern', minCoins: 260_000 },
+  { key: 'sword', minCoins: 500_000 },
+  { key: 'phoenix', minCoins: 1_000_000 },
+  { key: 'coin', minCoins: 2_000_000 },
+  { key: 'clock', minCoins: 3_800_000 },
+  { key: 'orb', minCoins: 6_500_000 },
+  { key: 'mech', minCoins: 8_000_000 },
+  { key: 'dragon', minCoins: 9_000_000 }
 ];
 
 const FREE_SPIRIT_KEYS = new Set<string>([
   'mycat',
   'butterfly',
-  'butterfly_dress',
-  'orb',
-  'scroll',
-  'lantern',
-  'sword',
-  'mech',
-  'cloud',
-  'tea',
-  'coin',
-  'clock'
+  'butterfly_dress'
 ]);
 
 function enforceCompanionEligibility(state: Record<string, unknown>): void {
