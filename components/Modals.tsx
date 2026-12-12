@@ -461,15 +461,11 @@ export function SettingsModal({
                                     : 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
                                 }`}
                               >
-                                {opt.artSrc ? (
-                                  <div className="w-8 h-9 rounded-lg overflow-hidden shrink-0 border border-line-strong bg-bg-base">
-                                    <img
-                                      src={opt.artSrc}
-                                      alt={opt.label}
-                                      className="w-full h-full object-cover"
-                                      loading="lazy"
-                                    />
-                                  </div>
+                                {opt.swatchGradient ? (
+                                  <span
+                                    className="w-6 h-6 rounded-lg shrink-0 border border-white/40 shadow-sm"
+                                    style={{ background: opt.swatchGradient }}
+                                  />
                                 ) : (
                                   <span
                                     className="w-2.5 h-2.5 rounded-full shrink-0 ml-1 border border-line-strong"

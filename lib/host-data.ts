@@ -49,6 +49,8 @@ export interface ThemeOption {
   key: AccentTheme;
   label: string;
   swatch: string;
+  swatchGradient?: string;
+  topBarColor?: string;
   minCoins?: number;
   tierTag?: string;
   rankLabel?: string;
@@ -188,17 +190,83 @@ export const CONCEPT_LAB_OPTIONS: ThemeOption[] = [
 ];
 
 export const WORLD_LAB_OPTIONS: ThemeOption[] = [
-  { key: 'lab_halo', label: '光翼云镜', swatch: '#D9C396', artSrc: '/lab-skins/halo.webp' },
-  { key: 'lab_dunhuang', label: '敦煌飞天', swatch: '#3F7D8C', artSrc: '/lab-skins/dunhuang.webp' },
-  { key: 'lab_kyoto', label: '京都苔寺', swatch: '#4F7A5A', artSrc: '/lab-skins/kyoto.webp' },
-  { key: 'lab_venice', label: '威尼斯琉璃', swatch: '#D6A154', artSrc: '/lab-skins/venice.webp' },
-  { key: 'lab_iceland', label: '冰岛黑滩', swatch: '#6F98B2', artSrc: '/lab-skins/iceland.webp' },
-  { key: 'lab_cloud', label: '软绵云海', swatch: '#7FB3D9', artSrc: '/lab-skins/cloud.webp' },
-  { key: 'lab_meadow', label: '晴日青草', swatch: '#6BA368', artSrc: '/lab-skins/meadow.webp' },
-  { key: 'lab_canola', label: '盛夏油菜花', swatch: '#D6A83A', artSrc: '/lab-skins/canola.webp' },
-  { key: 'lab_cow', label: '奶油奶牛', swatch: '#5E4230', artSrc: '/lab-skins/cow.webp' },
-  { key: 'lab_crystal', label: '晶莹剔透', swatch: '#73B9D9', artSrc: '/lab-skins/crystal.webp' },
-  { key: 'lab_guofeng', label: '烟雨国风', swatch: '#5F847B', artSrc: '/lab-skins/guofeng.webp' }
+  {
+    key: 'lab_halo',
+    label: '光翼云镜',
+    swatch: '#D9C396',
+    swatchGradient: 'linear-gradient(135deg, #dce6f4 0%, #f2e5cf 55%, #d6c5e8 100%)',
+    topBarColor: '#dce6f4'
+  },
+  {
+    key: 'lab_cloud',
+    label: '极光晨雾',
+    swatch: '#7FB3D9',
+    swatchGradient: 'linear-gradient(135deg, #d9e8f8 0%, #e4dbf5 55%, #f5e6d8 100%)',
+    topBarColor: '#d9e8f8'
+  },
+  {
+    key: 'lab_crystal',
+    label: '琉璃水波',
+    swatch: '#73B9D9',
+    swatchGradient: 'linear-gradient(135deg, #d6eef4 0%, #c8e6f5 55%, #e5e0f7 100%)',
+    topBarColor: '#d6eef4'
+  },
+  {
+    key: 'lab_canola',
+    label: '琥珀朝霞',
+    swatch: '#D6A83A',
+    swatchGradient: 'linear-gradient(135deg, #f6e4d4 0%, #f5d6de 55%, #e4d9f2 100%)',
+    topBarColor: '#f6e4d4'
+  },
+  {
+    key: 'lab_meadow',
+    label: '青岚玉露',
+    swatch: '#6BA368',
+    swatchGradient: 'linear-gradient(135deg, #dcece4 0%, #d4e8ec 55%, #eef2dc 100%)',
+    topBarColor: '#dcece4'
+  },
+  {
+    key: 'lab_guofeng',
+    label: '烟雨青瓷',
+    swatch: '#5F847B',
+    swatchGradient: 'linear-gradient(135deg, #d8e3e6 0%, #e3e8ea 55%, #d5e2df 100%)',
+    topBarColor: '#d8e3e6'
+  },
+  {
+    key: 'lab_cow',
+    label: '燕麦奶霜',
+    swatch: '#9B7B5E',
+    swatchGradient: 'linear-gradient(135deg, #f1e9df 0%, #f7f1e8 55%, #e7d9c9 100%)',
+    topBarColor: '#f1e9df'
+  },
+  {
+    key: 'lab_dunhuang',
+    label: '暮色星云',
+    swatch: '#7D6EB8',
+    swatchGradient: 'linear-gradient(135deg, #11162a 0%, #2a224a 55%, #4a2d4c 100%)',
+    topBarColor: '#11162a'
+  },
+  {
+    key: 'lab_kyoto',
+    label: '松影极夜',
+    swatch: '#3D8C72',
+    swatchGradient: 'linear-gradient(135deg, #0c1a18 0%, #14332d 55%, #1a3a42 100%)',
+    topBarColor: '#0c1a18'
+  },
+  {
+    key: 'lab_venice',
+    label: '鎏金夜幕',
+    swatch: '#D6A154',
+    swatchGradient: 'linear-gradient(135deg, #101628 0%, #1d2948 55%, #3d2e1e 100%)',
+    topBarColor: '#101628'
+  },
+  {
+    key: 'lab_iceland',
+    label: '冰川极光',
+    swatch: '#5DA9C9',
+    swatchGradient: 'linear-gradient(135deg, #0f1c29 0%, #15354a 55%, #2a2952 100%)',
+    topBarColor: '#0f1c29'
+  }
 ];
 
 export const ACCENT_OPTIONS: ThemeOption[] = [
@@ -261,6 +329,12 @@ export function resolveAllowedSoundTheme(
 
 export function getThemeOption(key: StyleTheme): ThemeOption {
   return ACCENT_OPTIONS.find((t) => t.key === key) || BASE_ACCENT_OPTIONS[4];
+}
+
+export function getThemeTopBarColor(key: StyleTheme, resolvedMode: ResolvedThemeMode): string {
+  const opt = getThemeOption(key);
+  if (opt.topBarColor) return opt.topBarColor;
+  return MODE_BG[resolvedMode];
 }
 
 export function isThemeUnlocked(key: StyleTheme, coins: number): boolean {

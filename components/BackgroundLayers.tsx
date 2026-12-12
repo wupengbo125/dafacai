@@ -13,14 +13,10 @@ export function BackgroundLayers({ styleTheme }: { styleTheme: StyleTheme }) {
     <>
       {isWorldLab && (
         <div className={`world-art-stage world-art-${worldSlug}`} aria-hidden="true">
-          <img
-            src={`/lab-skins/${worldSlug}.webp`}
-            alt=""
-            className="world-art-img"
-            decoding="async"
-            fetchPriority="high"
-          />
-          <div className="world-art-veil" />
+          <div className="atmos-orb atmos-orb-a" />
+          <div className="atmos-orb atmos-orb-b" />
+          <div className="atmos-orb atmos-orb-c" />
+          <div className="atmos-top-seam" />
         </div>
       )}
       {styleTheme === 'jade' && (

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
-  MODE_BG,
+  getThemeTopBarColor,
   nowStamp,
   createDefaultState,
   hasLocalHostState,
@@ -81,8 +81,11 @@ function applyAppearance(mode: ThemeMode, accent: StyleTheme): void {
   document.body.setAttribute('data-mode', resolved);
   document.body.setAttribute('data-accent', accent);
   document.body.removeAttribute('data-style');
+  const topBarColor = getThemeTopBarColor(accent, resolved);
+  document.documentElement.style.backgroundColor = topBarColor;
+  document.body.style.backgroundColor = topBarColor;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', MODE_BG[resolved]);
+  if (meta) meta.setAttribute('content', topBarColor);
 }
 
 export function HostSystemApp() {
