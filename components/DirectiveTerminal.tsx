@@ -246,7 +246,7 @@ export function DirectiveTerminal({
         <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
+        <p className={`text-text-sub break-words ${task.desc.length > 36 ? 'text-xs leading-[1.45]' : 'text-[13px] leading-snug'}`}>{task.desc}</p>
       </div>
 
       {task.minutes > 0 && (
@@ -308,7 +308,7 @@ export function DirectiveTerminal({
         <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
           {task.title}
         </h2>
-        <p className="text-sm text-text-sub leading-relaxed max-w-[320px] mx-auto line-clamp-2">
+        <p className={`text-text-sub max-w-[320px] mx-auto break-words ${task.desc.length > 36 ? 'text-xs leading-[1.45]' : 'text-[13px] leading-relaxed'}`}>
           {task.desc}
         </p>
       </div>
@@ -414,7 +414,7 @@ export function DirectiveTerminal({
           <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
             {task.title}
           </h2>
-          <p className="text-sm text-text-sub leading-snug line-clamp-2">{task.desc}</p>
+          <p className={`text-text-sub break-words ${task.desc.length > 36 ? 'text-xs leading-[1.45]' : 'text-[13px] leading-snug'}`}>{task.desc}</p>
         </div>
 
         {task.minutes > 0 && (
@@ -526,7 +526,7 @@ export function DirectiveTerminal({
             {task.title}
           </h2>
           {task.desc && (
-            <p className="text-[13px] text-text-sub leading-snug line-clamp-2">{task.desc}</p>
+            <p className={`text-text-sub break-words ${task.desc.length > 36 ? 'text-xs leading-[1.45]' : 'text-[13px] leading-snug'}`}>{task.desc}</p>
           )}
         </div>
 

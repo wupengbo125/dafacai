@@ -159,20 +159,20 @@ function TaskFormFields({
           <textarea
             ref={descRef}
             rows={3}
-            maxLength={80}
+            maxLength={60}
             value={draft.desc}
             onChange={(e) => onChange({ ...draft, desc: e.target.value })}
             onBlur={() => setDescExpanded(false)}
-            placeholder="具体要求（选填，最多 80 字）"
+            placeholder="具体要求（选填，最多 60 字）"
             className="w-full bg-transparent text-sm text-text-main leading-relaxed resize-none focus:outline-none break-words"
           />
           <div className="flex justify-end">
             <span
               className={`text-[11px] font-hud tabular-hud ${
-                draft.desc.length >= 80 ? 'text-negative font-semibold' : 'text-text-muted'
+                draft.desc.length >= 60 ? 'text-negative font-semibold' : 'text-text-muted'
               }`}
             >
-              {draft.desc.length}/80
+              {draft.desc.length}/60
             </span>
           </div>
         </div>
