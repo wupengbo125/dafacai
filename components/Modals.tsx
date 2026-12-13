@@ -126,7 +126,7 @@ export function CompleteModal({
             onClick={onConfirmNext}
             className="btn-hud-primary w-full py-3 text-sm tracking-wide"
           >
-            接收下一条指令
+            领取下一个任务
           </button>
         </div>
       </div>

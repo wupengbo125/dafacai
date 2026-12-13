@@ -344,7 +344,8 @@ export function HostSystemApp() {
       const today = todayStr(now);
       const cur = prev.tasks.find((t) => t.id === prev.currentTaskId) || null;
 
-      if (cur && isTaskEligible(cur, now)) return prev;
+      const hasActiveTimer = !!(cur && prev.timer && prev.timer.taskId === cur.id);
+      if (cur && (isTaskEligible(cur, now) || hasActiveTimer)) return prev;
 
       const taskIds = new Set(prev.tasks.map((t) => t.id));
       const deferred = prev.deferredTaskIds.filter((id) => taskIds.has(id));

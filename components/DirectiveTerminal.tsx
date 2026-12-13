@@ -128,16 +128,18 @@ export function DirectiveTerminal({
   const seqPadded = String(state.directiveSeq).padStart(3, '0');
   const seqShort = String(state.directiveSeq).padStart(2, '0');
 
+  const needsStartFirst = totalSec > 0 && !timer;
+
   const renderActions = (ctaText: string) => (
     <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
         disabled={haloBurst}
-        onClick={handleCelebratedComplete}
+        onClick={needsStartFirst ? () => startTimer(totalSec) : handleCelebratedComplete}
         className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
       >
-        <IconBolt className="w-4 h-4" />
-        <span>{ctaText}</span>
+        {needsStartFirst ? <IconClock className="w-4 h-4" /> : <IconBolt className="w-4 h-4" />}
+        <span>{needsStartFirst ? `开始任务 · 完成后入账 ¥${reward}` : ctaText}</span>
       </button>
 
       <button
