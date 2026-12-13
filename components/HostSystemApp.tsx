@@ -566,6 +566,16 @@ export function HostSystemApp() {
       return;
     }
     clearSpiritPreview();
+    const curActive = state.companion.hidden ? null : (state.companion.spirit || 'mycat');
+    if (curActive === spirit) {
+      updateState((prev) => ({
+        ...prev,
+        companion: { ...prev.companion, hidden: true }
+      }));
+      SoundFX.ding();
+      pushToast('已取消伴行灵兽，可随时重新选择', 'info');
+      return;
+    }
     updateState((prev) => ({
       ...prev,
       companion: { spirit, hidden: false }
@@ -1158,7 +1168,7 @@ export function HostSystemApp() {
             task={displayTask}
             spirit={
               previewSpirit ??
-              (state.companion.spirit || 'mycat')
+              (state.companion.hidden ? null : (state.companion.spirit || 'mycat'))
             }
             spiritMood={
               (moodOverride ??
@@ -1232,7 +1242,7 @@ export function HostSystemApp() {
       <UnlockRewardModal
         payload={completedTask ? null : pendingUnlock}
         currentStyle={state.style}
-        currentSpirit={state.companion.spirit}
+        currentSpirit={state.companion.hidden ? null : (state.companion.spirit || 'mycat')}
         currentSound={state.soundTheme}
         onUseStyle={(style) => {
           handleSetStyle(style);
@@ -1262,7 +1272,7 @@ export function HostSystemApp() {
         previewStyle={previewStyle}
         soundEnabled={state.sound}
         soundTheme={state.soundTheme}
-        spirit={state.companion.spirit}
+        spirit={state.companion.hidden ? null : (state.companion.spirit || 'mycat')}
         previewSpirit={previewSpirit}
         authToken={authToken}
         syncStatus={syncStatus}

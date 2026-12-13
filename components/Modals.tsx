@@ -15,7 +15,6 @@ import {
   isSoundUnlocked,
   isSpiritUnlocked,
   isThemeUnlocked,
-  type RarityTier,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
@@ -290,27 +289,18 @@ export function SettingsModal({
   onImportFile: (file: File) => void;
   onResetAll: () => void;
 }) {
-  const getSkinTab = (key: StyleTheme): 'free' | RarityTier => {
-    const found = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS].find((o) => o.key === key);
-    return found?.rarity ?? 'free';
-  };
-  const getSpiritTab = (key: SpiritKey | undefined): 'free' | RarityTier => {
-    const found = SPIRIT_OPTIONS.find((o) => o.key === (key || 'mycat'));
-    return found?.rarity ?? 'free';
-  };
-
   const [name, setName] = useState(hostName);
-  const [skinFilter, setSkinFilter] = useState<'free' | RarityTier>(() => getSkinTab(styleTheme));
-  const [spiritFilter, setSpiritFilter] = useState<'free' | RarityTier>(() => getSpiritTab(spirit));
+  const [skinsOpen, setSkinsOpen] = useState(false);
+  const [spiritsOpen, setSpiritsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setName(hostName || '宿主');
-      setSkinFilter(getSkinTab(styleTheme));
-      setSpiritFilter(getSpiritTab(spirit));
+      setSkinsOpen(false);
+      setSpiritsOpen(false);
     }
-  }, [open, hostName, styleTheme, spirit]);
+  }, [open, hostName]);
 
   if (!open) return null;
 
@@ -384,43 +374,38 @@ export function SettingsModal({
                   const nextRank = getNextWealthRank(coins);
                   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
                   const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
-                  const filteredSkins = officialSkins.filter((opt) => {
-                    if (skinFilter === 'free') return !opt.rarity;
-                    return opt.rarity === skinFilter;
-                  });
-                  const filterTabs: { key: 'free' | RarityTier; label: string }[] = [
-                    { key: 'free', label: '免费' },
-                    { key: 'epic', label: '史诗' },
-                    { key: 'legendary', label: '传说' },
-                    { key: 'mythic', label: '典藏' }
-                  ];
+                  const activeSkinOpt = officialSkins.find((o) => o.key === styleTheme) || officialSkins[0];
                   return (
                     <>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-[13px] font-medium text-text-sub">主题皮肤</span>
-                        <span className="text-[11px] text-text-muted truncate">
-                          当前：<b className="text-glow font-semibold">{curRank.label}</b>
-                          {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
+                      <button
+                        type="button"
+                        onClick={() => setSkinsOpen((v) => !v)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-panel-sub border border-line hover:border-primary/50 transition-colors"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[13px] font-medium text-text-sub shrink-0">主题皮肤</span>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-glow truncate">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
+                              style={{ background: activeSkinOpt.swatchGradient || activeSkinOpt.swatch }}
+                            />
+                            <span className="truncate">{activeSkinOpt.label}</span>
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-text-muted shrink-0">
+                          {skinsOpen ? '收起 ▴' : `展开全部 (${officialSkins.length}) ▾`}
                         </span>
-                      </div>
-                      <div className="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar">
-                        {filterTabs.map((tab) => (
-                          <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => setSkinFilter(tab.key)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 border ${
-                              skinFilter === tab.key
-                                ? 'border-primary bg-primary/15 text-glow'
-                                : 'border-line bg-panel-sub/70 text-text-muted hover:text-text-main'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {filteredSkins.map((opt) => {
+                      </button>
+                      {skinsOpen && (
+                        <>
+                          <div className="flex items-center justify-end mt-1.5 mb-1.5">
+                            <span className="text-[11px] text-text-muted truncate">
+                              当前：<b className="text-glow font-semibold">{curRank.label}</b>
+                              {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {officialSkins.map((opt) => {
                           const minCoins = opt.minCoins ?? 0;
                           const unlocked = isThemeUnlocked(opt.key, coins);
                           const active = styleTheme === opt.key;
@@ -479,8 +464,10 @@ export function SettingsModal({
                               </div>
                             </button>
                           );
-                        })}
-                      </div>
+                            })}
+                          </div>
+                        </>
+                      )}
                     </>
                   );
                 })()}
@@ -558,92 +545,86 @@ export function SettingsModal({
               </div>
             </div>
             <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
-              </div>
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {(
-                  [
-                    { key: 'free', label: '免费' },
-                    { key: 'epic', label: '史诗' },
-                    { key: 'legendary', label: '传说' },
-                    { key: 'mythic', label: '典藏' }
-                  ] as { key: 'free' | RarityTier; label: string }[]
-                ).map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setSpiritFilter(tab.key)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 border ${
-                      spiritFilter === tab.key
-                        ? 'border-primary bg-primary/15 text-glow'
-                        : 'border-line bg-panel-sub/70 text-text-muted hover:text-text-main'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {SPIRIT_OPTIONS.filter((opt) =>
-                  spiritFilter === 'free' ? !opt.rarity : opt.rarity === spiritFilter
-                ).map((opt) => {
-                  const unlocked = isSpiritUnlocked(opt.key, coins);
-                  const active = (spirit || 'mycat') === opt.key;
-                  const previewing = previewSpirit === opt.key && !active;
-                  const gap = Math.max(0, opt.minCoins - coins);
-                  return (
+              {(() => {
+                const activeSpiritOpt = spirit ? SPIRIT_OPTIONS.find((o) => o.key === spirit) : null;
+                return (
+                  <>
                     <button
-                      key={opt.key}
                       type="button"
-                      onClick={() => onSelectSpirit(opt.key)}
-                      className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                        active
-                          ? 'border-primary bg-primary/15 text-glow'
-                          : previewing
-                            ? 'border-primary/70 bg-primary/10 text-glow'
-                            : unlocked
-                              ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                              : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
-                      }`}
+                      onClick={() => setSpiritsOpen((v) => !v)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-panel-sub border border-line hover:border-primary/50 transition-colors"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                        <SpiritAvatar spirit={opt.key} size={30} />
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[13px] font-medium text-text-sub shrink-0">伴行灵兽</span>
+                        <span className={`text-xs font-semibold truncate ${activeSpiritOpt ? 'text-glow' : 'text-text-muted'}`}>
+                          {activeSpiritOpt ? activeSpiritOpt.label : '未使用'}
+                        </span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold truncate">{opt.label}</span>
-                          <span className="inline-flex items-center gap-1 shrink-0">
-                            {opt.rarity && (
-                              <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
-                                {RARITY_META[opt.rarity].label}
-                              </span>
-                            )}
-                            {unlocked ? (
-                              <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                            ) : (
-                              <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                            )}
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
-                          {active
-                            ? opt.motion === 'fly'
-                              ? '空中巡飞中'
-                              : '卡面奔跑中'
-                            : previewing
-                              ? `预览中 · ${opt.tierTag}`
-                              : unlocked
-                                ? opt.minCoins > 0
-                                  ? `已解锁 · ${opt.tierTag}`
-                                  : opt.tierTag
-                                : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
-                        </div>
-                      </div>
+                      <span className="text-[11px] text-text-muted shrink-0">
+                        {spiritsOpen ? '收起 ▴' : `展开全部 (${SPIRIT_OPTIONS.length}) ▾`}
+                      </span>
                     </button>
-                  );
-                })}
-              </div>
+                    {spiritsOpen && (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {SPIRIT_OPTIONS.map((opt) => {
+                          const unlocked = isSpiritUnlocked(opt.key, coins);
+                          const active = spirit === opt.key;
+                          const previewing = previewSpirit === opt.key && !active;
+                          const gap = Math.max(0, opt.minCoins - coins);
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => onSelectSpirit(opt.key)}
+                              className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                                active
+                                  ? 'border-primary bg-primary/15 text-glow'
+                                  : previewing
+                                    ? 'border-primary/70 bg-primary/10 text-glow'
+                                    : unlocked
+                                      ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
+                                      : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
+                              }`}
+                            >
+                              <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
+                                <SpiritAvatar spirit={opt.key} size={30} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-bold truncate">{opt.label}</span>
+                                  <span className="inline-flex items-center gap-1 shrink-0">
+                                    {opt.rarity && (
+                                      <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
+                                        {RARITY_META[opt.rarity].label}
+                                      </span>
+                                    )}
+                                    {unlocked ? (
+                                      <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                    ) : (
+                                      <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                    )}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                                  {active
+                                    ? '已选中 · 点击取消'
+                                    : previewing
+                                      ? `预览中 · ${opt.tierTag}`
+                                      : unlocked
+                                        ? opt.minCoins > 0
+                                          ? `已解锁 · ${opt.tierTag}`
+                                          : opt.tierTag
+                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -815,7 +796,7 @@ export function UnlockRewardModal({
   if (!payload) return null;
   const { rankUp, skins, spirits, sounds } = payload;
   const hasRewards = skins.length > 0 || spirits.length > 0 || sounds.length > 0;
-  const activeSpirit = currentSpirit || 'mycat';
+  const activeSpirit = currentSpirit;
 
   const heading = rankUp
     ? hasRewards
@@ -976,7 +957,7 @@ export function UnlockRewardModal({
             )}
 
             <p className="text-[11px] text-text-muted text-center leading-relaxed pt-1">
-              随时可在右上角「设置」的 免费 / 史诗 / 传说 / 典藏 标签里切换更多皮肤与灵兽
+              随时可在右上角「设置」中展开切换更多皮肤与灵兽
             </p>
           </div>
 
