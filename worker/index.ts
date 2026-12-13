@@ -1,3 +1,10 @@
+import {
+  FREE_SPIRIT_KEYS,
+  TIERED_SOUND_THRESHOLDS,
+  TIERED_SPIRIT_THRESHOLDS,
+  TIERED_STYLE_THRESHOLDS
+} from '../lib/unlock-thresholds';
+
 interface D1Result<T = Record<string, unknown>> {
   results?: T[];
   success: boolean;
@@ -231,27 +238,6 @@ async function loadAuthedAccount(
   };
 }
 
-const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'lab_canola', minCoins: 300 },
-  { key: 'celestial', minCoins: 6_000 },
-  { key: 'lab_canola_legendary', minCoins: 12_000 },
-  { key: 'lab_cow', minCoins: 20_000 },
-  { key: 'lab_canola_mythic', minCoins: 35_000 },
-  { key: 'lab_cloud', minCoins: 60_000 },
-  { key: 'lab_cow_legendary', minCoins: 100_000 },
-  { key: 'amethyst', minCoins: 160_000 },
-  { key: 'lab_cow_mythic', minCoins: 250_000 },
-  { key: 'celestial_legendary', minCoins: 400_000 },
-  { key: 'lab_halo', minCoins: 650_000 },
-  { key: 'lab_cloud_legendary', minCoins: 1_000_000 },
-  { key: 'celestial_mythic', minCoins: 1_600_000 },
-  { key: 'lab_halo_legendary', minCoins: 2_600_000 },
-  { key: 'amethyst_legendary', minCoins: 4_000_000 },
-  { key: 'lab_cloud_mythic', minCoins: 5_800_000 },
-  { key: 'amethyst_mythic', minCoins: 7_800_000 },
-  { key: 'lab_halo_mythic', minCoins: 10_000_000 }
-];
-
 function enforceStyleEligibility(state: Record<string, unknown>): void {
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
   const style = typeof state.style === 'string' ? state.style : '';
@@ -263,11 +249,6 @@ function enforceStyleEligibility(state: Record<string, unknown>): void {
   }
   state.style = fallback;
 }
-
-const TIERED_SOUND_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'chime', minCoins: 50_000 },
-  { key: 'celestial', minCoins: 1_200_000 }
-];
 
 function enforceSoundEligibility(state: Record<string, unknown>): void {
   const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
@@ -284,28 +265,6 @@ function enforceSoundEligibility(state: Record<string, unknown>): void {
   }
   state.soundTheme = fallback;
 }
-
-const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'tea', minCoins: 500 },
-  { key: 'fox', minCoins: 8_000 },
-  { key: 'cloud', minCoins: 25_000 },
-  { key: 'butterfly', minCoins: 60_000 },
-  { key: 'scroll', minCoins: 130_000 },
-  { key: 'crane', minCoins: 260_000 },
-  { key: 'lantern', minCoins: 450_000 },
-  { key: 'phoenix', minCoins: 1_000_000 },
-  { key: 'sword', minCoins: 1_500_000 },
-  { key: 'butterfly_dress', minCoins: 2_800_000 },
-  { key: 'coin', minCoins: 3_800_000 },
-  { key: 'orb', minCoins: 6_500_000 },
-  { key: 'clock', minCoins: 8_000_000 },
-  { key: 'mech', minCoins: 8_800_000 },
-  { key: 'dragon', minCoins: 9_200_000 }
-];
-
-const FREE_SPIRIT_KEYS = new Set<string>([
-  'mycat'
-]);
 
 function enforceCompanionEligibility(state: Record<string, unknown>): void {
   const comp = state.companion;
@@ -579,6 +538,7 @@ export default {
         };
         const nextCoins = round2(coins + amount);
         state.coins = nextCoins;
+        if (amount < 0) state.streak = 0;
         state.ledger = [...ledger, entry];
 
         const saved = await saveAuthedState(env.DB, hash, state);
@@ -689,6 +649,7 @@ export default {
         const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
         const nextCoins = round2(coins - cost);
         state.coins = nextCoins;
+        state.streak = 0;
         state.mistakesTouched = true;
         state.mistakes = nextMistakes;
         state.ledger = [...ledger, entry];

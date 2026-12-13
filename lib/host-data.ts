@@ -1,3 +1,5 @@
+import { getSoundMinCoins, getSpiritMinCoins, getStyleMinCoins } from './unlock-thresholds';
+
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedThemeMode = 'dark' | 'light';
 export type TieredBaseSkin =
@@ -184,7 +186,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = SKIN_PALETTE_DEFS.flatMap((def
     swatchGradient: def.swatchGradient,
     topBarColor: def.topBarColor,
     topBarColorDark: def.topBarColorDark,
-    minCoins: def.tiers.epic[0],
+    minCoins: getStyleMinCoins(def.base),
     tierTag: def.tiers.epic[1],
     rarity: 'epic'
   },
@@ -196,7 +198,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = SKIN_PALETTE_DEFS.flatMap((def
     swatchGradient: def.swatchGradient,
     topBarColor: def.topBarColor,
     topBarColorDark: def.topBarColorDark,
-    minCoins: def.tiers.legendary[0],
+    minCoins: getStyleMinCoins(`${def.base}_legendary`),
     tierTag: def.tiers.legendary[1],
     rarity: 'legendary'
   },
@@ -208,7 +210,7 @@ export const TIERED_SKIN_OPTIONS: ThemeOption[] = SKIN_PALETTE_DEFS.flatMap((def
     swatchGradient: def.swatchGradient,
     topBarColor: def.topBarColor,
     topBarColorDark: def.topBarColorDark,
-    minCoins: def.tiers.mythic[0],
+    minCoins: getStyleMinCoins(`${def.base}_mythic`),
     tierTag: def.tiers.mythic[1],
     rarity: 'mythic'
   }
@@ -234,8 +236,8 @@ export interface SoundOption {
 
 export const SOUND_OPTIONS: SoundOption[] = [
   { key: 'jade', label: '清玉', desc: '清脆双音叮咚', minCoins: 0, tierTag: '免费' },
-  { key: 'chime', label: '星铃', desc: '通透水晶泛音', minCoins: 50_000, tierTag: '¥5万' },
-  { key: 'celestial', label: '仙韵', desc: '空灵五声仙磬', minCoins: 1_200_000, tierTag: '¥120万' }
+  { key: 'chime', label: '星铃', desc: '通透水晶泛音', minCoins: getSoundMinCoins('chime'), tierTag: '¥5万' },
+  { key: 'celestial', label: '仙韵', desc: '空灵五声仙磬', minCoins: getSoundMinCoins('celestial'), tierTag: '¥120万' }
 ];
 
 export function getSoundOption(key: SoundTheme): SoundOption {
@@ -388,7 +390,9 @@ export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
 export const SPIRIT_OPTIONS: SpiritOption[] = [
   ...SYSTEM_SPIRIT_OPTIONS,
   ...MYTHICAL_SPIRIT_OPTIONS
-].sort((a, b) => a.minCoins - b.minCoins);
+]
+  .map((item) => ({ ...item, minCoins: getSpiritMinCoins(item.key) }))
+  .sort((a, b) => a.minCoins - b.minCoins);
 
 export function getSpiritOption(key: SpiritKey): SpiritOption {
   return SPIRIT_OPTIONS.find((item) => item.key === key) || SPIRIT_OPTIONS[0];
@@ -407,8 +411,8 @@ export function isSpiritUnlocked(key: SpiritKey, coins: number): boolean {
 export function getHighestUnlockedSpirit(coins: number): SpiritKey | null {
   const safe = Number.isFinite(coins) ? coins : 0;
   let best: SpiritKey | null = null;
-  for (const item of MYTHICAL_SPIRIT_OPTIONS) {
-    if (safe >= item.minCoins) best = item.key;
+  for (const item of SPIRIT_OPTIONS) {
+    if (item.minCoins > 0 && safe >= item.minCoins) best = item.key;
   }
   return best;
 }
@@ -423,7 +427,7 @@ export function resolveAllowedSpirit(
     return highest ? { spirit: highest, autoUnlocked: highest } : { spirit: null };
   }
   const opt = getSpiritOption(spirit);
-  if (safeCoins >= opt.minCoins) {
+  if (opt.minCoins <= 0 || safeCoins >= opt.minCoins) {
     return { spirit };
   }
   return { spirit: highest, downgradedFrom: spirit };
@@ -1367,12 +1371,20 @@ export function normalizeHostState(raw: unknown): HostState {
           taskId: Number(rawTimer.taskId),
           totalSec: Number(rawTimer.totalSec),
           remaining: Math.max(0, Number(rawTimer.remaining)),
-          endsAt: Number.isFinite(Number(rawTimer.endsAt)) ? Number(rawTimer.endsAt) : null
+          endsAt:
+            rawTimer.endsAt !== null &&
+            rawTimer.endsAt !== undefined &&
+            Number.isFinite(Number(rawTimer.endsAt))
+              ? Number(rawTimer.endsAt)
+              : null
         }
       : null;
-  merged.rerollLockedId = Number.isFinite(Number(rawV2.rerollLockedId))
-    ? Number(rawV2.rerollLockedId)
-    : null;
+  merged.rerollLockedId =
+    rawV2.rerollLockedId !== null &&
+    rawV2.rerollLockedId !== undefined &&
+    Number.isFinite(Number(rawV2.rerollLockedId))
+      ? Number(rawV2.rerollLockedId)
+      : null;
   // 重抽次数每日重置
   if (merged.rerollDate !== todayStr()) {
     merged.rerollDate = todayStr();

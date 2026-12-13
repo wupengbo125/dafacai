@@ -783,8 +783,13 @@ export function HostSystemApp() {
     const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
     const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
     const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
+    const nextTotalSec = Math.max(0, patch.minutes * 60);
     updateState((prev) => ({
       ...prev,
+      timer:
+        prev.timer && prev.timer.taskId === id && prev.timer.totalSec !== nextTotalSec
+          ? null
+          : prev.timer,
       tasks: prev.tasks.map((t) =>
         t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
       )
@@ -1260,17 +1265,23 @@ export function HostSystemApp() {
         payload={completedTask ? null : pendingUnlock}
         currentStyle={state.style}
         currentSpirit={state.companion.hidden ? null : (state.companion.spirit || 'mycat')}
+        soundEnabled={state.sound}
         currentSound={state.soundTheme}
         onUseStyle={(style) => {
           handleSetStyle(style);
           pushToast('已换上新主题皮肤', 'ok');
         }}
         onUseSpirit={(spirit) => {
-          handleSelectSpirit(spirit);
+          clearSpiritPreview();
+          updateState((prev) => ({ ...prev, companion: { spirit, hidden: false } }));
+          SoundFX.ding();
           pushToast('已换上新伴行灵兽', 'ok');
         }}
         onUseSound={(sound) => {
-          handleSetSoundTheme(sound);
+          SoundFX.enabled = true;
+          SoundFX.theme = sound;
+          updateState((prev) => ({ ...prev, sound: true, soundTheme: sound }));
+          SoundFX.preview(sound);
           pushToast('已启用新提示音', 'ok');
         }}
         onOpenSettings={() => {

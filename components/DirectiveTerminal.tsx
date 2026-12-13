@@ -147,9 +147,9 @@ export function DirectiveTerminal({
       <button
         type="button"
         onClick={onReroll}
-        disabled={rerollExhausted}
+        disabled={rerollExhausted || haloBurst}
         className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-          rerollExhausted
+          rerollExhausted || haloBurst
             ? 'text-text-muted/60 cursor-not-allowed'
             : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
         }`}

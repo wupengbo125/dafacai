@@ -7,7 +7,8 @@ import {
   type LedgerEntry,
   type ReportPeriod
 } from '@/lib/host-data';
-import { IconChevronLeft, IconChevronRight } from '@/components/Icons';
+import { IconChevronLeft, IconChevronRight, IconEdit, IconTrash } from '@/components/Icons';
+import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 
 interface StatsViewProps {
   state: HostState;
@@ -36,7 +37,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const [offset, setOffset] = useState(0);
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
   const [filter, setFilter] = useState<LedgerFilter>('all');
-  const [managing, setManaging] = useState(false);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const [desktopConfirmId, setDesktopConfirmId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
@@ -83,9 +85,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     setOffset(0);
     setFilter('all');
     setEditingId(null);
+    setOpenSwipeId(null);
+    setDesktopConfirmId(null);
   };
 
   const startEdit = (e: LedgerEntry) => {
+    setOpenSwipeId(null);
+    setDesktopConfirmId(null);
     setEditingId(e.id);
     setEditTitle(e.title);
     setEditAmount(String(Math.abs(e.amount)));
@@ -382,38 +388,28 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1">
-                    {FILTER_TABS.map((f) => {
-                      const active = filter === f.key;
-                      return (
-                        <button
-                          key={f.key}
-                          type="button"
-                          onClick={() => setFilter(f.key)}
-                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                            active
-                              ? 'bg-primary/15 text-glow font-semibold'
-                              : 'text-text-muted hover:text-text-main'
-                          }`}
-                        >
-                          {f.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setManaging((v) => !v);
-                      setEditingId(null);
-                    }}
-                    className={`btn-hud-ghost min-h-[32px] px-3 py-1 text-xs font-semibold shrink-0 ${
-                      managing ? 'border-primary text-glow' : ''
-                    }`}
-                  >
-                    {managing ? '完成' : '管理'}
-                  </button>
+                <div className="flex items-center gap-1">
+                  {FILTER_TABS.map((f) => {
+                    const active = filter === f.key;
+                    return (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => {
+                          setFilter(f.key);
+                          setOpenSwipeId(null);
+                          setEditingId(null);
+                        }}
+                        className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                          active
+                            ? 'bg-primary/15 text-glow font-semibold'
+                            : 'text-text-muted hover:text-text-main'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {filteredEntries.length === 0 ? (
@@ -421,41 +417,93 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     该筛选下暂无记录
                   </div>
                 ) : (
-                  <div className="divide-y divide-line border-t border-line">
-                    {filteredEntries.map((e) => (
-                      <div key={e.id} className="py-2.5 last:pb-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium text-text-main truncate">{e.title}</div>
-                            <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
-                              {e.at}
-                            </div>
-                          </div>
-                          {managing ? (
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <span
-                                className={`text-sm font-hud tabular-hud font-semibold mr-1 ${
-                                  e.amount > 0 ? 'text-positive' : 'text-negative'
+                  <div
+                    className="divide-y divide-line border-t border-line"
+                    onClick={() => {
+                      if (openSwipeId) setOpenSwipeId(null);
+                      if (desktopConfirmId !== null) setDesktopConfirmId(null);
+                    }}
+                  >
+                    {filteredEntries.map((e) => {
+                      const rowId = String(e.id);
+                      const isDesktopConfirming = desktopConfirmId === e.id;
+                      const swipeActions: SwipeAction[] = [
+                        {
+                          key: 'edit',
+                          label: '编辑',
+                          icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                          tone: 'blue',
+                          onAction: () => (editingId === e.id ? setEditingId(null) : startEdit(e))
+                        },
+                        {
+                          key: 'delete',
+                          label: '撤销',
+                          confirmLabel: '确认',
+                          icon: <IconTrash className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                          tone: 'red',
+                          onAction: () => onDeleteLedger(e.id)
+                        }
+                      ];
+                      return (
+                      <div key={e.id} className="py-1 last:pb-0.5">
+                        <SwipeRow
+                          id={rowId}
+                          isOpen={openSwipeId === rowId}
+                          onOpenChange={setOpenSwipeId}
+                          actions={swipeActions}
+                          roundedClass="rounded-[14px]"
+                          desktopActions={
+                            <div className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                              <button
+                                type="button"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  editingId === e.id ? setEditingId(null) : startEdit(e);
+                                }}
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-glow hover:bg-panel-sub transition"
+                                title="编辑"
+                                aria-label="编辑"
+                              >
+                                <IconEdit className="w-3.5 h-3.5" strokeWidth={2} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  if (isDesktopConfirming) {
+                                    setDesktopConfirmId(null);
+                                    onDeleteLedger(e.id);
+                                  } else {
+                                    setDesktopConfirmId(e.id);
+                                  }
+                                }}
+                                onMouseLeave={() => {
+                                  if (isDesktopConfirming) setDesktopConfirmId(null);
+                                }}
+                                className={`h-7 rounded-full flex items-center justify-center transition ${
+                                  isDesktopConfirming
+                                    ? 'px-2 bg-[#FF3B30] text-white text-[11px] font-semibold'
+                                    : 'w-7 text-text-muted hover:text-negative hover:bg-negative-soft'
                                 }`}
+                                title={isDesktopConfirming ? '再次点击确认撤销' : '撤销'}
+                                aria-label={isDesktopConfirming ? '再次点击确认撤销' : '撤销'}
                               >
-                                {e.amount > 0 ? '+' : '−'}¥{Math.abs(e.amount)}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => (editingId === e.id ? setEditingId(null) : startEdit(e))}
-                                className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs"
-                              >
-                                {editingId === e.id ? '收起' : '编辑'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDeleteLedger(e.id)}
-                                className="min-h-[34px] px-2.5 py-1 text-xs rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
-                              >
-                                撤销
+                                {isDesktopConfirming ? (
+                                  '确认'
+                                ) : (
+                                  <IconTrash className="w-3.5 h-3.5" strokeWidth={2} />
+                                )}
                               </button>
                             </div>
-                          ) : (
+                          }
+                        >
+                          <div className="py-1.5 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-text-main truncate">{e.title}</div>
+                              <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
+                                {e.at}
+                              </div>
+                            </div>
                             <span
                               className={`text-sm font-hud tabular-hud font-semibold shrink-0 ${
                                 e.amount > 0 ? 'text-positive' : 'text-negative'
@@ -463,10 +511,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                             >
                               {e.amount > 0 ? '+' : '−'}¥{Math.abs(e.amount)}
                             </span>
-                          )}
-                        </div>
+                          </div>
+                        </SwipeRow>
 
-                        {managing && editingId === e.id && (
+                        {editingId === e.id && (
                           <form
                             onSubmit={handleEditSubmit}
                             className="mt-2.5 pt-2.5 border-t border-line space-y-2"
@@ -517,6 +565,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                                 />
                               </div>
                               <button
+                                type="button"
+                                onClick={() => setEditingId(null)}
+                                className="btn-hud-ghost min-h-[38px] px-2.5 py-1.5 text-xs shrink-0"
+                              >
+                                取消
+                              </button>
+                              <button
                                 type="submit"
                                 className="btn-hud-primary min-h-[38px] px-3.5 py-1.5 text-xs shrink-0"
                               >
@@ -526,7 +581,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           </form>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -15,6 +15,7 @@ import {
   isSoundUnlocked,
   isSpiritUnlocked,
   isThemeUnlocked,
+  type RarityTier,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
@@ -89,7 +90,9 @@ export function CompleteModal({
   onConfirmNext: () => void;
 }) {
   if (!task) return null;
-  const reward = calcTaskReward(task.ratePerMin, task.minutes);
+  const baseReward = calcTaskReward(task.ratePerMin, task.minutes);
+  const reward = Number.isFinite(task.coins) && task.coins > 0 ? task.coins : baseReward;
+  const hasStreakBonus = reward > baseReward;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[390px] animate-modal-pop">
@@ -107,10 +110,13 @@ export function CompleteModal({
             <div className="flex items-center justify-between gap-2">
               <span className="text-text-muted">赏金入账</span>
               <span className="inline-flex items-baseline gap-1.5 font-hud tabular-hud">
-                {task.minutes > 0 && (
+                {task.minutes > 0 && !hasStreakBonus && (
                   <span className="text-xs text-text-muted">
                     ¥{task.ratePerMin}/分 × {task.minutes}分 =
                   </span>
+                )}
+                {hasStreakBonus && (
+                  <span className="text-xs text-text-muted">含连胜加成</span>
                 )}
                 <b className="text-glow">+¥{reward}</b>
               </span>
@@ -292,14 +298,19 @@ export function SettingsModal({
 }) {
   const [name, setName] = useState(hostName);
   const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | 'data' | null>(null);
+  const [skinRarity, setSkinRarity] = useState<RarityTier>('epic');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const prevOpenRef = useRef(false);
   useEffect(() => {
-    if (open) {
+    if (open && !prevOpenRef.current) {
       setName(hostName || '宿主');
       setOpenGroup(null);
+      const curOpt = TIERED_SKIN_OPTIONS.find((o) => o.key === styleTheme);
+      setSkinRarity(curOpt?.rarity || 'epic');
     }
-  }, [open, hostName]);
+    prevOpenRef.current = open;
+  }, [open, hostName, styleTheme]);
 
   if (!open) return null;
 
@@ -372,8 +383,52 @@ export function SettingsModal({
                       </span>
                     </div>
 
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {BASE_ACCENT_OPTIONS.map((opt) => {
+                        const active = styleTheme === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => onSetStyle(opt.key)}
+                            className={`py-2 px-1.5 rounded-[14px] border flex flex-col items-center justify-center gap-1 transition-all ${
+                              active
+                                ? 'border-primary bg-primary/15 text-glow font-semibold'
+                                : 'border-line bg-panel-bg text-text-main hover:border-primary/60'
+                            }`}
+                          >
+                            <span
+                              className="w-4 h-4 rounded-full border border-line-strong"
+                              style={{ background: opt.swatch }}
+                            />
+                            <span className="text-[11px] leading-none">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1 bg-panel-bg p-1 rounded-full">
+                      {(['epic', 'legendary', 'mythic'] as RarityTier[]).map((tier) => {
+                        const active = skinRarity === tier;
+                        return (
+                          <button
+                            key={tier}
+                            type="button"
+                            onClick={() => setSkinRarity(tier)}
+                            className={`min-h-[30px] py-1 rounded-full text-xs transition-all ${
+                              active
+                                ? 'bg-panel-sub text-text-main font-semibold shadow-sm border border-line'
+                                : 'text-text-muted hover:text-text-main font-medium'
+                            }`}
+                          >
+                            {RARITY_META[tier].label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <div className="grid grid-cols-2 gap-2">
-                      {officialSkins.map((opt) => {
+                      {TIERED_SKIN_OPTIONS.filter((opt) => opt.rarity === skinRarity).map((opt) => {
                         const minCoins = opt.minCoins ?? 0;
                         const unlocked = isThemeUnlocked(opt.key, coins);
                         const active = styleTheme === opt.key;
@@ -759,6 +814,7 @@ export function UnlockRewardModal({
   payload,
   currentStyle,
   currentSpirit,
+  soundEnabled,
   currentSound,
   onUseStyle,
   onUseSpirit,
@@ -769,6 +825,7 @@ export function UnlockRewardModal({
   payload: UnlockRewardPayload | null;
   currentStyle: StyleTheme;
   currentSpirit: SpiritKey | null;
+  soundEnabled: boolean;
   currentSound: SoundTheme;
   onUseStyle: (style: StyleTheme) => void;
   onUseSpirit: (spirit: SpiritKey) => void;
@@ -911,7 +968,7 @@ export function UnlockRewardModal({
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-text-sub">新解锁提示音</div>
                 {sounds.map((opt) => {
-                  const used = currentSound === opt.key;
+                  const used = soundEnabled && currentSound === opt.key;
                   return (
                     <div
                       key={opt.key}
