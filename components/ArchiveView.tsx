@@ -67,14 +67,6 @@ interface TaskDraft {
   intervalUnit: IntervalUnit;
 }
 
-const INTERVAL_PRESETS: Array<{ label: string; value: string; unit: IntervalUnit; minutes: number }> = [
-  { label: '5分钟', value: '5', unit: 'min', minutes: 5 },
-  { label: '1小时', value: '1', unit: 'hour', minutes: 60 },
-  { label: '6小时', value: '6', unit: 'hour', minutes: 360 },
-  { label: '24小时', value: '24', unit: 'hour', minutes: 1440 },
-  { label: '3天', value: '3', unit: 'day', minutes: 4320 }
-];
-
 function minutesToDraftInterval(minutes: number): { intervalValue: string; intervalUnit: IntervalUnit } {
   if (!Number.isFinite(minutes) || minutes <= 0) {
     return { intervalValue: '0', intervalUnit: 'min' };
@@ -101,18 +93,6 @@ function draftIntervalToMinutes(raw: string, unit: IntervalUnit): number | null 
   if (!Number.isFinite(n) || n < 0) return null;
   const mult = unit === 'day' ? 1440 : unit === 'hour' ? 60 : 1;
   return Math.round(Math.min(525600, n * mult) * 10) / 10;
-}
-
-function intervalFrequencyHint(minutes: number | null): string {
-  if (minutes === null) return '请输入 ≥ 0 的数字';
-  if (minutes === 0) return '无冷却 · 随时可重复';
-  if (minutes === 1440) return '相当于一日一次';
-  if (minutes < 1440) {
-    const perDay = Math.round((1440 / minutes) * 10) / 10;
-    return perDay >= 24 ? '一日多次（高频）' : `最多约一日 ${perDay} 次`;
-  }
-  const days = Math.round((minutes / 1440) * 10) / 10;
-  return `约 ${days} 日一次`;
 }
 
 const DEFAULT_EXTRA_WINDOWS: TimeWindow[] = [
@@ -388,15 +368,9 @@ function TaskFormFields({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-text-muted">任务间隔至少</span>
-          <span className="text-[11px] text-glow font-medium">
-            {intervalFrequencyHint(draftIntervalToMinutes(draft.intervalValue, draft.intervalUnit))}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span className="text-xs text-text-muted shrink-0">任务间隔至少</span>
+        <div className="flex items-center rounded-xl border border-line-strong bg-panel-sub overflow-hidden focus-within:border-primary">
           <input
             type="number"
             inputMode="decimal"
@@ -405,60 +379,19 @@ function TaskFormFields({
             value={draft.intervalValue}
             onChange={(e) => onChange({ ...draft, intervalValue: e.target.value })}
             placeholder="0"
-            className="w-24 min-h-[38px] rounded-xl border border-line bg-panel-sub px-3 text-sm font-hud tabular-hud text-text-main focus:outline-none focus:border-primary"
+            aria-label="任务间隔时长"
+            className="w-16 bg-transparent px-2.5 py-2 text-sm font-hud tabular-hud text-text-main text-right focus:outline-none"
           />
-          <div className="grid grid-cols-3 gap-1 flex-1">
-            {(
-              [
-                { key: 'min', label: '分钟' },
-                { key: 'hour', label: '小时' },
-                { key: 'day', label: '天' }
-              ] as const
-            ).map((u) => {
-              const active = draft.intervalUnit === u.key;
-              return (
-                <button
-                  key={u.key}
-                  type="button"
-                  onClick={() => onChange({ ...draft, intervalUnit: u.key })}
-                  className={`min-h-[38px] rounded-xl text-xs border transition-colors ${
-                    active
-                      ? 'border-primary bg-primary/15 text-glow font-bold'
-                      : 'border-line bg-panel-sub text-text-sub hover:text-text-main'
-                  }`}
-                >
-                  {u.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-5 gap-1">
-          {INTERVAL_PRESETS.map((preset) => {
-            const currentMins = draftIntervalToMinutes(draft.intervalValue, draft.intervalUnit);
-            const active = currentMins !== null && Math.abs(currentMins - preset.minutes) < 0.01;
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() =>
-                  onChange({
-                    ...draft,
-                    intervalValue: preset.value,
-                    intervalUnit: preset.unit
-                  })
-                }
-                className={`min-h-[30px] rounded-lg text-[11px] border transition-colors ${
-                  active
-                    ? 'border-primary bg-primary/15 text-glow font-semibold'
-                    : 'border-line bg-panel-sub/70 text-text-muted hover:text-text-main'
-                }`}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
+          <select
+            value={draft.intervalUnit}
+            onChange={(e) => onChange({ ...draft, intervalUnit: e.target.value as IntervalUnit })}
+            aria-label="间隔单位"
+            className="bg-transparent border-l border-line px-2.5 py-2 text-xs font-medium text-text-sub focus:outline-none cursor-pointer"
+          >
+            <option value="min">分钟</option>
+            <option value="hour">小时</option>
+            <option value="day">天</option>
+          </select>
         </div>
       </div>
     </>
