@@ -531,8 +531,15 @@ export function HostSystemApp() {
       );
       return;
     }
+    if (state.sound && state.soundTheme === soundTheme) {
+      SoundFX.enabled = false;
+      updateState((prev) => ({ ...prev, sound: false }));
+      pushToast('已关闭提示音', 'info');
+      return;
+    }
+    SoundFX.enabled = true;
     SoundFX.theme = soundTheme;
-    updateState((prev) => ({ ...prev, soundTheme }));
+    updateState((prev) => ({ ...prev, sound: true, soundTheme }));
     SoundFX.preview(soundTheme);
   };
 

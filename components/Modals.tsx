@@ -26,7 +26,7 @@ import {
   type WealthRank
 } from '@/lib/host-data';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
-import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
+import { IconClose, IconLock, IconSparkle } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
 import { BottomSheet } from '@/components/BottomSheet';
 
@@ -254,7 +254,7 @@ export function SettingsModal({
   onSaveName,
   onSetThemeMode,
   onSetStyle,
-  onToggleSound,
+  onToggleSound: _onToggleSound,
   onSetSoundTheme,
   onSelectSpirit,
   onCopyToken,
@@ -291,14 +291,12 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
-  const [section, setSection] = useState<'config' | 'sync'>('config');
-  const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | null>(null);
+  const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | 'data' | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setName(hostName || '宿主');
-      setSection('config');
       setOpenGroup(null);
     }
   }, [open, hostName]);
@@ -327,35 +325,7 @@ export function SettingsModal({
 
   return (
     <BottomSheet title="设置" fullHeight desktopMaxWidth="md:max-w-[440px]" onClose={onClose}>
-      <div className="space-y-5">
-          {/* 顶部圆角胶囊分段切换 */}
-          <div className="grid grid-cols-2 gap-1 bg-panel-sub p-1 rounded-full">
-            <button
-              type="button"
-              onClick={() => setSection('config')}
-              className={`min-h-[38px] py-1.5 rounded-full text-[13px] transition-all ${
-                section === 'config'
-                  ? 'bg-panel-bg text-text-main font-semibold shadow-sm'
-                  : 'text-text-muted hover:text-text-main font-medium'
-              }`}
-            >
-              配置
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection('sync')}
-              className={`min-h-[38px] py-1.5 rounded-full text-[13px] transition-all ${
-                section === 'sync'
-                  ? 'bg-panel-bg text-text-main font-semibold shadow-sm'
-                  : 'text-text-muted hover:text-text-main font-medium'
-              }`}
-            >
-              同步与数据
-            </button>
-          </div>
-
-          {section === 'config' ? (
-            <div className="space-y-3">
+      <div className="space-y-3">
               {/* 1. 外观（默认折叠，点击展开全部皮肤） */}
               <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
@@ -517,7 +487,7 @@ export function SettingsModal({
                 )}
               </div>
 
-              {/* 3. 提示音（默认折叠） */}
+              {/* 3. 提示音（默认折叠，选中即开启，再点一下取消静音） */}
               <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
                   type="button"
@@ -527,42 +497,18 @@ export function SettingsModal({
                   <span className="text-[14.5px] font-semibold text-text-main">提示音</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">
-                      {soundEnabled ? `${activeSoundOpt.label} · 已开启` : '已静音'}
+                      {soundEnabled ? activeSoundOpt.label : '已关闭'}
                     </span>
                     {chevron(openGroup === 'sound')}
                   </div>
                 </button>
 
                 {openGroup === 'sound' && (
-                  <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-text-muted">提示音开关</span>
-                      <button
-                        type="button"
-                        onClick={onToggleSound}
-                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
-                          soundEnabled
-                            ? 'border-primary/50 bg-primary/12 text-glow'
-                            : 'border-line-strong bg-panel-bg text-text-muted'
-                        }`}
-                      >
-                        {soundEnabled ? (
-                          <>
-                            <IconVolumeOn className="w-3.5 h-3.5" />
-                            <span>已开启</span>
-                          </>
-                        ) : (
-                          <>
-                            <IconVolumeOff className="w-3.5 h-3.5" />
-                            <span>已静音</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                  <div className="px-4 pb-4 pt-3 border-t border-line">
                     <div className="grid grid-cols-3 gap-2">
                       {SOUND_OPTIONS.map((opt) => {
                         const unlocked = isSoundUnlocked(opt.key, coins);
-                        const active = soundTheme === opt.key;
+                        const active = soundEnabled && soundTheme === opt.key;
                         const gap = Math.max(0, opt.minCoins - coins);
                         return (
                           <button
@@ -589,9 +535,7 @@ export function SettingsModal({
                             </div>
                             <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
                               {active
-                                ? opt.minCoins <= 0
-                                  ? '已启用 · 免费'
-                                  : `已启用`
+                                ? '已启用'
                                 : unlocked
                                   ? opt.minCoins <= 0
                                     ? '免费'
@@ -643,11 +587,32 @@ export function SettingsModal({
                   </div>
                 )}
               </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {authToken && (
-                <div className="p-4 rounded-[22px] bg-panel-sub/70 border border-line space-y-3">
+              {/* 5. 账号与数据（默认折叠） */}
+              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+                <button
+                  type="button"
+                  onClick={() => setOpenGroup((cur) => (cur === 'data' ? null : 'data'))}
+                  className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
+                >
+                  <span className="text-[14.5px] font-semibold text-text-main">账号与数据</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[12.5px] text-text-muted truncate">
+                      {authToken
+                        ? syncStatus === 'synced'
+                          ? '已同步'
+                          : syncStatus === 'syncing'
+                            ? '同步中'
+                            : '备份与同步'
+                        : '导出与重置'}
+                    </span>
+                    {chevron(openGroup === 'data')}
+                  </div>
+                </button>
+
+                {openGroup === 'data' && (
+                  <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
+                    {authToken && (
+                      <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[14.5px] font-semibold text-text-main">云端同步</span>
                     <span
@@ -707,45 +672,42 @@ export function SettingsModal({
                 </div>
               )}
 
-              <div className="p-4 rounded-[22px] bg-panel-sub/70 border border-line space-y-3">
-                <div className="text-[14.5px] font-semibold text-text-main">数据备份</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold">
-                    导出备份
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!fileRef.current) return;
-                      fileRef.current.value = '';
-                      fileRef.current.click();
-                    }}
-                    className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold"
-                  >
-                    导入恢复
-                  </button>
-                </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="application/json,.json"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onImportFile(file);
-                  }}
-                />
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[38px] py-2 text-xs font-semibold">
+                        导出备份
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!fileRef.current) return;
+                          fileRef.current.value = '';
+                          fileRef.current.click();
+                        }}
+                        className="btn-hud-ghost min-h-[38px] py-2 text-xs font-semibold"
+                      >
+                        导入恢复
+                      </button>
+                    </div>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) onImportFile(file);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={onResetAll}
+                      className="w-full min-h-[38px] rounded-xl bg-panel-bg border border-line py-2 text-xs text-text-muted hover:text-negative transition-colors"
+                    >
+                      重置全部数据
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <button
-                type="button"
-                onClick={onResetAll}
-                className="w-full min-h-[46px] rounded-[22px] bg-panel-sub/70 border border-line py-2.5 text-xs text-text-muted hover:text-negative transition-colors"
-              >
-                重置全部数据
-              </button>
-            </div>
-          )}
       </div>
     </BottomSheet>
   );
