@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ALL_WEEKDAYS,
   WEEKDAY_OPTIONS,
@@ -97,6 +97,17 @@ function TaskFormFields({
   onChange: (next: TaskDraft) => void;
   titlePlaceholder?: string;
 }) {
+  const [descExpanded, setDescExpanded] = useState(false);
+  const descRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (descExpanded && descRef.current) {
+      const el = descRef.current;
+      el.focus();
+      const len = el.value.length;
+      el.setSelectionRange(len, len);
+    }
+  }, [descExpanded]);
   const mins = toInt(draft.minutes, 0, 300, 0);
   const rate = parseRate(draft.ratePerMin);
   const previewReward = rate > 0 ? calcTaskReward(rate, mins) : 0;
@@ -143,14 +154,39 @@ function TaskFormFields({
         autoFocus
         className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
       />
-      <input
-        type="text"
-        maxLength={80}
-        value={draft.desc}
-        onChange={(e) => onChange({ ...draft, desc: e.target.value })}
-        placeholder="具体要求（选填）"
-        className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
-      />
+      {descExpanded ? (
+        <div className="w-full bg-panel-sub border border-primary rounded-xl px-3 pt-2.5 pb-1.5 transition-all">
+          <textarea
+            ref={descRef}
+            rows={3}
+            maxLength={80}
+            value={draft.desc}
+            onChange={(e) => onChange({ ...draft, desc: e.target.value })}
+            onBlur={() => setDescExpanded(false)}
+            placeholder="具体要求（选填，最多 80 字）"
+            className="w-full bg-transparent text-sm text-text-main leading-relaxed resize-none focus:outline-none break-words"
+          />
+          <div className="flex justify-end">
+            <span
+              className={`text-[11px] font-hud tabular-hud ${
+                draft.desc.length >= 80 ? 'text-negative font-semibold' : 'text-text-muted'
+              }`}
+            >
+              {draft.desc.length}/80
+            </span>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setDescExpanded(true)}
+          className="w-full text-left bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm focus:outline-none hover:border-primary/60 transition-colors"
+        >
+          <span className={`block truncate ${draft.desc ? 'text-text-main' : 'text-text-muted'}`}>
+            {draft.desc || '具体要求（选填）'}
+          </span>
+        </button>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
