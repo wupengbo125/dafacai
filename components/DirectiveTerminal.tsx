@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   calcStreakMultiplier,
   calcTaskRewardWithStreak,
+  formatIntervalLabel,
   getSkinVisualKey,
+  getTaskMinIntervalMinutes,
   getThemeOption,
   rerollCost,
   type HostState,
@@ -241,7 +243,10 @@ export function DirectiveTerminal({
 
       <div className="space-y-1.5 py-1">
         <div className="text-[11px] font-hud tracking-wider text-text-muted">
-          宿主：{state.name || '宿主'} {task.repeatMode === 'multi' ? '· 一日多次' : ''}
+          宿主：{state.name || '宿主'} ·{' '}
+          {getTaskMinIntervalMinutes(task) > 0
+            ? `间隔≥${formatIntervalLabel(getTaskMinIntervalMinutes(task))}`
+            : '不限间隔'}
         </div>
         <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
           {task.title}
@@ -396,11 +401,11 @@ export function DirectiveTerminal({
                 </>
               )}
             </span>
-            {task.repeatMode === 'multi' && (
-              <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
-                一日多次
-              </span>
-            )}
+            <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
+              {getTaskMinIntervalMinutes(task) > 0
+                ? `间隔≥${formatIntervalLabel(getTaskMinIntervalMinutes(task))}`
+                : '不限间隔'}
+            </span>
           </span>
           <span className="inline-flex items-baseline gap-1.5 shrink-0 font-hud tabular-hud">
             {task.minutes > 0 && (
@@ -512,7 +517,12 @@ export function DirectiveTerminal({
           <div className="flex items-baseline justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
               <span>{task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}</span>
-              {task.repeatMode === 'multi' && <span>· 一日多次</span>}
+              <span>
+                ·{' '}
+                {getTaskMinIntervalMinutes(task) > 0
+                  ? `间隔≥${formatIntervalLabel(getTaskMinIntervalMinutes(task))}`
+                  : '不限间隔'}
+              </span>
             </span>
             <span className="inline-flex items-baseline gap-1 font-hud tabular-hud shrink-0">
               <span className="text-xl font-bold text-positive leading-none">+¥{reward}</span>

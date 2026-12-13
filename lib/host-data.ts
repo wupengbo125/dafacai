@@ -478,6 +478,8 @@ export interface TaskItem {
   timeWindows?: TimeWindow[];
   weekdays: number[];
   repeatMode: RepeatMode;
+  minIntervalMinutes?: number;
+  lastDoneAt?: number;
   doneDate?: string;
   todayDate?: string;
   todayCount?: number;
@@ -822,10 +824,77 @@ export function isTaskScheduledNow(task: TaskItem, now: Date = new Date()): bool
   return windows.some((w) => isWindowScheduledNow(w, days, now));
 }
 
+function formatCompactDecimal(n: number): string {
+  const rounded = Math.round(n * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+export function getTaskMinIntervalMinutes(
+  task: Pick<TaskItem, 'minIntervalMinutes' | 'repeatMode'>
+): number {
+  if (
+    typeof task.minIntervalMinutes === 'number' &&
+    Number.isFinite(task.minIntervalMinutes) &&
+    task.minIntervalMinutes >= 0
+  ) {
+    return task.minIntervalMinutes;
+  }
+  return task.repeatMode === 'multi' ? 0 : 1440;
+}
+
+export function formatIntervalLabel(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return '不限间隔';
+  if (minutes > 1440) {
+    const days = minutes / 1440;
+    if (Math.abs(days * 10 - Math.round(days * 10)) < 0.01) {
+      return `${formatCompactDecimal(days)}天`;
+    }
+    if (minutes % 60 === 0) return `${minutes / 60}小时`;
+    return `${formatCompactDecimal(days)}天`;
+  }
+  if (minutes >= 60) {
+    const hours = minutes / 60;
+    if (Math.abs(hours * 10 - Math.round(hours * 10)) < 0.01) {
+      return `${formatCompactDecimal(hours)}小时`;
+    }
+  }
+  return `${formatCompactDecimal(minutes)}分钟`;
+}
+
+export function formatCooldownRemaining(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const totalMin = Math.ceil(ms / 60_000);
+  if (totalMin < 60) return `${totalMin}分钟`;
+  if (totalMin < 1440) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return m > 0 ? `${h}小时${m}分` : `${h}小时`;
+  }
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  return h > 0 ? `${d}天${h}小时` : `${d}天`;
+}
+
+export function getTaskCooldownRemainingMs(task: TaskItem, now: Date = new Date()): number {
+  const intervalMin = getTaskMinIntervalMinutes(task);
+  if (intervalMin <= 0) return 0;
+  if (typeof task.lastDoneAt === 'number' && Number.isFinite(task.lastDoneAt) && task.lastDoneAt > 0) {
+    return Math.max(0, task.lastDoneAt + intervalMin * 60_000 - now.getTime());
+  }
+  if (intervalMin >= 1440 && task.doneDate === todayStr(now)) {
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    ).getTime();
+    return Math.max(1, nextMidnight - now.getTime());
+  }
+  return 0;
+}
+
 export function isTaskEligible(task: TaskItem, now: Date = new Date()): boolean {
   if (!isTaskScheduledNow(task, now)) return false;
-  if (task.repeatMode === 'multi') return true;
-  return task.doneDate !== todayStr(now);
+  return getTaskCooldownRemainingMs(task, now) === 0;
 }
 
 // 纯随机等权抽取符合当前时段与星期的可派发任务，不降权、不做均匀干预
@@ -1144,7 +1213,14 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
       ? [...legacyHolidayDays]
       : [...ALL_WEEKDAYS];
 
-  const repeatMode: RepeatMode = t.repeatMode === 'multi' ? 'multi' : 'once';
+  const rawInterval = Number(t.minIntervalMinutes);
+  const minIntervalMinutes =
+    t.minIntervalMinutes !== undefined && Number.isFinite(rawInterval) && rawInterval >= 0
+      ? Math.round(Math.min(525600, rawInterval) * 10) / 10
+      : t.repeatMode === 'multi'
+        ? 0
+        : 1440;
+  const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
 
   const normalized: TaskItem = {
     id: Number.isFinite(Number(t.id)) ? Number(t.id) : 1,
@@ -1158,8 +1234,13 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     timeWindows,
     weekdays,
     repeatMode,
+    minIntervalMinutes,
     completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
   };
+  const rawLastDoneAt = Number(t.lastDoneAt);
+  if (Number.isFinite(rawLastDoneAt) && rawLastDoneAt > 0) {
+    normalized.lastDoneAt = rawLastDoneAt;
+  }
   if (typeof t.doneDate === 'string' && t.doneDate) normalized.doneDate = t.doneDate;
   if (typeof t.todayDate === 'string' && t.todayDate) normalized.todayDate = t.todayDate;
   if (Number.isFinite(Number(t.todayCount))) normalized.todayCount = Number(t.todayCount);

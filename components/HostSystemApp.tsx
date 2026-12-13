@@ -22,6 +22,7 @@ import {
   getSkinVisualKey,
   getThemeOption,
   getWealthRank,
+  getTaskCooldownRemainingMs,
   isSoundUnlocked,
   isSpiritUnlocked,
   isTaskEligible,
@@ -341,7 +342,6 @@ export function HostSystemApp() {
     updateState((prev) => {
       if (prev.currentTaskId === 0 && completedTaskRef.current) return prev;
       const now = new Date();
-      const today = todayStr(now);
       const cur = prev.tasks.find((t) => t.id === prev.currentTaskId) || null;
 
       const hasActiveTimer = !!(cur && prev.timer && prev.timer.taskId === cur.id);
@@ -349,7 +349,7 @@ export function HostSystemApp() {
 
       const taskIds = new Set(prev.tasks.map((t) => t.id));
       const deferred = prev.deferredTaskIds.filter((id) => taskIds.has(id));
-      if (cur && (cur.repeatMode === 'multi' || cur.doneDate !== today) && !deferred.includes(cur.id)) {
+      if (cur && getTaskCooldownRemainingMs(cur, now) === 0 && !deferred.includes(cur.id)) {
         deferred.push(cur.id);
       }
 
@@ -663,6 +663,7 @@ export function HostSystemApp() {
           ? {
               ...t,
               completedCount: (t.completedCount || 0) + 1,
+              lastDoneAt: Date.now(),
               doneDate: today,
               todayDate: today,
               todayCount: (t.todayDate === today ? t.todayCount || 0 : 0) + 1
@@ -735,8 +736,11 @@ export function HostSystemApp() {
     timeWindows: TimeWindow[];
     weekdays: number[];
     repeatMode: RepeatMode;
+    minIntervalMinutes: number;
   }) => {
     const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
+    const minIntervalMinutes = Math.max(0, payload.minIntervalMinutes);
+    const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
     const newTask: TaskItem = {
       id: newId,
       title: payload.title,
@@ -748,7 +752,8 @@ export function HostSystemApp() {
       endTime: payload.endTime,
       timeWindows: payload.timeWindows,
       weekdays: payload.weekdays,
-      repeatMode: payload.repeatMode,
+      repeatMode,
+      minIntervalMinutes,
       completedCount: 0
     };
     updateState((prev) => ({
@@ -772,12 +777,17 @@ export function HostSystemApp() {
       timeWindows: TimeWindow[];
       weekdays: number[];
       repeatMode: RepeatMode;
+      minIntervalMinutes: number;
     }
   ) => {
     const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
+    const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
+    const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
     updateState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch, coins } : t))
+      tasks: prev.tasks.map((t) =>
+        t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
+      )
     }));
     SoundFX.ding();
     pushToast('指令已更新', 'ok');
