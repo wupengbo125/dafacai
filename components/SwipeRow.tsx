@@ -130,6 +130,7 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
   const revealWidth = Math.max(1, actions.length) * ACTION_SLOT_WIDTH + 14;
 
   const x = useMotionValue(0);
+  const revealedWidth = useTransform(x, (v) => Math.max(0, -v));
 
   const gestureRef = useRef<{
     startX: number;
@@ -306,28 +307,33 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
       onTouchCancel={handleTouchEnd}
       onClickCapture={handleRowClickCapture}
     >
-      {/* 底层 Q 弹圆形操作区 */}
+      {/* 底层 Q 弹圆形操作区：裁剪宽度严格等于 -x，回滑时前景文字绝不戳穿按钮 */}
       {!disabled && actions.length > 0 && (
-        <div
-          className={`absolute inset-y-0 right-0 flex items-center justify-end gap-1 pr-2 ${
+        <motion.div
+          style={{ width: revealedWidth }}
+          className={`absolute inset-y-0 right-0 overflow-hidden ${
             isOpen ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
-          style={{ width: revealWidth }}
           aria-hidden={!isOpen}
         >
-          {actions.map((action, idx) => (
-            <SwipePill
-              key={action.key}
-              action={action}
-              index={idx}
-              total={actions.length}
-              revealWidth={revealWidth}
-              x={x}
-              isConfirming={confirmKey === action.key}
-              onPress={() => handleActionPress(action)}
-            />
-          ))}
-        </div>
+          <div
+            className="absolute inset-y-0 right-0 flex items-center justify-end gap-1 pr-2"
+            style={{ width: revealWidth }}
+          >
+            {actions.map((action, idx) => (
+              <SwipePill
+                key={action.key}
+                action={action}
+                index={idx}
+                total={actions.length}
+                revealWidth={revealWidth}
+                x={x}
+                isConfirming={confirmKey === action.key}
+                onPress={() => handleActionPress(action)}
+              />
+            ))}
+          </div>
+        </motion.div>
       )}
 
       {/* 前景内容层：Framer Motion GPU 直控 */}

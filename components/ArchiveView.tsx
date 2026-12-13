@@ -633,11 +633,11 @@ export function ArchiveView({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="btn-hud-ghost w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-glow"
+                className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition"
                 aria-label="新增指令"
                 title="新增指令"
               >
-                <IconPlus className="w-4 h-4" />
+                <IconPlus className="w-4 h-4" strokeWidth={2} />
               </button>
             </div>
 
