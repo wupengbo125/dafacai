@@ -290,440 +290,541 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
-  const [skinsOpen, setSkinsOpen] = useState(false);
+  const [tab, setTab] = useState<'config' | 'sync'>('config');
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [spiritsOpen, setSpiritsOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const dragStartYRef = useRef<number | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setName(hostName || '宿主');
-      setSkinsOpen(false);
+      setTab('config');
+      setAppearanceOpen(false);
       setSpiritsOpen(false);
+      setSoundOpen(false);
+      setNameOpen(false);
+      setDragY(0);
     }
   }, [open, hostName]);
 
   if (!open) return null;
 
+  const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
+  const activeSkinOpt = officialSkins.find((o) => o.key === styleTheme) || officialSkins[0];
+  const activeModeOpt = MODE_OPTIONS.find((o) => o.key === themeMode) || MODE_OPTIONS[0];
+  const activeSpiritOpt = spirit ? SPIRIT_OPTIONS.find((o) => o.key === spirit) || null : null;
+  const activeSoundOpt = SOUND_OPTIONS.find((o) => o.key === soundTheme) || SOUND_OPTIONS[0];
+  const curRank = getWealthRank(coins);
+  const nextRank = getNextWealthRank(coins);
+  const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
+
+  const handleDragStart = (clientY: number) => {
+    dragStartYRef.current = clientY;
+  };
+  const handleDragMove = (clientY: number) => {
+    if (dragStartYRef.current === null) return;
+    const dy = Math.max(0, clientY - dragStartYRef.current);
+    setDragY(dy);
+  };
+  const handleDragEnd = () => {
+    if (dragStartYRef.current === null) return;
+    const shouldClose = dragY > 75;
+    dragStartYRef.current = null;
+    setDragY(0);
+    if (shouldClose) onClose();
+  };
+
+  const chevron = (isOpen: boolean) => (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className={`w-4 h-4 text-text-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+      aria-hidden="true"
+    >
+      <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
-      <div className="hud-frame-wrap w-full max-w-[400px] animate-modal-pop">
-        <div className="hud-frame-body max-h-[86dvh] flex flex-col overflow-hidden">
-          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-line bg-panel-bg/95 backdrop-blur-md z-10">
-            <span className="text-sm font-bold text-glow">系统设置</span>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          transform: dragY > 0 ? `translate3d(0, ${dragY}px, 0)` : undefined,
+          transition: dragStartYRef.current !== null ? 'none' : 'transform 0.22s ease-out'
+        }}
+        className="w-full max-w-[460px] h-[88dvh] max-h-[88dvh] rounded-t-[28px] bg-panel-bg border-t border-x border-line shadow-2xl flex flex-col overflow-hidden animate-sheet-up pb-[max(16px,env(safe-area-inset-bottom))]"
+      >
+        {/* iPhone 顶部横杠拖拽区（无右上角关闭按钮） */}
+        <div
+          className="shrink-0 pt-3 pb-2 px-5 select-none touch-none cursor-grab active:cursor-grabbing"
+          onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
+          onTouchMove={(e) => handleDragMove(e.touches[0].clientY)}
+          onTouchEnd={handleDragEnd}
+          onMouseDown={(e) => handleDragStart(e.clientY)}
+          onMouseMove={(e) => {
+            if (e.buttons === 1) handleDragMove(e.clientY);
+          }}
+          onMouseUp={handleDragEnd}
+          onMouseLeave={handleDragEnd}
+        >
+          <div className="w-10 h-1.5 rounded-full bg-text-muted/35 mx-auto mb-3" />
+          <h2 className="text-[22px] font-bold tracking-tight text-text-main leading-none">设置</h2>
+        </div>
+
+        {/* 胶囊分段切换：配置 | 同步与数据 */}
+        <div className="shrink-0 px-5 pb-3">
+          <div className="grid grid-cols-2 p-1 rounded-full bg-panel-sub border border-line">
             <button
               type="button"
-              onClick={onClose}
-              className="btn-hud-ghost w-9 h-9 flex items-center justify-center"
-              aria-label="关闭设置"
+              onClick={() => setTab('config')}
+              className={`py-2 rounded-full text-xs font-semibold transition-all ${
+                tab === 'config'
+                  ? 'bg-panel-bg text-text-main shadow-sm border border-line/70'
+                  : 'text-text-muted hover:text-text-main'
+              }`}
             >
-              <IconClose className="w-4 h-4" />
+              配置
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('sync')}
+              className={`py-2 rounded-full text-xs font-semibold transition-all ${
+                tab === 'sync'
+                  ? 'bg-panel-bg text-text-main shadow-sm border border-line/70'
+                  : 'text-text-muted hover:text-text-main'
+              }`}
+            >
+              同步与数据
             </button>
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">
+        </div>
 
-          <div className="p-3 rounded-xl bg-panel-sub border border-line space-y-2.5">
-            <label className="block">
-              <span className="text-xs font-semibold text-glow block mb-1.5">宿主称谓</span>
-              <input
-                type="text"
-                maxLength={12}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="宿主"
-                className="w-full bg-panel-bg border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
-              />
-            </label>
-          </div>
+        {/* 主体滚动区 */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 space-y-3">
+          {tab === 'config' ? (
+            <>
+              {/* 1. 外观（默认折叠，点击展开模式 + 全部皮肤） */}
+              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setAppearanceOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                >
+                  <span className="text-sm font-semibold text-text-main shrink-0">外观</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
+                    <span className="truncate">
+                      {activeSkinOpt.label} · {activeModeOpt.label}
+                    </span>
+                    {chevron(appearanceOpen)}
+                  </span>
+                </button>
+                {appearanceOpen && (
+                  <div className="px-4 pb-4 pt-1 border-t border-line/70 space-y-3">
+                    <div className="grid grid-cols-3 gap-1.5 bg-panel-bg p-1 rounded-xl border border-line mt-2">
+                      {MODE_OPTIONS.map((opt) => {
+                        const active = themeMode === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => onSetThemeMode(opt.key)}
+                            className={`min-h-[34px] py-1.5 rounded-lg text-xs transition-colors ${
+                              active
+                                ? 'bg-primary text-btn-ink font-bold'
+                                : 'text-text-sub hover:text-text-main font-medium'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-          <button
-            type="button"
-            onClick={() => onSaveName(name.trim() || '宿主')}
-            className="btn-hud-primary w-full mt-3 py-2.5 text-xs"
-          >
-            保存
-          </button>
+                    <div className="flex items-center justify-between text-[11px] text-text-muted">
+                      <span>全部皮肤（{officialSkins.length}）</span>
+                      <span className="truncate">
+                        <b className="text-glow font-semibold">{curRank.label}</b>
+                        {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
+                      </span>
+                    </div>
 
-          <div className="mt-4 pt-3 border-t border-line space-y-3">
-            <div className="space-y-3">
-              <div>
-                <span className="text-[13px] font-medium text-text-sub block mb-1.5">外观模式</span>
-                <div className="grid grid-cols-3 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
-                  {MODE_OPTIONS.map((opt) => {
-                    const active = themeMode === opt.key;
-                    return (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {officialSkins.map((opt) => {
+                        const minCoins = opt.minCoins ?? 0;
+                        const unlocked = isThemeUnlocked(opt.key, coins);
+                        const active = styleTheme === opt.key;
+                        const previewing = previewStyle === opt.key && !active;
+                        const gap = Math.max(0, minCoins - coins);
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => onSetStyle(opt.key)}
+                            className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden ${
+                              active
+                                ? 'border-primary bg-primary/15 text-glow'
+                                : previewing
+                                  ? 'border-primary/70 bg-primary/10 text-glow'
+                                  : unlocked
+                                    ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
+                                    : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5 mb-0.5">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
+                                <span
+                                  className="w-3 h-3 rounded-full shrink-0 border border-line-strong"
+                                  style={{ background: opt.swatchGradient || opt.swatch }}
+                                />
+                                <span className="truncate">{opt.label}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 shrink-0">
+                                {opt.rarity && (
+                                  <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
+                                    {RARITY_META[opt.rarity].label}
+                                  </span>
+                                )}
+                                {minCoins > 0 ? (
+                                  unlocked ? (
+                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                  ) : (
+                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                  )
+                                ) : null}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
+                              {active
+                                ? minCoins > 0
+                                  ? `已启用 · ${opt.tierTag}`
+                                  : '已启用'
+                                : previewing
+                                  ? `预览中 · 需 ${opt.tierTag}`
+                                  : minCoins <= 0
+                                    ? '免费主题'
+                                    : unlocked
+                                      ? `已解锁 · ${opt.tierTag}`
+                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. 灵宠（默认折叠，点击展开全部，点已选中的灵宠即可取消使用） */}
+              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setSpiritsOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                >
+                  <span className="text-sm font-semibold text-text-main shrink-0">灵宠</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
+                    <span className="truncate">
+                      {activeSpiritOpt ? `${activeSpiritOpt.label} · 已开启` : '已关闭'}
+                    </span>
+                    {chevron(spiritsOpen)}
+                  </span>
+                </button>
+                {spiritsOpen && (
+                  <div className="px-4 pb-4 pt-2 border-t border-line/70 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-text-muted">
+                      <span>全部灵宠（{SPIRIT_OPTIONS.length}）</span>
+                      <span>点击已选灵宠可取消陪伴</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {SPIRIT_OPTIONS.map((opt) => {
+                        const unlocked = isSpiritUnlocked(opt.key, coins);
+                        const active = spirit === opt.key;
+                        const previewing = previewSpirit === opt.key && !active;
+                        const gap = Math.max(0, opt.minCoins - coins);
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => onSelectSpirit(opt.key)}
+                            className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                              active
+                                ? 'border-primary bg-primary/15 text-glow'
+                                : previewing
+                                  ? 'border-primary/70 bg-primary/10 text-glow'
+                                  : unlocked
+                                    ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
+                                    : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-panel-sub border border-line flex items-center justify-center shrink-0 overflow-hidden">
+                              <SpiritAvatar spirit={opt.key} size={30} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-bold truncate">{opt.label}</span>
+                                <span className="inline-flex items-center gap-1 shrink-0">
+                                  {unlocked ? (
+                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                  ) : (
+                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                  )}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                                {active
+                                  ? '已选中 · 点击取消'
+                                  : previewing
+                                    ? `预览中 · ${opt.tierTag}`
+                                    : unlocked
+                                      ? opt.minCoins > 0
+                                        ? `已解锁 · ${opt.tierTag}`
+                                        : opt.tierTag
+                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. 提示音（默认折叠） */}
+              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setSoundOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                >
+                  <span className="text-sm font-semibold text-text-main shrink-0">提示音</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
+                    <span className="truncate">
+                      {soundEnabled ? `${activeSoundOpt.label} · 已开启` : '已静音'}
+                    </span>
+                    {chevron(soundOpen)}
+                  </span>
+                </button>
+                {soundOpen && (
+                  <div className="px-4 pb-4 pt-2 border-t border-line/70 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-text-muted">操作与完成音效</span>
                       <button
-                        key={opt.key}
                         type="button"
-                        onClick={() => onSetThemeMode(opt.key)}
-                        className={`min-h-[36px] py-1.5 rounded-lg text-xs transition-colors ${
-                          active
-                            ? 'bg-primary text-btn-ink font-bold'
-                            : 'text-text-sub hover:text-text-main font-medium'
+                        onClick={onToggleSound}
+                        className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                          soundEnabled
+                            ? 'border-primary/50 bg-primary/12 text-glow'
+                            : 'border-line-strong bg-panel-bg text-text-muted'
                         }`}
                       >
-                        {opt.label}
+                        {soundEnabled ? (
+                          <>
+                            <IconVolumeOn className="w-3.5 h-3.5" />
+                            <span>已开启</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconVolumeOff className="w-3.5 h-3.5" />
+                            <span>已静音</span>
+                          </>
+                        )}
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {SOUND_OPTIONS.map((opt) => {
+                        const unlocked = isSoundUnlocked(opt.key, coins);
+                        const active = soundTheme === opt.key;
+                        const gap = Math.max(0, opt.minCoins - coins);
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => onSetSoundTheme(opt.key)}
+                            className={`p-2 rounded-xl border text-left transition-all ${
+                              active
+                                ? 'border-primary bg-primary/15 text-glow'
+                                : unlocked
+                                  ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
+                                  : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-0.5">
+                              <span className="text-xs font-bold truncate">{opt.label}</span>
+                              {unlocked ? (
+                                opt.minCoins > 0 ? (
+                                  <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                ) : null
+                              ) : (
+                                <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                              )}
+                            </div>
+                            <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                              {active
+                                ? opt.minCoins <= 0
+                                  ? '已启用 · 免费'
+                                  : `已启用 · ${opt.desc}`
+                                : unlocked
+                                  ? opt.minCoins <= 0
+                                    ? `免费 · ${opt.desc}`
+                                    : `${opt.desc}`
+                                  : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div>
-                {(() => {
-                  const curRank = getWealthRank(coins);
-                  const nextRank = getNextWealthRank(coins);
-                  const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
-                  const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
-                  const activeSkinOpt = officialSkins.find((o) => o.key === styleTheme) || officialSkins[0];
-                  return (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setSkinsOpen((v) => !v)}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-panel-sub border border-line hover:border-primary/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[13px] font-medium text-text-sub shrink-0">主题皮肤</span>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-glow truncate">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-line-strong"
-                              style={{ background: activeSkinOpt.swatchGradient || activeSkinOpt.swatch }}
-                            />
-                            <span className="truncate">{activeSkinOpt.label}</span>
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-text-muted shrink-0">
-                          {skinsOpen ? '收起 ▴' : `展开全部 (${officialSkins.length}) ▾`}
-                        </span>
-                      </button>
-                      {skinsOpen && (
-                        <>
-                          <div className="flex items-center justify-end mt-1.5 mb-1.5">
-                            <span className="text-[11px] text-text-muted truncate">
-                              当前：<b className="text-glow font-semibold">{curRank.label}</b>
-                              {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {officialSkins.map((opt) => {
-                          const minCoins = opt.minCoins ?? 0;
-                          const unlocked = isThemeUnlocked(opt.key, coins);
-                          const active = styleTheme === opt.key;
-                          const previewing = previewStyle === opt.key && !active;
-                          const gap = Math.max(0, minCoins - coins);
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              onClick={() => onSetStyle(opt.key)}
-                              className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden ${
-                                active
-                                  ? 'border-primary bg-primary/15 text-glow'
-                                  : previewing
-                                    ? 'border-primary/70 bg-primary/10 text-glow'
-                                    : unlocked
-                                      ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                                      : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
-                                  <span
-                                    className="w-3 h-3 rounded-full shrink-0 border border-line-strong"
-                                    style={{ background: opt.swatchGradient || opt.swatch }}
-                                  />
-                                  <span className="truncate">{opt.label}</span>
-                                </span>
-                                <span className="inline-flex items-center gap-1 shrink-0">
-                                  {opt.rarity && (
-                                    <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
-                                      {RARITY_META[opt.rarity].label}
-                                    </span>
-                                  )}
-                                  {minCoins > 0 ? (
-                                    unlocked ? (
-                                      <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                                    ) : (
-                                      <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                                    )
-                                  ) : null}
-                                </span>
-                              </div>
-                              <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
-                                {active
-                                  ? minCoins > 0
-                                    ? `已启用 · ${opt.tierTag}`
-                                    : '已启用'
-                                  : previewing
-                                    ? `预览中 · 需 ${opt.tierTag}`
-                                    : minCoins <= 0
-                                      ? '免费主题'
-                                      : unlocked
-                                        ? `已解锁 · ${opt.tierTag}`
-                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
-                              </div>
-                            </button>
-                          );
-                            })}
-                          </div>
-                        </>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-text-sub">提示音</span>
+              {/* 4. 宿主称谓（默认折叠） */}
+              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
                 <button
                   type="button"
-                  onClick={onToggleSound}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
-                    soundEnabled
-                      ? 'border-primary/50 bg-primary/12 text-glow'
-                      : 'border-line-strong bg-panel-sub text-text-muted'
-                  }`}
+                  onClick={() => setNameOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
                 >
-                  {soundEnabled ? (
-                    <>
-                      <IconVolumeOn className="w-3.5 h-3.5" />
-                      <span>已开启</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconVolumeOff className="w-3.5 h-3.5" />
-                      <span>已静音</span>
-                    </>
-                  )}
+                  <span className="text-sm font-semibold text-text-main shrink-0">宿主称谓</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
+                    <span className="truncate">{hostName || '宿主'}</span>
+                    {chevron(nameOpen)}
+                  </span>
                 </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {SOUND_OPTIONS.map((opt) => {
-                  const unlocked = isSoundUnlocked(opt.key, coins);
-                  const active = soundTheme === opt.key;
-                  const gap = Math.max(0, opt.minCoins - coins);
-                  return (
+                {nameOpen && (
+                  <div className="px-4 pb-4 pt-2 border-t border-line/70 flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={12}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="宿主"
+                      className="flex-1 min-w-0 bg-panel-bg border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
+                    />
                     <button
-                      key={opt.key}
                       type="button"
-                      onClick={() => onSetSoundTheme(opt.key)}
-                      className={`p-2 rounded-xl border text-left transition-all ${
-                        active
-                          ? 'border-primary bg-primary/15 text-glow'
-                          : unlocked
-                            ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                            : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
+                      onClick={() => {
+                        onSaveName(name.trim() || '宿主');
+                        setNameOpen(false);
+                      }}
+                      className="btn-hud-primary px-4 py-2 text-xs shrink-0"
+                    >
+                      保存
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              {authToken && (
+                <div className="p-4 rounded-2xl bg-panel-sub border border-line space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-text-main">云端同步</span>
+                    <span
+                      className={`text-xs font-semibold ${
+                        syncStatus === 'synced'
+                          ? 'text-positive'
+                          : syncStatus === 'syncing'
+                            ? 'text-glow'
+                            : syncStatus === 'offline'
+                              ? 'text-glow'
+                              : 'text-text-muted'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <span className="text-xs font-bold truncate">{opt.label}</span>
-                        {unlocked ? (
-                          opt.minCoins > 0 ? (
-                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                          ) : null
-                        ) : (
-                          <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                        )}
-                      </div>
-                      <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
-                        {active
-                          ? opt.minCoins <= 0
-                            ? '已启用 · 免费'
-                            : `已启用 · ${opt.desc}`
-                          : unlocked
-                            ? opt.minCoins <= 0
-                              ? `免费 · ${opt.desc}`
-                              : `${opt.desc}`
-                            : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="space-y-2 pt-1">
-              {(() => {
-                const activeSpiritOpt = spirit ? SPIRIT_OPTIONS.find((o) => o.key === spirit) : null;
-                return (
-                  <>
+                      {syncStatus === 'synced'
+                        ? '已同步'
+                        : syncStatus === 'syncing'
+                          ? '同步中'
+                          : syncStatus === 'offline'
+                            ? '离线待同步'
+                            : '待同步'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-bg border border-line">
+                    <span className="font-hud text-xs text-text-muted truncate">
+                      {maskToken(authToken)}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onCopyToken && (
+                        <button
+                          type="button"
+                          onClick={onCopyToken}
+                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs font-semibold"
+                        >
+                          复制
+                        </button>
+                      )}
+                      {onLogout && (
+                        <button
+                          type="button"
+                          onClick={onLogout}
+                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs text-text-muted hover:text-negative"
+                        >
+                          切换账号
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {onCopyApiGuide && (
                     <button
                       type="button"
-                      onClick={() => setSpiritsOpen((v) => !v)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-panel-sub border border-line hover:border-primary/50 transition-colors"
+                      onClick={onCopyApiGuide}
+                      className="btn-hud-ghost w-full min-h-[38px] px-3 py-1.5 text-xs font-semibold"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[13px] font-medium text-text-sub shrink-0">伴行灵兽</span>
-                        <span className={`text-xs font-semibold truncate ${activeSpiritOpt ? 'text-glow' : 'text-text-muted'}`}>
-                          {activeSpiritOpt ? activeSpiritOpt.label : '未使用'}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-text-muted shrink-0">
-                        {spiritsOpen ? '收起 ▴' : `展开全部 (${SPIRIT_OPTIONS.length}) ▾`}
-                      </span>
-                    </button>
-                    {spiritsOpen && (
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {SPIRIT_OPTIONS.map((opt) => {
-                          const unlocked = isSpiritUnlocked(opt.key, coins);
-                          const active = spirit === opt.key;
-                          const previewing = previewSpirit === opt.key && !active;
-                          const gap = Math.max(0, opt.minCoins - coins);
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              onClick={() => onSelectSpirit(opt.key)}
-                              className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                                active
-                                  ? 'border-primary bg-primary/15 text-glow'
-                                  : previewing
-                                    ? 'border-primary/70 bg-primary/10 text-glow'
-                                    : unlocked
-                                      ? 'border-line-strong bg-panel-sub text-text-main hover:border-primary/60'
-                                      : 'border-line bg-panel-sub/60 text-text-muted opacity-85 hover:opacity-100'
-                              }`}
-                            >
-                              <div className="w-8 h-8 rounded-lg bg-panel-bg border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                                <SpiritAvatar spirit={opt.key} size={30} />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-bold truncate">{opt.label}</span>
-                                  <span className="inline-flex items-center gap-1 shrink-0">
-                                    {opt.rarity && (
-                                      <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
-                                        {RARITY_META[opt.rarity].label}
-                                      </span>
-                                    )}
-                                    {unlocked ? (
-                                      <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                                    ) : (
-                                      <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                                    )}
-                                  </span>
-                                </div>
-                                <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
-                                  {active
-                                    ? '已选中 · 点击取消'
-                                    : previewing
-                                      ? `预览中 · ${opt.tierTag}`
-                                      : unlocked
-                                        ? opt.minCoins > 0
-                                          ? `已解锁 · ${opt.tierTag}`
-                                          : opt.tierTag
-                                        : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
-                                </div>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          </div>
-
-          {authToken && (
-            <div className="mt-4 pt-3 border-t border-line space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-text-sub">云端同步</span>
-                <span
-                  className={`text-xs font-semibold ${
-                    syncStatus === 'synced'
-                      ? 'text-positive'
-                      : syncStatus === 'syncing'
-                        ? 'text-glow'
-                        : syncStatus === 'offline'
-                          ? 'text-glow'
-                          : 'text-text-muted'
-                  }`}
-                >
-                  {syncStatus === 'synced'
-                    ? '已同步'
-                    : syncStatus === 'syncing'
-                      ? '同步中'
-                      : syncStatus === 'offline'
-                        ? '离线待同步'
-                        : '待同步'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-sub border border-line">
-                <span className="font-hud text-xs text-text-muted truncate">
-                  {maskToken(authToken)}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {onCopyToken && (
-                    <button
-                      type="button"
-                      onClick={onCopyToken}
-                      className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
-                    >
-                      复制密钥
-                    </button>
-                  )}
-                  {onLogout && (
-                    <button
-                      type="button"
-                      onClick={onLogout}
-                      className="min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
-                    >
-                      切换账号
+                      复制 AI 接入模板
                     </button>
                   )}
                 </div>
-              </div>
-              {onCopyApiGuide && (
-                <button
-                  type="button"
-                  onClick={onCopyApiGuide}
-                  className="btn-hud-ghost w-full min-h-[38px] px-3 py-1.5 text-xs font-semibold"
-                >
-                  复制 AI 接入模板
-                </button>
               )}
-            </div>
+
+              <div className="p-4 rounded-2xl bg-panel-sub border border-line space-y-3">
+                <div className="text-sm font-semibold text-text-main">数据备份</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold">
+                    导出备份
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!fileRef.current) return;
+                      fileRef.current.value = '';
+                      fileRef.current.click();
+                    }}
+                    className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold"
+                  >
+                    导入恢复
+                  </button>
+                </div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onImportFile(file);
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={onResetAll}
+                className="w-full min-h-[44px] rounded-2xl bg-panel-sub border border-line py-2.5 text-xs text-text-muted hover:text-negative transition-colors"
+              >
+                重置全部数据
+              </button>
+            </>
           )}
-
-          <div className="mt-4 pt-3 border-t border-line grid grid-cols-2 gap-2">
-            <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold">
-              导出备份
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!fileRef.current) return;
-                fileRef.current.value = '';
-                fileRef.current.click();
-              }}
-              className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold"
-            >
-              导入恢复
-            </button>
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onImportFile(file);
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={onResetAll}
-            className="w-full min-h-[40px] mt-3 py-2 text-xs text-text-muted hover:text-negative transition-colors"
-          >
-            重置数据
-          </button>
-          </div>
         </div>
       </div>
     </div>
