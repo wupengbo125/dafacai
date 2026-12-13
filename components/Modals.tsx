@@ -290,24 +290,21 @@ export function SettingsModal({
   onResetAll: () => void;
 }) {
   const [name, setName] = useState(hostName);
-  const [tab, setTab] = useState<'config' | 'sync'>('config');
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
-  const [spiritsOpen, setSpiritsOpen] = useState(false);
-  const [soundOpen, setSoundOpen] = useState(false);
-  const [nameOpen, setNameOpen] = useState(false);
-  const [dragY, setDragY] = useState(0);
-  const dragStartYRef = useRef<number | null>(null);
+  const [section, setSection] = useState<'config' | 'sync'>('config');
+  const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | null>(null);
+  const [closing, setClosing] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef({ active: false, startY: 0, lastY: 0, lastTime: 0, vy: 0, curY: 0 });
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setName(hostName || '宿主');
-      setTab('config');
-      setAppearanceOpen(false);
-      setSpiritsOpen(false);
-      setSoundOpen(false);
-      setNameOpen(false);
-      setDragY(0);
+      setSection('config');
+      setOpenGroup(null);
+      setClosing(false);
     }
   }, [open, hostName]);
 
@@ -322,20 +319,63 @@ export function SettingsModal({
   const nextRank = getNextWealthRank(coins);
   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
 
-  const handleDragStart = (clientY: number) => {
-    dragStartYRef.current = clientY;
+  const setSheetOffset = (offsetY: number, animateTransition: boolean) => {
+    const sheet = sheetRef.current;
+    const backdrop = backdropRef.current;
+    if (sheet) {
+      sheet.style.transition = animateTransition
+        ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'
+        : 'none';
+      sheet.style.transform = `translate3d(0, ${offsetY}px, 0)`;
+    }
+    if (backdrop) {
+      backdrop.style.transition = animateTransition ? 'background-color 0.22s ease' : 'none';
+      const ratio = Math.max(0, Math.min(1, 1 - offsetY / 360));
+      backdrop.style.backgroundColor = `rgba(0, 0, 0, ${(0.02 + ratio * 0.28).toFixed(3)})`;
+    }
   };
-  const handleDragMove = (clientY: number) => {
-    if (dragStartYRef.current === null) return;
-    const dy = Math.max(0, clientY - dragStartYRef.current);
-    setDragY(dy);
+
+  const dismiss = () => {
+    if (closing) return;
+    setClosing(true);
+    const target = Math.max((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.78, 460);
+    setSheetOffset(target, true);
+    window.setTimeout(() => {
+      onClose();
+    }, 210);
   };
-  const handleDragEnd = () => {
-    if (dragStartYRef.current === null) return;
-    const shouldClose = dragY > 75;
-    dragStartYRef.current = null;
-    setDragY(0);
-    if (shouldClose) onClose();
+
+  const handleTouchStart = (e: React.TouchEvent, fromHandle: boolean) => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    if (!fromHandle && scrollTop > 2) return;
+    const cy = e.touches[0].clientY;
+    dragRef.current = { active: true, startY: cy, lastY: cy, lastTime: performance.now(), vy: 0, curY: 0 };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    const cy = e.touches[0].clientY;
+    const dy = cy - d.startY;
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastTime);
+    d.vy = ((cy - d.lastY) / dt) * 1000;
+    d.lastY = cy;
+    d.lastTime = now;
+    const nextY = dy >= 0 ? dy : dy * 0.14;
+    d.curY = nextY;
+    setSheetOffset(nextY, false);
+  };
+
+  const handleTouchEnd = () => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    d.active = false;
+    if (d.curY > 88 || (d.curY > 36 && d.vy > 480)) {
+      dismiss();
+    } else {
+      setSheetOffset(0, true);
+    }
   };
 
   const chevron = (isOpen: boolean) => (
@@ -351,84 +391,88 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay backdrop-blur-sm"
-      onClick={onClose}
+      ref={backdropRef}
+      style={{ backgroundColor: 'rgba(0, 0, 0, 0.30)' }}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
+      onClick={dismiss}
     >
       <div
+        ref={sheetRef}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          transform: dragY > 0 ? `translate3d(0, ${dragY}px, 0)` : undefined,
-          transition: dragStartYRef.current !== null ? 'none' : 'transform 0.22s ease-out'
-        }}
-        className="w-full max-w-[460px] h-[88dvh] max-h-[88dvh] rounded-t-[28px] bg-panel-bg border-t border-x border-line shadow-2xl flex flex-col overflow-hidden animate-sheet-up pb-[max(16px,env(safe-area-inset-bottom))]"
+        className="w-full md:max-w-[440px] h-[calc(100dvh-max(env(safe-area-inset-top,0px),14px)-12px)] md:h-auto md:max-h-[86dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] bg-panel-bg border-t border-x md:border border-line shadow-[0_-10px_40px_rgba(0,0,0,0.18)] overflow-hidden will-change-transform animate-sheet-up"
       >
-        {/* iPhone 顶部横杠拖拽区（无右上角关闭按钮） */}
+        {/* iOS 顶部拖拽横杠 + 标题（无右上角关闭按钮） */}
         <div
-          className="shrink-0 pt-3 pb-2 px-5 select-none touch-none cursor-grab active:cursor-grabbing"
-          onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
-          onTouchMove={(e) => handleDragMove(e.touches[0].clientY)}
-          onTouchEnd={handleDragEnd}
-          onMouseDown={(e) => handleDragStart(e.clientY)}
-          onMouseMove={(e) => {
-            if (e.buttons === 1) handleDragMove(e.clientY);
-          }}
-          onMouseUp={handleDragEnd}
-          onMouseLeave={handleDragEnd}
+          className="relative shrink-0 pt-2.5 pb-2 px-5 select-none touch-none cursor-grab active:cursor-grabbing"
+          onTouchStart={(e) => handleTouchStart(e, true)}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
         >
-          <div className="w-10 h-1.5 rounded-full bg-text-muted/35 mx-auto mb-3" />
-          <h2 className="text-[22px] font-bold tracking-tight text-text-main leading-none">设置</h2>
+          <div
+            className="mx-auto w-11 h-[5px] rounded-full mb-2"
+            style={{ backgroundColor: 'rgba(120, 120, 128, 0.36)' }}
+          />
+          <div className="pt-2 pb-1">
+            <h2 className="text-[24px] font-semibold tracking-tight text-text-main leading-tight">设置</h2>
+          </div>
         </div>
 
-        {/* 胶囊分段切换：配置 | 同步与数据 */}
-        <div className="shrink-0 px-5 pb-3">
-          <div className="grid grid-cols-2 p-1 rounded-full bg-panel-sub border border-line">
+        {/* 可滚动内容区（顶部滚动到 0 时同样支持下拉关闭） */}
+        <div
+          ref={scrollRef}
+          className="flex-1 overflow-y-auto overscroll-y-contain px-4 space-y-5"
+          style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
+          onTouchStart={(e) => handleTouchStart(e, false)}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* 顶部圆角胶囊分段切换 */}
+          <div className="grid grid-cols-2 gap-1 bg-panel-sub p-1 rounded-full">
             <button
               type="button"
-              onClick={() => setTab('config')}
-              className={`py-2 rounded-full text-xs font-semibold transition-all ${
-                tab === 'config'
-                  ? 'bg-panel-bg text-text-main shadow-sm border border-line/70'
-                  : 'text-text-muted hover:text-text-main'
+              onClick={() => setSection('config')}
+              className={`min-h-[38px] py-1.5 rounded-full text-[13px] transition-all ${
+                section === 'config'
+                  ? 'bg-panel-bg text-text-main font-semibold shadow-sm'
+                  : 'text-text-muted hover:text-text-main font-medium'
               }`}
             >
               配置
             </button>
             <button
               type="button"
-              onClick={() => setTab('sync')}
-              className={`py-2 rounded-full text-xs font-semibold transition-all ${
-                tab === 'sync'
-                  ? 'bg-panel-bg text-text-main shadow-sm border border-line/70'
-                  : 'text-text-muted hover:text-text-main'
+              onClick={() => setSection('sync')}
+              className={`min-h-[38px] py-1.5 rounded-full text-[13px] transition-all ${
+                section === 'sync'
+                  ? 'bg-panel-bg text-text-main font-semibold shadow-sm'
+                  : 'text-text-muted hover:text-text-main font-medium'
               }`}
             >
               同步与数据
             </button>
           </div>
-        </div>
 
-        {/* 主体滚动区 */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 space-y-3">
-          {tab === 'config' ? (
-            <>
-              {/* 1. 外观（默认折叠，点击展开模式 + 全部皮肤） */}
-              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+          {section === 'config' ? (
+            <div className="space-y-3">
+              {/* 1. 外观（默认折叠，点击展开全部皮肤） */}
+              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
                   type="button"
-                  onClick={() => setAppearanceOpen((v) => !v)}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                  onClick={() => setOpenGroup((cur) => (cur === 'appearance' ? null : 'appearance'))}
+                  className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-sm font-semibold text-text-main shrink-0">外观</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
-                    <span className="truncate">
+                  <span className="text-[14.5px] font-semibold text-text-main">外观</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[12.5px] text-text-muted truncate">
                       {activeSkinOpt.label} · {activeModeOpt.label}
                     </span>
-                    {chevron(appearanceOpen)}
-                  </span>
+                    {chevron(openGroup === 'appearance')}
+                  </div>
                 </button>
-                {appearanceOpen && (
-                  <div className="px-4 pb-4 pt-1 border-t border-line/70 space-y-3">
-                    <div className="grid grid-cols-3 gap-1.5 bg-panel-bg p-1 rounded-xl border border-line mt-2">
+
+                {openGroup === 'appearance' && (
+                  <div className="px-4 pb-4 pt-1 space-y-3.5 border-t border-line">
+                    <div className="grid grid-cols-3 gap-1 bg-panel-bg p-1 rounded-full mt-2">
                       {MODE_OPTIONS.map((opt) => {
                         const active = themeMode === opt.key;
                         return (
@@ -436,10 +480,10 @@ export function SettingsModal({
                             key={opt.key}
                             type="button"
                             onClick={() => onSetThemeMode(opt.key)}
-                            className={`min-h-[34px] py-1.5 rounded-lg text-xs transition-colors ${
+                            className={`min-h-[34px] py-1 rounded-full text-xs transition-all ${
                               active
-                                ? 'bg-primary text-btn-ink font-bold'
-                                : 'text-text-sub hover:text-text-main font-medium'
+                                ? 'bg-panel-sub text-text-main font-semibold shadow-sm border border-line'
+                                : 'text-text-muted hover:text-text-main font-medium'
                             }`}
                           >
                             {opt.label}
@@ -448,15 +492,15 @@ export function SettingsModal({
                       })}
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-text-muted">
-                      <span>全部皮肤（{officialSkins.length}）</span>
+                    <div className="flex items-center justify-between gap-2 text-[11.5px] text-text-muted">
+                      <span>主题皮肤</span>
                       <span className="truncate">
                         <b className="text-glow font-semibold">{curRank.label}</b>
                         {nextRank ? ` · 距${nextRank.label}差 ¥${formatCompactAmount(nextGap)}` : ' · 已登顶'}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-2 gap-2">
                       {officialSkins.map((opt) => {
                         const minCoins = opt.minCoins ?? 0;
                         const unlocked = isThemeUnlocked(opt.key, coins);
@@ -468,51 +512,42 @@ export function SettingsModal({
                             key={opt.key}
                             type="button"
                             onClick={() => onSetStyle(opt.key)}
-                            className={`p-2 rounded-xl border text-left transition-all relative overflow-hidden ${
+                            className={`p-3 rounded-[16px] border text-left transition-all ${
                               active
                                 ? 'border-primary bg-primary/15 text-glow'
                                 : previewing
                                   ? 'border-primary/70 bg-primary/10 text-glow'
                                   : unlocked
-                                    ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
-                                    : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                                    ? 'border-line bg-panel-bg text-text-main hover:border-primary/60'
+                                    : 'border-line/70 bg-panel-bg/60 text-text-muted opacity-80 hover:opacity-100'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                              <span className="inline-flex items-center gap-1.5 text-xs font-bold truncate">
+                              <span className="inline-flex items-center gap-2 text-xs font-semibold truncate">
                                 <span
-                                  className="w-3 h-3 rounded-full shrink-0 border border-line-strong"
+                                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-line-strong"
                                   style={{ background: opt.swatchGradient || opt.swatch }}
                                 />
                                 <span className="truncate">{opt.label}</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 shrink-0">
-                                {opt.rarity && (
-                                  <span className={`rarity-pill rarity-pill-${opt.rarity}`}>
-                                    {RARITY_META[opt.rarity].label}
-                                  </span>
-                                )}
-                                {minCoins > 0 ? (
-                                  unlocked ? (
-                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                                  ) : (
-                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                                  )
-                                ) : null}
-                              </span>
+                              {minCoins > 0 ? (
+                                unlocked ? (
+                                  <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                                ) : (
+                                  <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                                )
+                              ) : null}
                             </div>
-                            <div className="text-[11px] font-hud tabular-hud leading-snug text-text-muted truncate">
+                            <div className="text-[11px] font-hud tabular-hud text-text-muted truncate pl-[22px]">
                               {active
-                                ? minCoins > 0
-                                  ? `已启用 · ${opt.tierTag}`
-                                  : '已启用'
+                                ? '当前使用'
                                 : previewing
-                                  ? `预览中 · 需 ${opt.tierTag}`
+                                  ? `预览中 · ${opt.tierTag}`
                                   : minCoins <= 0
-                                    ? '免费主题'
+                                    ? '免费'
                                     : unlocked
                                       ? `已解锁 · ${opt.tierTag}`
-                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
+                                      : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
                             </div>
                           </button>
                         );
@@ -522,74 +557,56 @@ export function SettingsModal({
                 )}
               </div>
 
-              {/* 2. 灵宠（默认折叠，点击展开全部，点已选中的灵宠即可取消使用） */}
-              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+              {/* 2. 灵宠（默认折叠，点击展开 4 列网格全部灵宠，再点已选灵宠即隐藏） */}
+              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
                   type="button"
-                  onClick={() => setSpiritsOpen((v) => !v)}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                  onClick={() => setOpenGroup((cur) => (cur === 'spirit' ? null : 'spirit'))}
+                  className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-sm font-semibold text-text-main shrink-0">灵宠</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
-                    <span className="truncate">
-                      {activeSpiritOpt ? `${activeSpiritOpt.label} · 已开启` : '已关闭'}
+                  <span className="text-[14.5px] font-semibold text-text-main">灵宠</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[12.5px] text-text-muted truncate">
+                      {activeSpiritOpt ? activeSpiritOpt.label : '已隐藏'}
                     </span>
-                    {chevron(spiritsOpen)}
-                  </span>
+                    {chevron(openGroup === 'spirit')}
+                  </div>
                 </button>
-                {spiritsOpen && (
-                  <div className="px-4 pb-4 pt-2 border-t border-line/70 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] text-text-muted">
-                      <span>全部灵宠（{SPIRIT_OPTIONS.length}）</span>
-                      <span>点击已选灵宠可取消陪伴</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+
+                {openGroup === 'spirit' && (
+                  <div className="px-3.5 pb-3.5 pt-2.5 border-t border-line">
+                    <div className="grid grid-cols-4 gap-2">
                       {SPIRIT_OPTIONS.map((opt) => {
                         const unlocked = isSpiritUnlocked(opt.key, coins);
                         const active = spirit === opt.key;
                         const previewing = previewSpirit === opt.key && !active;
-                        const gap = Math.max(0, opt.minCoins - coins);
                         return (
                           <button
                             key={opt.key}
                             type="button"
                             onClick={() => onSelectSpirit(opt.key)}
-                            className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                            className={`relative flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-[16px] border transition-all ${
                               active
                                 ? 'border-primary bg-primary/15 text-glow'
                                 : previewing
                                   ? 'border-primary/70 bg-primary/10 text-glow'
                                   : unlocked
-                                    ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
-                                    : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                                    ? 'border-transparent bg-panel-bg text-text-main hover:border-line-strong'
+                                    : 'border-transparent bg-panel-bg/60 text-text-muted opacity-75 hover:opacity-100'
                             }`}
                           >
-                            <div className="w-8 h-8 rounded-lg bg-panel-sub border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                              <SpiritAvatar spirit={opt.key} size={30} />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-xs font-bold truncate">{opt.label}</span>
-                                <span className="inline-flex items-center gap-1 shrink-0">
-                                  {unlocked ? (
-                                    <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
-                                  ) : (
-                                    <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
-                                  )}
-                                </span>
-                              </div>
-                              <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
-                                {active
-                                  ? '已选中 · 点击取消'
-                                  : previewing
-                                    ? `预览中 · ${opt.tierTag}`
-                                    : unlocked
-                                      ? opt.minCoins > 0
-                                        ? `已解锁 · ${opt.tierTag}`
-                                        : opt.tierTag
-                                      : `${opt.tierTag} · 差 ¥${formatCompactAmount(gap)}`}
-                              </div>
-                            </div>
+                            {!unlocked && (
+                              <IconLock className="w-2.5 h-2.5 text-text-muted absolute top-1.5 right-1.5" />
+                            )}
+                            <SpiritAvatar spirit={opt.key} size={36} />
+                            <span className="text-[11px] leading-tight truncate w-full text-center font-medium">
+                              {opt.label}
+                            </span>
+                            {!unlocked && (
+                              <span className="text-[10px] font-hud tabular-hud text-text-muted leading-none">
+                                {opt.tierTag}
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -599,28 +616,29 @@ export function SettingsModal({
               </div>
 
               {/* 3. 提示音（默认折叠） */}
-              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
                   type="button"
-                  onClick={() => setSoundOpen((v) => !v)}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                  onClick={() => setOpenGroup((cur) => (cur === 'sound' ? null : 'sound'))}
+                  className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-sm font-semibold text-text-main shrink-0">提示音</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
-                    <span className="truncate">
+                  <span className="text-[14.5px] font-semibold text-text-main">提示音</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[12.5px] text-text-muted truncate">
                       {soundEnabled ? `${activeSoundOpt.label} · 已开启` : '已静音'}
                     </span>
-                    {chevron(soundOpen)}
-                  </span>
+                    {chevron(openGroup === 'sound')}
+                  </div>
                 </button>
-                {soundOpen && (
-                  <div className="px-4 pb-4 pt-2 border-t border-line/70 space-y-2.5">
+
+                {openGroup === 'sound' && (
+                  <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-text-muted">操作与完成音效</span>
+                      <span className="text-xs text-text-muted">提示音开关</span>
                       <button
                         type="button"
                         onClick={onToggleSound}
-                        className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                           soundEnabled
                             ? 'border-primary/50 bg-primary/12 text-glow'
                             : 'border-line-strong bg-panel-bg text-text-muted'
@@ -639,7 +657,7 @@ export function SettingsModal({
                         )}
                       </button>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {SOUND_OPTIONS.map((opt) => {
                         const unlocked = isSoundUnlocked(opt.key, coins);
                         const active = soundTheme === opt.key;
@@ -649,16 +667,16 @@ export function SettingsModal({
                             key={opt.key}
                             type="button"
                             onClick={() => onSetSoundTheme(opt.key)}
-                            className={`p-2 rounded-xl border text-left transition-all ${
+                            className={`p-2.5 rounded-[16px] border text-left transition-all ${
                               active
                                 ? 'border-primary bg-primary/15 text-glow'
                                 : unlocked
-                                  ? 'border-line-strong bg-panel-bg text-text-main hover:border-primary/60'
-                                  : 'border-line bg-panel-bg/60 text-text-muted opacity-85 hover:opacity-100'
+                                  ? 'border-line bg-panel-bg text-text-main hover:border-primary/60'
+                                  : 'border-line/70 bg-panel-bg/60 text-text-muted opacity-80 hover:opacity-100'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1 mb-0.5">
-                              <span className="text-xs font-bold truncate">{opt.label}</span>
+                              <span className="text-xs font-semibold truncate">{opt.label}</span>
                               {unlocked ? (
                                 opt.minCoins > 0 ? (
                                   <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
@@ -671,11 +689,11 @@ export function SettingsModal({
                               {active
                                 ? opt.minCoins <= 0
                                   ? '已启用 · 免费'
-                                  : `已启用 · ${opt.desc}`
+                                  : `已启用`
                                 : unlocked
                                   ? opt.minCoins <= 0
-                                    ? `免费 · ${opt.desc}`
-                                    : `${opt.desc}`
+                                    ? '免费'
+                                    : opt.desc
                                   : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
                             </div>
                           </button>
@@ -687,20 +705,21 @@ export function SettingsModal({
               </div>
 
               {/* 4. 宿主称谓（默认折叠） */}
-              <div className="rounded-2xl bg-panel-sub border border-line overflow-hidden">
+              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <button
                   type="button"
-                  onClick={() => setNameOpen((v) => !v)}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left"
+                  onClick={() => setOpenGroup((cur) => (cur === 'name' ? null : 'name'))}
+                  className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-sm font-semibold text-text-main shrink-0">宿主称谓</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted min-w-0">
-                    <span className="truncate">{hostName || '宿主'}</span>
-                    {chevron(nameOpen)}
-                  </span>
+                  <span className="text-[14.5px] font-semibold text-text-main">宿主称谓</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[12.5px] text-text-muted truncate">{hostName || '宿主'}</span>
+                    {chevron(openGroup === 'name')}
+                  </div>
                 </button>
-                {nameOpen && (
-                  <div className="px-4 pb-4 pt-2 border-t border-line/70 flex items-center gap-2">
+
+                {openGroup === 'name' && (
+                  <div className="px-4 pb-4 pt-3 border-t border-line flex items-center gap-2">
                     <input
                       type="text"
                       maxLength={12}
@@ -713,7 +732,7 @@ export function SettingsModal({
                       type="button"
                       onClick={() => {
                         onSaveName(name.trim() || '宿主');
-                        setNameOpen(false);
+                        setOpenGroup(null);
                       }}
                       className="btn-hud-primary px-4 py-2 text-xs shrink-0"
                     >
@@ -722,13 +741,13 @@ export function SettingsModal({
                   </div>
                 )}
               </div>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="space-y-3">
               {authToken && (
-                <div className="p-4 rounded-2xl bg-panel-sub border border-line space-y-3">
+                <div className="p-4 rounded-[22px] bg-panel-sub/70 border border-line space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-text-main">云端同步</span>
+                    <span className="text-[14.5px] font-semibold text-text-main">云端同步</span>
                     <span
                       className={`text-xs font-semibold ${
                         syncStatus === 'synced'
@@ -786,8 +805,8 @@ export function SettingsModal({
                 </div>
               )}
 
-              <div className="p-4 rounded-2xl bg-panel-sub border border-line space-y-3">
-                <div className="text-sm font-semibold text-text-main">数据备份</div>
+              <div className="p-4 rounded-[22px] bg-panel-sub/70 border border-line space-y-3">
+                <div className="text-[14.5px] font-semibold text-text-main">数据备份</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[40px] py-2 text-xs font-semibold">
                     导出备份
@@ -819,11 +838,11 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={onResetAll}
-                className="w-full min-h-[44px] rounded-2xl bg-panel-sub border border-line py-2.5 text-xs text-text-muted hover:text-negative transition-colors"
+                className="w-full min-h-[46px] rounded-[22px] bg-panel-sub/70 border border-line py-2.5 text-xs text-text-muted hover:text-negative transition-colors"
               >
                 重置全部数据
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
