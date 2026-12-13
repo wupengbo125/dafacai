@@ -130,7 +130,7 @@ const SKIN_PALETTE_DEFS: SkinPaletteDef[] = [
     swatchGradient: 'linear-gradient(135deg, #f4e2ec 0%, #f8d8e6 52%, #e6def7 100%)',
     topBarColor: '#f4e2ec',
     topBarColorDark: '#09090d',
-    tiers: { epic: [3_000, '¥3千'], legendary: [12_000, '¥1.2万'], mythic: [35_000, '¥3.5万'] }
+    tiers: { epic: [300, '¥300'], legendary: [12_000, '¥1.2万'], mythic: [35_000, '¥3.5万'] }
   },
   {
     base: 'celestial',
@@ -372,7 +372,7 @@ export const MYTHICAL_SPIRIT_OPTIONS: SpiritOption[] = [
 
 export const SYSTEM_SPIRIT_OPTIONS: SpiritOption[] = [
   { key: 'mycat', label: '卷毛蓝眼猫', title: '专属蓝眼卷毛猫', minCoins: 0, tierTag: '专属免费', category: 'system', motion: 'run' },
-  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 2_000, tierTag: '¥2千', rarity: 'epic', category: 'system', motion: 'run' },
+  { key: 'tea', label: '月羽灵猫', title: '虹翼灵猫', minCoins: 500, tierTag: '¥500', rarity: 'epic', category: 'system', motion: 'run' },
   { key: 'cloud', label: '彩翼蜂鸟', title: '虹羽蜂鸟', minCoins: 25_000, tierTag: '¥2.5万', rarity: 'epic', category: 'system', motion: 'fly' },
   { key: 'butterfly', label: '幻梦蝶灵', title: '星尘彩蝶灵', minCoins: 60_000, tierTag: '¥6万', rarity: 'mythic', category: 'system', motion: 'fly' },
   { key: 'scroll', label: '琉璃锦鲤', title: '流光仙鲤', minCoins: 130_000, tierTag: '¥13万', rarity: 'epic', category: 'system', motion: 'fly' },

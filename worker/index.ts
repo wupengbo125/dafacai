@@ -232,7 +232,7 @@ async function loadAuthedAccount(
 }
 
 const TIERED_STYLE_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'lab_canola', minCoins: 3_000 },
+  { key: 'lab_canola', minCoins: 300 },
   { key: 'celestial', minCoins: 6_000 },
   { key: 'lab_canola_legendary', minCoins: 12_000 },
   { key: 'lab_cow', minCoins: 20_000 },
@@ -286,7 +286,7 @@ function enforceSoundEligibility(state: Record<string, unknown>): void {
 }
 
 const TIERED_SPIRIT_THRESHOLDS: { key: string; minCoins: number }[] = [
-  { key: 'tea', minCoins: 2_000 },
+  { key: 'tea', minCoins: 500 },
   { key: 'fox', minCoins: 8_000 },
   { key: 'cloud', minCoins: 25_000 },
   { key: 'butterfly', minCoins: 60_000 },

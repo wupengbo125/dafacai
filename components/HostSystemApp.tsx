@@ -16,8 +16,12 @@ import {
   formatCompactAmount,
   getSoundOption,
   getSpiritOption,
+  SOUND_OPTIONS,
+  SPIRIT_OPTIONS,
+  TIERED_SKIN_OPTIONS,
   getSkinVisualKey,
   getThemeOption,
+  getWealthRank,
   isSoundUnlocked,
   isSpiritUnlocked,
   isTaskEligible,
@@ -63,7 +67,9 @@ import {
   ManualEntryModal,
   SettingsModal,
   ToastContainer,
-  type ToastItem
+  UnlockRewardModal,
+  type ToastItem,
+  type UnlockRewardPayload
 } from '@/components/Modals';
 
 function resolveThemeMode(mode: ThemeMode): ResolvedThemeMode {
@@ -112,6 +118,8 @@ export function HostSystemApp() {
   const moodTimerRef = useRef<number | null>(null);
   const [demeritOpen, setDemeritOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
+  const [pendingUnlock, setPendingUnlock] = useState<UnlockRewardPayload | null>(null);
+  const prevCoinsRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
   const tokenRef = useRef<string | null>(null);
@@ -576,6 +584,43 @@ export function HostSystemApp() {
     if (!hydrated || !authToken || !syncReady) return;
     ensureCurrent();
   }, [hydrated, authToken, syncReady, ensureCurrent]);
+
+  // 自动检测身价跨过新阶级 / 皮肤 / 灵兽 / 提示音解锁门槛并弹窗提示一键换上
+  useEffect(() => {
+    if (!hydrated || !authToken || !syncReady) {
+      prevCoinsRef.current = null;
+      return;
+    }
+    const prev = prevCoinsRef.current;
+    const next = state.coins;
+    prevCoinsRef.current = next;
+    if (prev === null || next <= prev) return;
+
+    const newSkins = TIERED_SKIN_OPTIONS.filter((o) => {
+      const m = o.minCoins ?? 0;
+      return m > 0 && prev < m && next >= m;
+    });
+    const newSpirits = SPIRIT_OPTIONS.filter((o) => o.minCoins > 0 && prev < o.minCoins && next >= o.minCoins);
+    const newSounds = SOUND_OPTIONS.filter((o) => o.minCoins > 0 && prev < o.minCoins && next >= o.minCoins);
+    const prevRank = getWealthRank(prev);
+    const nextRank = getWealthRank(next);
+    const rankUp = nextRank.minCoins > prevRank.minCoins ? nextRank : null;
+
+    if (!rankUp && newSkins.length === 0 && newSpirits.length === 0 && newSounds.length === 0) return;
+
+    setPendingUnlock((cur) => {
+      const mergeByKey = <T extends { key: string }>(a: T[], b: T[]) => {
+        const seen = new Set(a.map((x) => x.key));
+        return [...a, ...b.filter((x) => !seen.has(x.key))];
+      };
+      return {
+        rankUp: rankUp || cur?.rankUp || null,
+        skins: mergeByKey(cur?.skins || [], newSkins),
+        spirits: mergeByKey(cur?.spirits || [], newSpirits),
+        sounds: mergeByKey(cur?.sounds || [], newSounds)
+      };
+    });
+  }, [hydrated, authToken, syncReady, state.coins]);
 
   const handleCompleteCurrentTask = () => {
     if (!currentTask) return;
@@ -1181,6 +1226,30 @@ export function HostSystemApp() {
         task={completedTask}
         streak={state.streak}
         onConfirmNext={handleConfirmNextDirective}
+      />
+
+      <UnlockRewardModal
+        payload={completedTask ? null : pendingUnlock}
+        currentStyle={state.style}
+        currentSpirit={state.companion.spirit}
+        currentSound={state.soundTheme}
+        onUseStyle={(style) => {
+          handleSetStyle(style);
+          pushToast('已换上新主题皮肤', 'ok');
+        }}
+        onUseSpirit={(spirit) => {
+          handleSelectSpirit(spirit);
+          pushToast('已换上新伴行灵兽', 'ok');
+        }}
+        onUseSound={(sound) => {
+          handleSetSoundTheme(sound);
+          pushToast('已启用新提示音', 'ok');
+        }}
+        onOpenSettings={() => {
+          setSettingsOpen(true);
+          SoundFX.ding();
+        }}
+        onClose={() => setPendingUnlock(null)}
       />
 
       <SettingsModal
