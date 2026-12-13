@@ -149,3 +149,24 @@ export function IconSparkle({ className = 'w-3.5 h-3.5', ...props }: IconProps) 
     </svg>
   );
 }
+
+export function IconEdit({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+export function IconTrash({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M3 6h18" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <line x1="10" x2="10" y1="11" y2="17" />
+      <line x1="14" x2="14" y1="11" y2="17" />
+    </svg>
+  );
+}

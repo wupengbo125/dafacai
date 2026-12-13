@@ -21,7 +21,8 @@ import {
 } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
-import { IconClose, IconPlus } from '@/components/Icons';
+import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
+import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 
 export type ArchiveSubtab = 'tasks' | 'mistakes' | 'stats';
 
@@ -549,18 +550,30 @@ export function ArchiveView({
   onEditLedger,
   onDeleteLedger
 }: ArchiveViewProps) {
-  const [managingTasks, setManagingTasks] = useState(false);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const [desktopConfirmId, setDesktopConfirmId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (subtab !== 'tasks') {
+      setOpenSwipeId(null);
+      setDesktopConfirmId(null);
+    }
+  }, [subtab]);
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formDraft, setFormDraft] = useState<TaskDraft>(createInitialDraft);
 
   const openAddModal = () => {
+    setOpenSwipeId(null);
+    setDesktopConfirmId(null);
     setEditingId(null);
     setFormDraft(createInitialDraft());
     setModalMode('add');
   };
 
   const openEditModal = (task: TaskItem) => {
+    setOpenSwipeId(null);
+    setDesktopConfirmId(null);
     setEditingId(task.id);
     const windows = getTaskTimeWindows(task);
     setFormDraft({
@@ -686,28 +699,24 @@ export function ArchiveView({
               <h2 className="text-sm font-bold text-glow">指令池</h2>
               <button
                 type="button"
-                onClick={() => setManagingTasks((p) => !p)}
-                className={`btn-hud-ghost min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 ${
-                  managingTasks ? 'border-primary text-glow' : ''
-                }`}
+                onClick={openAddModal}
+                className="btn-hud-ghost w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-glow"
+                aria-label="新增指令"
+                title="新增指令"
               >
-                {managingTasks ? '完成' : '管理'}
+                <IconPlus className="w-4 h-4" />
               </button>
             </div>
 
-            {managingTasks && (
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-dashed border-primary/40 bg-panel-sub/70 hover:bg-primary/10 hover:border-primary/70 text-glow text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <IconPlus className="w-3.5 h-3.5" />
-                <span>新增指令</span>
-              </button>
-            )}
-
-            <div className="divide-y divide-line">
+            <div
+              className="divide-y divide-line"
+              onClick={() => {
+                if (openSwipeId) setOpenSwipeId(null);
+                if (desktopConfirmId !== null) setDesktopConfirmId(null);
+              }}
+            >
               {state.tasks.map((task) => {
+                const rowId = String(task.id);
                 const isCurrent = task.id === state.currentTaskId;
                 const isDeferred = !isCurrent && state.deferredTaskIds.includes(task.id);
                 const minInterval = getTaskMinIntervalMinutes(task);
@@ -716,70 +725,118 @@ export function ArchiveView({
                 const durText = task.minutes > 0 ? `${task.minutes}m` : '即时';
                 const timeText = taskTimeWindowsLabel(task);
                 const dayText = weekdaysLabel(task.weekdays);
+                const isDesktopConfirming = desktopConfirmId === task.id;
+                const swipeActions: SwipeAction[] = [
+                  {
+                    key: 'edit',
+                    label: '编辑',
+                    icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                    tone: 'blue',
+                    onAction: () => openEditModal(task)
+                  },
+                  {
+                    key: 'delete',
+                    label: '删除',
+                    confirmLabel: '确认',
+                    icon: <IconTrash className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                    tone: 'red',
+                    onAction: () => onDeleteTask(task.id)
+                  }
+                ];
                 return (
-                  <div key={task.id} className="py-3 first:pt-1 last:pb-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-sm font-semibold text-text-main leading-snug">
-                            {task.title}
-                          </span>
-                          {isCurrent && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
-                              当前
-                            </span>
-                          )}
-                          {isDeferred && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
-                              暂存
-                            </span>
-                          )}
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud">
-                            {minInterval > 0 ? `间隔≥${formatIntervalLabel(minInterval)}` : '不限间隔'}
-                          </span>
-                          {cooldownMs > 0 && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted font-hud tabular-hud">
-                              冷却中 · 剩 {formatCooldownRemaining(cooldownMs)}
-                            </span>
-                          )}
-                          {task.todayDate === today && (task.todayCount || 0) > 0 && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive font-hud tabular-hud">
-                              今日 {task.todayCount} 次
-                            </span>
-                          )}
+                  <div key={task.id} className="py-1 first:pt-0 last:pb-0">
+                    <SwipeRow
+                      id={rowId}
+                      isOpen={openSwipeId === rowId}
+                      onOpenChange={setOpenSwipeId}
+                      actions={swipeActions}
+                      roundedClass="rounded-[14px]"
+                      desktopActions={
+                        <div className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(task);
+                            }}
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-glow hover:bg-panel-sub transition"
+                            title="编辑"
+                            aria-label="编辑"
+                          >
+                            <IconEdit className="w-3.5 h-3.5" strokeWidth={2} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isDesktopConfirming) {
+                                setDesktopConfirmId(null);
+                                onDeleteTask(task.id);
+                              } else {
+                                setDesktopConfirmId(task.id);
+                              }
+                            }}
+                            onMouseLeave={() => {
+                              if (isDesktopConfirming) setDesktopConfirmId(null);
+                            }}
+                            className={`h-7 rounded-full flex items-center justify-center transition ${
+                              isDesktopConfirming
+                                ? 'px-2 bg-[#FF3B30] text-white text-[11px] font-semibold'
+                                : 'w-7 text-text-muted hover:text-negative hover:bg-negative-soft'
+                            }`}
+                            title={isDesktopConfirming ? '再次点击确认删除' : '删除'}
+                            aria-label={isDesktopConfirming ? '再次点击确认删除' : '删除'}
+                          >
+                            {isDesktopConfirming ? (
+                              '确认'
+                            ) : (
+                              <IconTrash className="w-3.5 h-3.5" strokeWidth={2} />
+                            )}
+                          </button>
                         </div>
-                        <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
-                          {timeText} · {dayText} · {durText} · ¥{task.ratePerMin}/分 · 完成{' '}
-                          {task.completedCount || 0} 次
-                          {managingTasks && (
-                            <span className="text-positive"> · +¥{reward}</span>
-                          )}
+                      }
+                    >
+                      <div className="py-2 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-sm font-semibold text-text-main leading-snug">
+                              {task.title}
+                            </span>
+                            {isCurrent && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
+                                当前
+                              </span>
+                            )}
+                            {isDeferred && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                                暂存
+                              </span>
+                            )}
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud">
+                              {minInterval > 0 ? `间隔≥${formatIntervalLabel(minInterval)}` : '不限间隔'}
+                            </span>
+                            {cooldownMs > 0 && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted font-hud tabular-hud">
+                                冷却中 · 剩 {formatCooldownRemaining(cooldownMs)}
+                              </span>
+                            )}
+                            {task.todayDate === today && (task.todayCount || 0) > 0 && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive font-hud tabular-hud">
+                                今日 {task.todayCount} 次
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
+                            {timeText} · {dayText} · {durText} · ¥{task.ratePerMin}/分 · 完成{' '}
+                            {task.completedCount || 0} 次
+                          </div>
                         </div>
-                      </div>
 
-                      {managingTasks ? (
-                        <div className="shrink-0 flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(task)}
-                            className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs"
-                          >
-                            编辑
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteTask(task.id)}
-                            className="min-h-[36px] px-3 py-1 text-xs rounded-lg bg-negative-soft border border-negative-line text-negative hover:opacity-85 transition-opacity"
-                          >
-                            删除
-                          </button>
-                        </div>
-                      ) : (
                         <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
                           +¥{reward}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    </SwipeRow>
                   </div>
                 );
               })}
