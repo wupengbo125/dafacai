@@ -28,6 +28,7 @@ import {
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { IconClose, IconLock, IconSparkle, IconVolumeOff, IconVolumeOn } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
+import { BottomSheet } from '@/components/BottomSheet';
 
 export interface ToastItem {
   id: number;
@@ -292,11 +293,6 @@ export function SettingsModal({
   const [name, setName] = useState(hostName);
   const [section, setSection] = useState<'config' | 'sync'>('config');
   const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | null>(null);
-  const [closing, setClosing] = useState(false);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const sheetRef = useRef<HTMLDivElement | null>(null);
-  const backdropRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef({ active: false, startY: 0, lastY: 0, lastTime: 0, vy: 0, curY: 0 });
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -304,7 +300,6 @@ export function SettingsModal({
       setName(hostName || '宿主');
       setSection('config');
       setOpenGroup(null);
-      setClosing(false);
     }
   }, [open, hostName]);
 
@@ -319,65 +314,6 @@ export function SettingsModal({
   const nextRank = getNextWealthRank(coins);
   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
 
-  const setSheetOffset = (offsetY: number, animateTransition: boolean) => {
-    const sheet = sheetRef.current;
-    const backdrop = backdropRef.current;
-    if (sheet) {
-      sheet.style.transition = animateTransition
-        ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'
-        : 'none';
-      sheet.style.transform = `translate3d(0, ${offsetY}px, 0)`;
-    }
-    if (backdrop) {
-      backdrop.style.transition = animateTransition ? 'background-color 0.22s ease' : 'none';
-      const ratio = Math.max(0, Math.min(1, 1 - offsetY / 360));
-      backdrop.style.backgroundColor = `rgba(0, 0, 0, ${(0.02 + ratio * 0.28).toFixed(3)})`;
-    }
-  };
-
-  const dismiss = () => {
-    if (closing) return;
-    setClosing(true);
-    const target = Math.max((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.78, 460);
-    setSheetOffset(target, true);
-    window.setTimeout(() => {
-      onClose();
-    }, 210);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent, fromHandle: boolean) => {
-    const scrollTop = scrollRef.current?.scrollTop ?? 0;
-    if (!fromHandle && scrollTop > 2) return;
-    const cy = e.touches[0].clientY;
-    dragRef.current = { active: true, startY: cy, lastY: cy, lastTime: performance.now(), vy: 0, curY: 0 };
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const d = dragRef.current;
-    if (!d.active) return;
-    const cy = e.touches[0].clientY;
-    const dy = cy - d.startY;
-    const now = performance.now();
-    const dt = Math.max(1, now - d.lastTime);
-    d.vy = ((cy - d.lastY) / dt) * 1000;
-    d.lastY = cy;
-    d.lastTime = now;
-    const nextY = dy >= 0 ? dy : dy * 0.14;
-    d.curY = nextY;
-    setSheetOffset(nextY, false);
-  };
-
-  const handleTouchEnd = () => {
-    const d = dragRef.current;
-    if (!d.active) return;
-    d.active = false;
-    if (d.curY > 88 || (d.curY > 36 && d.vy > 480)) {
-      dismiss();
-    } else {
-      setSheetOffset(0, true);
-    }
-  };
-
   const chevron = (isOpen: boolean) => (
     <svg
       viewBox="0 0 20 20"
@@ -390,42 +326,8 @@ export function SettingsModal({
   );
 
   return (
-    <div
-      ref={backdropRef}
-      style={{ backgroundColor: 'rgba(0, 0, 0, 0.30)' }}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
-      onClick={dismiss}
-    >
-      <div
-        ref={sheetRef}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full md:max-w-[440px] h-[calc(100dvh-max(env(safe-area-inset-top,0px),14px)-12px)] md:h-auto md:max-h-[86dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] bg-panel-bg border-t border-x md:border border-line shadow-[0_-10px_40px_rgba(0,0,0,0.18)] overflow-hidden will-change-transform animate-sheet-up"
-      >
-        {/* iOS 顶部拖拽横杠 + 标题（无右上角关闭按钮） */}
-        <div
-          className="relative shrink-0 pt-2.5 pb-2 px-5 select-none touch-none cursor-grab active:cursor-grabbing"
-          onTouchStart={(e) => handleTouchStart(e, true)}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-        >
-          <div
-            className="mx-auto w-11 h-[5px] rounded-full mb-2"
-            style={{ backgroundColor: 'rgba(120, 120, 128, 0.36)' }}
-          />
-          <div className="pt-2 pb-1">
-            <h2 className="text-[24px] font-semibold tracking-tight text-text-main leading-tight">设置</h2>
-          </div>
-        </div>
-
-        {/* 可滚动内容区（顶部滚动到 0 时同样支持下拉关闭） */}
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto overscroll-y-contain px-4 space-y-5"
-          style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
-          onTouchStart={(e) => handleTouchStart(e, false)}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-        >
+    <BottomSheet title="设置" fullHeight desktopMaxWidth="md:max-w-[440px]" onClose={onClose}>
+      <div className="space-y-5">
           {/* 顶部圆角胶囊分段切换 */}
           <div className="grid grid-cols-2 gap-1 bg-panel-sub p-1 rounded-full">
             <button
@@ -844,9 +746,8 @@ export function SettingsModal({
               </button>
             </div>
           )}
-        </div>
       </div>
-    </div>
+    </BottomSheet>
   );
 }
 
