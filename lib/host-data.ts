@@ -248,7 +248,8 @@ export function normalizeSoundTheme(raw: unknown): SoundTheme {
 
 export function isSoundUnlocked(key: SoundTheme, coins: number): boolean {
   const min = getSoundOption(key).minCoins;
-  return Number.isFinite(coins) ? coins >= min : min <= 0;
+  if (min <= 0) return true;
+  return Number.isFinite(coins) ? coins >= min : false;
 }
 
 export function resolveAllowedSoundTheme(
@@ -287,7 +288,8 @@ export function getThemeTopBarColor(key: StyleTheme, resolvedMode: ResolvedTheme
 
 export function isThemeUnlocked(key: StyleTheme, coins: number): boolean {
   const min = getThemeOption(key).minCoins ?? 0;
-  return Number.isFinite(coins) ? coins >= min : min <= 0;
+  if (min <= 0) return true;
+  return Number.isFinite(coins) ? coins >= min : false;
 }
 
 export function resolveAllowedStyle(

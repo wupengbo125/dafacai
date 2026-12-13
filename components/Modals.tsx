@@ -286,13 +286,27 @@ export function SettingsModal({
   onImportFile: (file: File) => void;
   onResetAll: () => void;
 }) {
+  const getSkinTab = (key: StyleTheme): 'free' | RarityTier => {
+    const found = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS].find((o) => o.key === key);
+    return found?.rarity ?? 'free';
+  };
+  const getSpiritTab = (key: SpiritKey | undefined): 'free' | RarityTier => {
+    const found = SPIRIT_OPTIONS.find((o) => o.key === (key || 'mycat'));
+    return found?.rarity ?? 'free';
+  };
+
   const [name, setName] = useState(hostName);
-  const [skinFilter, setSkinFilter] = useState<'all' | 'free' | RarityTier>('all');
+  const [skinFilter, setSkinFilter] = useState<'free' | RarityTier>(() => getSkinTab(styleTheme));
+  const [spiritFilter, setSpiritFilter] = useState<'free' | RarityTier>(() => getSpiritTab(spirit));
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (open) setName(hostName || '宿主');
-  }, [open, hostName]);
+    if (open) {
+      setName(hostName || '宿主');
+      setSkinFilter(getSkinTab(styleTheme));
+      setSpiritFilter(getSpiritTab(spirit));
+    }
+  }, [open, hostName, styleTheme, spirit]);
 
   if (!open) return null;
 
@@ -367,12 +381,10 @@ export function SettingsModal({
                   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
                   const officialSkins = [...BASE_ACCENT_OPTIONS, ...TIERED_SKIN_OPTIONS];
                   const filteredSkins = officialSkins.filter((opt) => {
-                    if (skinFilter === 'all') return true;
                     if (skinFilter === 'free') return !opt.rarity;
                     return opt.rarity === skinFilter;
                   });
-                  const filterTabs: { key: 'all' | 'free' | RarityTier; label: string }[] = [
-                    { key: 'all', label: '全部' },
+                  const filterTabs: { key: 'free' | RarityTier; label: string }[] = [
                     { key: 'free', label: '免费' },
                     { key: 'epic', label: '史诗' },
                     { key: 'legendary', label: '传说' },
@@ -527,9 +539,13 @@ export function SettingsModal({
                       </div>
                       <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
                         {active
-                          ? `已启用 · ${opt.desc}`
+                          ? opt.minCoins <= 0
+                            ? '已启用 · 免费'
+                            : `已启用 · ${opt.desc}`
                           : unlocked
-                            ? `${opt.desc}`
+                            ? opt.minCoins <= 0
+                              ? `免费 · ${opt.desc}`
+                              : `${opt.desc}`
                             : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
                       </div>
                     </button>
@@ -541,8 +557,33 @@ export function SettingsModal({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-text-sub">伴行灵兽</span>
               </div>
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { key: 'free', label: '免费' },
+                    { key: 'epic', label: '史诗' },
+                    { key: 'legendary', label: '传说' },
+                    { key: 'mythic', label: '典藏' }
+                  ] as { key: 'free' | RarityTier; label: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setSpiritFilter(tab.key)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 border ${
+                      spiritFilter === tab.key
+                        ? 'border-primary bg-primary/15 text-glow'
+                        : 'border-line bg-panel-sub/70 text-text-muted hover:text-text-main'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {SPIRIT_OPTIONS.map((opt) => {
+                {SPIRIT_OPTIONS.filter((opt) =>
+                  spiritFilter === 'free' ? !opt.rarity : opt.rarity === spiritFilter
+                ).map((opt) => {
                   const unlocked = isSpiritUnlocked(opt.key, coins);
                   const active = (spirit || 'mycat') === opt.key;
                   const previewing = previewSpirit === opt.key && !active;
