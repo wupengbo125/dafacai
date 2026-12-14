@@ -369,4 +369,83 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(secondResolved).toBe(true);
     expect(h.coordinator.getLatestState().coins).toBe(60);
   });
+
+  it('ignores stale in-flight hydrate, pull, and push responses after account switch', async () => {
+    const stateA = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    stateA.bootDate = todayStr(NOW_MS);
+    stateA.coins = 111;
+
+    const stateB = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    stateB.bootDate = todayStr(NOW_MS);
+    stateB.coins = 999;
+
+    let resolveHydrateA!: (val: { ok: true; state: HostState; updatedAt: number }) => void;
+    const hydrateAPromise = new Promise<{ ok: true; state: HostState; updatedAt: number }>((resolve) => {
+      resolveHydrateA = resolve;
+    });
+
+    let resolvePullB!: (val: { ok: true; state: HostState; updatedAt: number }) => void;
+    const pullBPromise = new Promise<{ ok: true; state: HostState; updatedAt: number }>((resolve) => {
+      resolvePullB = resolve;
+    });
+
+    let resolvePushB!: (val: { ok: false; status: number; error: string }) => void;
+    const pushBPromise = new Promise<{ ok: false; status: number; error: string }>((resolve) => {
+      resolvePushB = resolve;
+    });
+
+    const stateC = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    stateC.bootDate = todayStr(NOW_MS);
+    stateC.coins = 555;
+
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => hydrateAPromise)
+      .mockImplementationOnce(() => pullBPromise);
+
+    const h = makeHarness({
+      savedToken: 'A'.repeat(28),
+      remote: {
+        fetchState: fetchMock,
+        login: vi.fn(async (tok: string) => ({
+          ok: true,
+          state: tok === 'B'.repeat(28) ? stateB : stateC,
+          updatedAt: NOW_MS
+        })),
+        pushState: vi.fn(() => pushBPromise)
+      }
+    });
+
+    // 1. Account A hydrate is in-flight -> logout -> login Account B
+    const hydrateA = h.coordinator.hydrate();
+    await h.coordinator.logout();
+    expect(await h.coordinator.login('B'.repeat(28))).toBeNull();
+
+    // Stale Account A hydrate resolves late -> must not overwrite Account B
+    resolveHydrateA({ ok: true, state: stateA, updatedAt: NOW_MS });
+    await hydrateA;
+    expect(h.getToken()).toBe('B'.repeat(28));
+    expect(h.coordinator.getLatestState().coins).toBe(999);
+    expect(h.getLocalState()?.coins).toBe(999);
+
+    // 2. Account B has both an in-flight pull and an in-flight push -> logout -> login Account C
+    h.advanceNow(3_000);
+    const pullB = h.coordinator.pullIfStale();
+    h.coordinator.notifyLocalChange({ ...stateB, coins: 888 });
+    const pushB = h.coordinator.flush(false);
+
+    await h.coordinator.logout();
+    expect(await h.coordinator.login('C'.repeat(28))).toBeNull();
+
+    // Stale Account B pull (with old data) & push (with 401) resolve late -> must not pollute or invalidate Account C
+    resolvePullB({ ok: true, state: stateB, updatedAt: NOW_MS + 3_000 });
+    resolvePushB({ ok: false, status: 401, error: '无效密钥' });
+    await Promise.all([pullB, pushB]);
+
+    expect(h.getToken()).toBe('C'.repeat(28));
+    expect(h.coordinator.isSyncReady()).toBe(true);
+    expect(h.coordinator.getLatestState().coins).toBe(555);
+    expect(h.getLocalState()?.coins).toBe(555);
+    expect(h.events.unauthorized).toEqual([]);
+  });
 });

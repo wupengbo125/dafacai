@@ -146,6 +146,7 @@ export function createSyncCoordinator(
   let inFlightPull: Promise<void> | null = null;
   let queuedKeepalive = false;
   let disposed = false;
+  let sessionEpoch = 0;
   let latestState: HostState = initialState ?? createDefaultState({ nowMs: timers.now() });
   let lastSyncedPrint = '';
 
@@ -161,7 +162,12 @@ export function createSyncCoordinator(
   };
 
   const invalidateSession = (message: string) => {
+    sessionEpoch += 1;
     cancelPushTimer();
+    inFlightPush = null;
+    inFlightPull = null;
+    queuedKeepalive = false;
+    lastPullAt = 0;
     ports.storage.clearToken();
     token = null;
     syncReady = false;
@@ -177,7 +183,12 @@ export function createSyncCoordinator(
     nextState: HostState,
     source: 'register' | 'login'
   ) => {
+    sessionEpoch += 1;
     cancelPushTimer();
+    inFlightPush = null;
+    inFlightPull = null;
+    queuedKeepalive = false;
+    lastPullAt = 0;
     ports.storage.saveToken(nextToken);
     token = nextToken;
     dirty = false;
@@ -194,11 +205,12 @@ export function createSyncCoordinator(
   const flush = async (keepalive = false): Promise<void> => {
     cancelPushTimer();
     if (!token) return;
+    const epoch = sessionEpoch;
 
     if (inFlightPush) {
       if (keepalive) queuedKeepalive = true;
       await inFlightPush;
-      if (disposed || !token || !dirty) return;
+      if (disposed || epoch !== sessionEpoch || !token || !dirty) return;
       const nextKeepalive = queuedKeepalive || keepalive;
       queuedKeepalive = false;
       return flush(nextKeepalive);
@@ -214,7 +226,7 @@ export function createSyncCoordinator(
     let pushSucceeded = false;
     const run = (async () => {
       const res = await ports.remote.pushState(pushToken, snapshot, { keepalive });
-      if (disposed) return;
+      if (disposed || epoch !== sessionEpoch) return;
 
       if (res.ok) {
         pushSucceeded = true;
@@ -239,7 +251,7 @@ export function createSyncCoordinator(
       }
     }
 
-    if (pushSucceeded && !disposed && token && dirty && pushTimer === null) {
+    if (pushSucceeded && !disposed && epoch === sessionEpoch && token && dirty && pushTimer === null) {
       const nextKeepalive = queuedKeepalive;
       queuedKeepalive = false;
       await flush(nextKeepalive);
@@ -263,9 +275,10 @@ export function createSyncCoordinator(
     token = savedToken;
     emitAuth(true, true);
 
+    const epoch = sessionEpoch;
     callbacks.onSyncStatus('syncing');
     const res = await ports.remote.fetchState(savedToken);
-    if (disposed) return;
+    if (disposed || epoch !== sessionEpoch) return;
 
     if (res.ok) {
       if (dirty) {
@@ -334,9 +347,11 @@ export function createSyncCoordinator(
     if (nowTs - lastPullAt < 2000) return;
     lastPullAt = nowTs;
 
+    const pullToken = token;
+    const epoch = sessionEpoch;
     const run = (async () => {
-      const res = await ports.remote.fetchState(token);
-      if (disposed || !res.ok || !res.state || dirty || inFlightPush) return;
+      const res = await ports.remote.fetchState(pullToken);
+      if (disposed || epoch !== sessionEpoch || !res.ok || !res.state || dirty || inFlightPush) return;
 
       const today = todayStr(timers.now());
       const remote = normalizeHostState(res.state, { nowMs: timers.now() });
@@ -375,17 +390,21 @@ export function createSyncCoordinator(
   };
 
   const register = async (nextToken: string): Promise<string | null> => {
+    const epoch = sessionEpoch;
     const initial = ports.storage.hasLocalState()
       ? backfillLedger(ports.storage.loadLocalState())
       : createDefaultState({ nowMs: timers.now() });
     const res = await ports.remote.register(nextToken, initial);
+    if (disposed || epoch !== sessionEpoch) return null;
     if (!res.ok) return res.error || '注册失败';
     applyAuthenticatedSession(nextToken, initial, 'register');
     return null;
   };
 
   const login = async (nextToken: string): Promise<string | null> => {
+    const epoch = sessionEpoch;
     const res = await ports.remote.login(nextToken);
+    if (disposed || epoch !== sessionEpoch) return null;
     if (!res.ok) return res.error || '登录失败';
     const next = res.state
       ? normalizeHostState(res.state, { nowMs: timers.now() })
@@ -398,7 +417,13 @@ export function createSyncCoordinator(
     if (dirty && token) {
       await flush(true);
     }
+    if (disposed) return;
+    sessionEpoch += 1;
     cancelPushTimer();
+    inFlightPush = null;
+    inFlightPull = null;
+    queuedKeepalive = false;
+    lastPullAt = 0;
     ports.storage.clearToken();
     ports.storage.clearLocalState();
     token = null;
@@ -431,6 +456,7 @@ export function createSyncCoordinator(
     isSyncReady: () => syncReady,
     dispose: () => {
       disposed = true;
+      sessionEpoch += 1;
       cancelPushTimer();
     }
   };
