@@ -13,22 +13,11 @@ import {
   todayStr,
   triggerMistakeOnRecord
 } from '../lib/host-domain';
-
-interface D1Result<T = Record<string, unknown>> {
-  results?: T[];
-  success: boolean;
-  meta?: { changes?: number };
-}
-
-interface D1PreparedStatement {
-  bind(...values: unknown[]): D1PreparedStatement;
-  first<T = Record<string, unknown>>(): Promise<T | null>;
-  run(): Promise<D1Result>;
-}
-
-interface D1Database {
-  prepare(query: string): D1PreparedStatement;
-}
+import {
+  createD1AccountStore,
+  type AccountStore,
+  type D1Database
+} from './account-store';
 
 interface Fetcher {
   fetch(request: Request): Promise<Response>;
@@ -46,11 +35,11 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Host-Token'
 };
-let tableReady = false;
 
 interface AuthedAccount {
   hash: string;
   state: Record<string, unknown>;
+  rawParsed: unknown;
   updatedAt: number;
 }
 
@@ -69,16 +58,6 @@ async function sha256Hex(token: string): Promise<string> {
   const bytes = new TextEncoder().encode(token);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function ensureTable(db: D1Database): Promise<void> {
-  if (tableReady) return;
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS host_accounts (token_hash TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
-    )
-    .run();
-  tableReady = true;
 }
 
 function readToken(request: Request): string {
@@ -106,8 +85,24 @@ function parseLimit(raw: string | null, fallback: number, max: number): number {
   return Math.min(max, Math.max(1, n));
 }
 
+function parseStateJson(stateJson: string): {
+  rawParsed: unknown;
+  record: Record<string, unknown>;
+} {
+  try {
+    const raw = JSON.parse(stateJson);
+    const record =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : {};
+    return { rawParsed: raw, record };
+  } catch {
+    return { rawParsed: null, record: {} };
+  }
+}
+
 async function loadAuthedAccount(
-  db: D1Database,
+  store: AccountStore,
   request: Request
 ): Promise<{ response?: Response; account?: AuthedAccount }> {
   const token = readToken(request);
@@ -116,36 +111,24 @@ async function loadAuthedAccount(
   }
 
   const hash = await sha256Hex(token);
-  const row = await db
-    .prepare('SELECT state_json, updated_at FROM host_accounts WHERE token_hash = ?')
-    .bind(hash)
-    .first<{ state_json: string; updated_at: number }>();
-
+  const row = await store.findByHash(hash);
   if (!row) {
     return { response: json({ error: '密钥不存在或已失效' }, 401) };
   }
 
-  let parsed: Record<string, unknown> = {};
-  try {
-    const raw = JSON.parse(row.state_json);
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-      parsed = raw as Record<string, unknown>;
-    }
-  } catch {
-    parsed = {};
-  }
-
+  const { rawParsed, record } = parseStateJson(row.stateJson);
   return {
     account: {
       hash,
-      state: parsed,
-      updatedAt: row.updated_at
+      state: record,
+      rawParsed,
+      updatedAt: row.updatedAt
     }
   };
 }
 
 async function saveAuthedState(
-  db: D1Database,
+  store: AccountStore,
   hash: string,
   state: Record<string, unknown>
 ): Promise<{ response?: Response; updatedAt?: number }> {
@@ -156,12 +139,8 @@ async function saveAuthedState(
   }
 
   const now = Date.now();
-  const res = await db
-    .prepare('UPDATE host_accounts SET state_json = ?, updated_at = ? WHERE token_hash = ?')
-    .bind(stateJson, now, hash)
-    .run();
-
-  if (!res.meta?.changes) {
+  const updated = await store.updateState(hash, stateJson, now);
+  if (!updated) {
     return { response: json({ error: '密钥不存在' }, 401) };
   }
 
@@ -179,8 +158,10 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    const store = createD1AccountStore(env.DB);
+
     try {
-      await ensureTable(env.DB);
+      await store.ensureReady();
 
       if (url.pathname === '/api/auth/register' && request.method === 'POST') {
         const body = await readJsonBody(request);
@@ -190,13 +171,7 @@ export default {
         }
 
         const hash = await sha256Hex(token);
-        const existing = await env.DB.prepare(
-          'SELECT token_hash FROM host_accounts WHERE token_hash = ?'
-        )
-          .bind(hash)
-          .first<{ token_hash: string }>();
-
-        if (existing) {
+        if (await store.exists(hash)) {
           return json({ error: '该密钥已被注册，请直接登录或更换' }, 409);
         }
 
@@ -214,12 +189,7 @@ export default {
         }
 
         const now = Date.now();
-        await env.DB.prepare(
-          'INSERT INTO host_accounts (token_hash, state_json, updated_at, created_at) VALUES (?, ?, ?, ?)'
-        )
-          .bind(hash, stateJson, now, now)
-          .run();
-
+        await store.create(hash, stateJson, now);
         return json({ ok: true, state: rawState, updatedAt: now }, 201);
       }
 
@@ -231,51 +201,25 @@ export default {
         }
 
         const hash = await sha256Hex(token);
-        const row = await env.DB.prepare(
-          'SELECT state_json, updated_at FROM host_accounts WHERE token_hash = ?'
-        )
-          .bind(hash)
-          .first<{ state_json: string; updated_at: number }>();
-
+        const row = await store.findByHash(hash);
         if (!row) {
           return json({ error: '密钥未注册，请检查或先注册' }, 404);
         }
 
-        let parsed: unknown = null;
-        try {
-          parsed = JSON.parse(row.state_json);
-        } catch {
-          parsed = null;
-        }
-
-        return json({ ok: true, state: parsed, updatedAt: row.updated_at });
+        const { rawParsed } = parseStateJson(row.stateJson);
+        return json({ ok: true, state: rawParsed, updatedAt: row.updatedAt });
       }
 
       if (url.pathname === '/api/state' && request.method === 'GET') {
-        const token = readToken(request);
-        if (!TOKEN_RE.test(token)) {
-          return json({ error: '未登录或密钥无效' }, 401);
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
         }
-
-        const hash = await sha256Hex(token);
-        const row = await env.DB.prepare(
-          'SELECT state_json, updated_at FROM host_accounts WHERE token_hash = ?'
-        )
-          .bind(hash)
-          .first<{ state_json: string; updated_at: number }>();
-
-        if (!row) {
-          return json({ error: '密钥不存在或已失效' }, 401);
-        }
-
-        let parsed: unknown = null;
-        try {
-          parsed = JSON.parse(row.state_json);
-        } catch {
-          parsed = null;
-        }
-
-        return json({ ok: true, state: parsed, updatedAt: row.updated_at });
+        return json({
+          ok: true,
+          state: loaded.account.rawParsed,
+          updatedAt: loaded.account.updatedAt
+        });
       }
 
       if (url.pathname === '/api/state' && request.method === 'PUT') {
@@ -291,14 +235,14 @@ export default {
         }
 
         const hash = await sha256Hex(token);
-        const saved = await saveAuthedState(env.DB, hash, rawState as Record<string, unknown>);
+        const saved = await saveAuthedState(store, hash, rawState as Record<string, unknown>);
         if (saved.response) return saved.response;
 
         return json({ ok: true, updatedAt: saved.updatedAt });
       }
 
       if (url.pathname === '/api/summary' && request.method === 'GET') {
-        const loaded = await loadAuthedAccount(env.DB, request);
+        const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
@@ -333,7 +277,7 @@ export default {
       }
 
       if (url.pathname === '/api/ledger' && request.method === 'GET') {
-        const loaded = await loadAuthedAccount(env.DB, request);
+        const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
@@ -363,7 +307,7 @@ export default {
       }
 
       if (url.pathname === '/api/ledger' && request.method === 'POST') {
-        const loaded = await loadAuthedAccount(env.DB, request);
+        const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
@@ -386,7 +330,7 @@ export default {
         const { hash, state } = loaded.account;
         const result = addLedgerEntryOnRecord(state, { title, amount, at });
 
-        const saved = await saveAuthedState(env.DB, hash, result.state);
+        const saved = await saveAuthedState(store, hash, result.state);
         if (saved.response) return saved.response;
 
         return json(
@@ -397,7 +341,7 @@ export default {
 
       const ledgerDeleteMatch = url.pathname.match(/^\/api\/ledger\/(\d+)$/);
       if (ledgerDeleteMatch && request.method === 'DELETE') {
-        const loaded = await loadAuthedAccount(env.DB, request);
+        const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
@@ -409,7 +353,7 @@ export default {
           return json({ error: '账目不存在' }, 404);
         }
 
-        const saved = await saveAuthedState(env.DB, hash, result.state);
+        const saved = await saveAuthedState(store, hash, result.state);
         if (saved.response) return saved.response;
 
         return json({
@@ -421,7 +365,7 @@ export default {
       }
 
       if (url.pathname === '/api/mistakes/trigger' && request.method === 'POST') {
-        const loaded = await loadAuthedAccount(env.DB, request);
+        const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
@@ -447,7 +391,7 @@ export default {
           return json({ error: '违纪项扣款金额无效' }, 400);
         }
 
-        const saved = await saveAuthedState(env.DB, hash, result.state);
+        const saved = await saveAuthedState(store, hash, result.state);
         if (saved.response) return saved.response;
 
         return json({

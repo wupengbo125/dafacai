@@ -1,0 +1,380 @@
+import {
+  apiFetchState,
+  apiLogin,
+  apiPushState,
+  apiRegister,
+  clearToken,
+  loadSavedToken,
+  saveToken,
+  type PushApiResult,
+  type StateApiResult,
+  type SyncStatus
+} from './cloud-sync';
+import {
+  CONFIG,
+  backfillLedger,
+  createDefaultState,
+  hasLocalHostState,
+  loadHostState,
+  normalizeHostState,
+  round2,
+  saveHostState,
+  todayStr,
+  type HostState
+} from './host-data';
+
+export interface SyncStorageAdapter {
+  loadToken: () => string | null;
+  saveToken: (token: string) => void;
+  clearToken: () => void;
+  hasLocalState: () => boolean;
+  loadLocalState: () => HostState;
+  saveLocalState: (state: HostState) => void;
+  clearLocalState: () => void;
+}
+
+export interface CloudRemoteAdapter {
+  register: (token: string, state: HostState) => Promise<StateApiResult>;
+  login: (token: string) => Promise<StateApiResult>;
+  fetchState: (token: string) => Promise<StateApiResult>;
+  pushState: (
+    token: string,
+    state: HostState,
+    opts?: { keepalive?: boolean }
+  ) => Promise<PushApiResult>;
+}
+
+export interface SyncTimerAdapter {
+  setTimeout: (fn: () => void, ms: number) => number;
+  clearTimeout: (id: number) => void;
+  now: () => number;
+}
+
+export interface SyncPorts {
+  storage: SyncStorageAdapter;
+  remote: CloudRemoteAdapter;
+  timers?: SyncTimerAdapter;
+}
+
+export interface SyncCallbacks {
+  onStateApplied: (
+    state: HostState,
+    meta: {
+      source: 'local' | 'hydrate' | 'pull' | 'register' | 'login' | 'logout';
+      addedLedger?: number;
+      coinsDelta?: number;
+    }
+  ) => void;
+  onAuthChange: (info: {
+    token: string | null;
+    authChecked: boolean;
+    hydrated: boolean;
+    syncReady: boolean;
+  }) => void;
+  onSyncStatus: (status: SyncStatus) => void;
+  onBootPrompt: (open: boolean) => void;
+  onUnauthorized: (message: string) => void;
+}
+
+export interface SyncCoordinator {
+  hydrate: () => Promise<void>;
+  notifyLocalChange: (nextState: HostState) => void;
+  markBootedToday: () => void;
+  flush: (keepalive?: boolean) => Promise<void>;
+  pullIfStale: () => Promise<void>;
+  flushIfOnline: () => Promise<void>;
+  register: (token: string) => Promise<string | null>;
+  login: (token: string) => Promise<string | null>;
+  logout: () => Promise<void>;
+  getLatestState: () => HostState;
+  isDirty: () => boolean;
+  dispose: () => void;
+}
+
+export function createBrowserSyncPorts(): SyncPorts {
+  return {
+    storage: {
+      loadToken: loadSavedToken,
+      saveToken,
+      clearToken,
+      hasLocalState: hasLocalHostState,
+      loadLocalState: loadHostState,
+      saveLocalState: saveHostState,
+      clearLocalState: () => {
+        try {
+          localStorage.removeItem(CONFIG.storageKey);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+    remote: {
+      register: apiRegister,
+      login: apiLogin,
+      fetchState: apiFetchState,
+      pushState: apiPushState
+    }
+  };
+}
+
+function defaultTimers(): SyncTimerAdapter {
+  return {
+    setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms) as unknown as number,
+    clearTimeout: (id) => globalThis.clearTimeout(id as unknown as ReturnType<typeof setTimeout>),
+    now: () => Date.now()
+  };
+}
+
+function stateFingerprint(state: HostState): string {
+  return JSON.stringify(state);
+}
+
+export function createSyncCoordinator(
+  ports: SyncPorts,
+  callbacks: SyncCallbacks,
+  initialState?: HostState
+): SyncCoordinator {
+  const timers = ports.timers ?? defaultTimers();
+  let token: string | null = null;
+  let syncReady = false;
+  let dirty = false;
+  let bootedTodayLocal = false;
+  let lastPullAt = 0;
+  let pushTimer: number | null = null;
+  let disposed = false;
+  let latestState: HostState = initialState ?? createDefaultState({ nowMs: timers.now() });
+  let lastSyncedPrint = '';
+
+  const cancelPushTimer = () => {
+    if (pushTimer !== null) {
+      timers.clearTimeout(pushTimer);
+      pushTimer = null;
+    }
+  };
+
+  const emitAuth = (authChecked: boolean, hydrated: boolean) => {
+    callbacks.onAuthChange({ token, authChecked, hydrated, syncReady });
+  };
+
+  const invalidateSession = (message: string) => {
+    cancelPushTimer();
+    ports.storage.clearToken();
+    token = null;
+    syncReady = false;
+    dirty = false;
+    emitAuth(true, true);
+    callbacks.onBootPrompt(false);
+    callbacks.onSyncStatus('idle');
+    callbacks.onUnauthorized(message);
+  };
+
+  const applyAuthenticatedSession = (
+    nextToken: string,
+    nextState: HostState,
+    source: 'register' | 'login'
+  ) => {
+    cancelPushTimer();
+    ports.storage.saveToken(nextToken);
+    token = nextToken;
+    dirty = false;
+    syncReady = true;
+    latestState = nextState;
+    lastSyncedPrint = stateFingerprint(nextState);
+    ports.storage.saveLocalState(nextState);
+    emitAuth(true, true);
+    callbacks.onStateApplied(nextState, { source });
+    callbacks.onSyncStatus('synced');
+    callbacks.onBootPrompt(nextState.bootDate !== todayStr(timers.now()));
+  };
+
+  const flush = async (keepalive = false): Promise<void> => {
+    cancelPushTimer();
+    if (!token || !dirty) return;
+
+    const pushToken = token;
+    const snapshot = latestState;
+    dirty = false;
+    callbacks.onSyncStatus('syncing');
+
+    const res = await ports.remote.pushState(pushToken, snapshot, { keepalive });
+    if (disposed) return;
+
+    if (res.ok) {
+      lastSyncedPrint = stateFingerprint(snapshot);
+      callbacks.onSyncStatus('synced');
+    } else if (res.status === 401) {
+      invalidateSession('密钥已失效，请重新登录');
+    } else {
+      dirty = true;
+      callbacks.onSyncStatus('offline');
+    }
+  };
+
+  const hydrate = async (): Promise<void> => {
+    const savedToken = ports.storage.loadToken();
+    const local = backfillLedger(ports.storage.loadLocalState());
+    latestState = local;
+    ports.storage.saveLocalState(local);
+    callbacks.onStateApplied(local, { source: 'local' });
+
+    if (!savedToken) {
+      token = null;
+      syncReady = false;
+      emitAuth(true, true);
+      return;
+    }
+
+    token = savedToken;
+    emitAuth(true, true);
+    if (local.bootDate !== todayStr(timers.now())) {
+      callbacks.onBootPrompt(true);
+    }
+
+    callbacks.onSyncStatus('syncing');
+    const res = await ports.remote.fetchState(savedToken);
+    if (disposed) return;
+
+    if (res.ok) {
+      const today = todayStr(timers.now());
+      let merged = res.state ? normalizeHostState(res.state, { nowMs: timers.now() }) : local;
+      if (bootedTodayLocal) {
+        merged = { ...merged, booted: true, bootDate: today };
+        ports.storage.saveLocalState(merged);
+        dirty = true;
+      } else {
+        ports.storage.saveLocalState(merged);
+        callbacks.onBootPrompt(merged.bootDate !== today);
+      }
+      latestState = merged;
+      lastSyncedPrint = stateFingerprint(merged);
+      syncReady = true;
+      callbacks.onStateApplied(merged, { source: 'hydrate' });
+      emitAuth(true, true);
+      if (dirty) {
+        await flush(false);
+      } else {
+        callbacks.onSyncStatus('synced');
+      }
+    } else if (res.status === 401) {
+      invalidateSession('密钥无效，请重新登录');
+    } else {
+      syncReady = true;
+      emitAuth(true, true);
+      callbacks.onSyncStatus('offline');
+    }
+  };
+
+  const notifyLocalChange = (nextState: HostState): void => {
+    ports.storage.saveLocalState(nextState);
+    latestState = nextState;
+    if (token) {
+      dirty = true;
+      if (syncReady) {
+        cancelPushTimer();
+        pushTimer = timers.setTimeout(() => {
+          pushTimer = null;
+          void flush(false);
+        }, 400);
+      }
+    }
+  };
+
+  const pullIfStale = async (): Promise<void> => {
+    if (!token || !syncReady) return;
+    if (dirty) {
+      await flush(false);
+      return;
+    }
+    const nowTs = timers.now();
+    if (nowTs - lastPullAt < 2000) return;
+    lastPullAt = nowTs;
+
+    const res = await ports.remote.fetchState(token);
+    if (disposed || !res.ok || !res.state || dirty) return;
+
+    const today = todayStr(timers.now());
+    const remote = normalizeHostState(res.state, { nowMs: timers.now() });
+    const merged =
+      bootedTodayLocal && remote.bootDate !== today
+        ? { ...remote, booted: true, bootDate: today }
+        : remote;
+
+    const nextPrint = stateFingerprint(merged);
+    if (nextPrint !== lastSyncedPrint && nextPrint !== stateFingerprint(latestState)) {
+      const prevState = latestState;
+      const addedLedger = merged.ledger.length - prevState.ledger.length;
+      const coinsDelta = round2(merged.coins - prevState.coins);
+      latestState = merged;
+      lastSyncedPrint = nextPrint;
+      ports.storage.saveLocalState(merged);
+      callbacks.onStateApplied(merged, { source: 'pull', addedLedger, coinsDelta });
+    }
+    callbacks.onSyncStatus('synced');
+  };
+
+  const flushIfOnline = async (): Promise<void> => {
+    if (dirty && token && syncReady) {
+      await flush(false);
+    }
+  };
+
+  const register = async (nextToken: string): Promise<string | null> => {
+    const initial = ports.storage.hasLocalState()
+      ? backfillLedger(ports.storage.loadLocalState())
+      : createDefaultState({ nowMs: timers.now() });
+    const res = await ports.remote.register(nextToken, initial);
+    if (!res.ok) return res.error || '注册失败';
+    applyAuthenticatedSession(nextToken, initial, 'register');
+    return null;
+  };
+
+  const login = async (nextToken: string): Promise<string | null> => {
+    const res = await ports.remote.login(nextToken);
+    if (!res.ok) return res.error || '登录失败';
+    const next = res.state
+      ? normalizeHostState(res.state, { nowMs: timers.now() })
+      : createDefaultState({ nowMs: timers.now() });
+    applyAuthenticatedSession(nextToken, next, 'login');
+    return null;
+  };
+
+  const logout = async (): Promise<void> => {
+    if (dirty && token) {
+      await flush(true);
+    }
+    cancelPushTimer();
+    ports.storage.clearToken();
+    ports.storage.clearLocalState();
+    token = null;
+    dirty = false;
+    syncReady = false;
+    bootedTodayLocal = false;
+    lastSyncedPrint = '';
+    const fresh = createDefaultState({ nowMs: timers.now() });
+    latestState = fresh;
+    callbacks.onStateApplied(fresh, { source: 'logout' });
+    emitAuth(true, true);
+    callbacks.onBootPrompt(false);
+    callbacks.onSyncStatus('idle');
+  };
+
+  return {
+    hydrate,
+    notifyLocalChange,
+    markBootedToday: () => {
+      bootedTodayLocal = true;
+    },
+    flush,
+    pullIfStale,
+    flushIfOnline,
+    register,
+    login,
+    logout,
+    getLatestState: () => latestState,
+    isDirty: () => dirty,
+    dispose: () => {
+      disposed = true;
+      cancelPushTimer();
+    }
+  };
+}

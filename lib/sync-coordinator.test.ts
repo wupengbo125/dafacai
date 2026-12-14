@@ -1,0 +1,216 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createDefaultState, todayStr, type HostState } from './host-domain';
+import {
+  createSyncCoordinator,
+  type CloudRemoteAdapter,
+  type SyncCallbacks,
+  type SyncStorageAdapter,
+  type SyncTimerAdapter
+} from './sync-coordinator';
+
+const NOW_MS = Date.UTC(2026, 11, 14, 2, 0, 0); // 2026-12-14 10:00 UTC+8
+
+function makeHarness(opts: {
+  savedToken?: string | null;
+  localState?: HostState;
+  remote?: Partial<CloudRemoteAdapter>;
+} = {}) {
+  let storedToken: string | null = opts.savedToken ?? null;
+  let storedState: HostState | null = opts.localState ?? null;
+  let now = NOW_MS;
+  let nextTimerId = 1;
+  const scheduled = new Map<number, () => void>();
+
+  const storage: SyncStorageAdapter = {
+    loadToken: () => storedToken,
+    saveToken: (t) => {
+      storedToken = t;
+    },
+    clearToken: () => {
+      storedToken = null;
+    },
+    hasLocalState: () => storedState !== null,
+    loadLocalState: () => storedState ?? createDefaultState({ nowMs: now, rng: () => 0 }),
+    saveLocalState: (s) => {
+      storedState = s;
+    },
+    clearLocalState: () => {
+      storedState = null;
+    }
+  };
+
+  const remote: CloudRemoteAdapter = {
+    register: vi.fn(async (_t, s) => ({ ok: true, state: s, updatedAt: now })),
+    login: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
+    fetchState: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
+    pushState: vi.fn(async () => ({ ok: true, updatedAt: now })),
+    ...opts.remote
+  };
+
+  const timers: SyncTimerAdapter = {
+    setTimeout: (fn) => {
+      const id = nextTimerId++;
+      scheduled.set(id, fn);
+      return id;
+    },
+    clearTimeout: (id) => {
+      scheduled.delete(id);
+    },
+    now: () => now
+  };
+
+  const events = {
+    applied: [] as { state: HostState; source: string; addedLedger?: number; coinsDelta?: number }[],
+    auth: [] as { token: string | null; authChecked: boolean; hydrated: boolean; syncReady: boolean }[],
+    statuses: [] as string[],
+    bootPrompts: [] as boolean[],
+    unauthorized: [] as string[]
+  };
+
+  const callbacks: SyncCallbacks = {
+    onStateApplied: (state, meta) => events.applied.push({ state, ...meta }),
+    onAuthChange: (info) => events.auth.push(info),
+    onSyncStatus: (status) => events.statuses.push(status),
+    onBootPrompt: (open) => events.bootPrompts.push(open),
+    onUnauthorized: (msg) => events.unauthorized.push(msg)
+  };
+
+  const coordinator = createSyncCoordinator({ storage, remote, timers }, callbacks);
+
+  return {
+    coordinator,
+    remote,
+    events,
+    getToken: () => storedToken,
+    getLocalState: () => storedState,
+    advanceNow: (ms: number) => {
+      now += ms;
+    },
+    runPendingTimers: async () => {
+      const fns = Array.from(scheduled.values());
+      scheduled.clear();
+      for (const fn of fns) fn();
+      await Promise.resolve();
+    }
+  };
+}
+
+describe('SyncCoordinator ports & adapters', () => {
+  it('hydrates unauthenticated user locally without remote fetch', async () => {
+    const h = makeHarness();
+    await h.coordinator.hydrate();
+    expect(h.remote.fetchState).not.toHaveBeenCalled();
+    expect(h.events.auth.at(-1)).toEqual({
+      token: null,
+      authChecked: true,
+      hydrated: true,
+      syncReady: false
+    });
+  });
+
+  it('invalidates session cleanly on 401 during hydrate', async () => {
+    const h = makeHarness({
+      savedToken: 'A'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: false, status: 401, error: '无效密钥' }))
+      }
+    });
+    await h.coordinator.hydrate();
+    expect(h.getToken()).toBeNull();
+    expect(h.events.unauthorized).toHaveLength(1);
+    expect(h.events.auth.at(-1)?.token).toBeNull();
+    expect(h.events.auth.at(-1)?.syncReady).toBe(false);
+  });
+
+  it('coalesces rapid local changes via 400ms debounce and retries cleanly after offline error', async () => {
+    const pushMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 0, error: 'offline' })
+      .mockResolvedValueOnce({ ok: true, updatedAt: NOW_MS });
+
+    const remoteState = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    remoteState.bootDate = todayStr(NOW_MS);
+
+    const h = makeHarness({
+      savedToken: 'B'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: remoteState, updatedAt: NOW_MS })),
+        pushState: pushMock
+      }
+    });
+
+    await h.coordinator.hydrate();
+    const s1 = { ...remoteState, coins: 100 };
+    const s2 = { ...remoteState, coins: 200 };
+    h.coordinator.notifyLocalChange(s1);
+    h.coordinator.notifyLocalChange(s2);
+
+    // Debounce fires once with latest snapshot (coins: 200) and hits offline error
+    await h.runPendingTimers();
+    expect(pushMock).toHaveBeenCalledTimes(1);
+    expect(pushMock.mock.calls[0][1].coins).toBe(200);
+    expect(h.coordinator.isDirty()).toBe(true);
+    expect(h.events.statuses.at(-1)).toBe('offline');
+
+    // Back online -> retry flushes and marks synced
+    await h.coordinator.flushIfOnline();
+    expect(pushMock).toHaveBeenCalledTimes(2);
+    expect(h.coordinator.isDirty()).toBe(false);
+    expect(h.events.statuses.at(-1)).toBe('synced');
+  });
+
+  it('pulls remote ledger additions after 2s throttle and computes addedLedger + coinsDelta', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const updatedRemote: HostState = {
+      ...initial,
+      coins: 80,
+      ledger: [{ id: NOW_MS, title: 'CLI记账', amount: 80, at: '2026-12-14 10:05' }]
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, state: initial, updatedAt: NOW_MS })
+      .mockResolvedValueOnce({ ok: true, state: updatedRemote, updatedAt: NOW_MS + 3000 });
+
+    const h = makeHarness({
+      savedToken: 'C'.repeat(28),
+      remote: { fetchState: fetchMock }
+    });
+
+    await h.coordinator.hydrate();
+    // Advance clock past 2s throttle and pull
+    h.advanceNow(3000);
+    await h.coordinator.pullIfStale();
+
+    const pullEvent = h.events.applied.find((e) => e.source === 'pull');
+    expect(pullEvent).toBeDefined();
+    expect(pullEvent?.addedLedger).toBe(1);
+    expect(pullEvent?.coinsDelta).toBe(80);
+  });
+
+  it('flushes dirty state with keepalive before clearing session on logout', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const pushMock = vi.fn(async () => ({ ok: true, updatedAt: NOW_MS }));
+
+    const h = makeHarness({
+      savedToken: 'D'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+        pushState: pushMock
+      }
+    });
+
+    await h.coordinator.hydrate();
+    h.coordinator.notifyLocalChange({ ...initial, coins: 333 });
+    await h.coordinator.logout();
+
+    expect(pushMock).toHaveBeenCalledWith('D'.repeat(28), expect.objectContaining({ coins: 333 }), {
+      keepalive: true
+    });
+    expect(h.getToken()).toBeNull();
+    expect(h.getLocalState()).toBeNull();
+    expect(h.events.applied.at(-1)?.source).toBe('logout');
+  });
+});

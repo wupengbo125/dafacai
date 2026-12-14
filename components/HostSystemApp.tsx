@@ -4,14 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
   createDefaultState,
-  hasLocalHostState,
-  loadHostState,
   normalizeHostState,
-  saveHostState,
   addLedgerEntry,
   addMistake,
   addTask,
-  backfillLedger,
   completeCurrentDirective,
   confirmNextDirective,
   deleteLedgerEntry,
@@ -32,7 +28,6 @@ import {
   isThemeUnlocked,
   mergeUnlockRewards,
   rerollDirective,
-  round2,
   todayStr,
   triggerMistake,
   type HostState,
@@ -45,16 +40,12 @@ import {
   type UnlockRewardPayload
 } from '@/lib/host-data';
 import { applyAppearance } from '@/lib/appearance';
+import type { SyncStatus } from '@/lib/cloud-sync';
 import {
-  apiFetchState,
-  apiLogin,
-  apiPushState,
-  apiRegister,
-  clearToken,
-  loadSavedToken,
-  saveToken,
-  type SyncStatus
-} from '@/lib/cloud-sync';
+  createBrowserSyncPorts,
+  createSyncCoordinator,
+  type SyncCoordinator
+} from '@/lib/sync-coordinator';
 import { SoundFX } from '@/lib/sound';
 import { BackgroundLayers } from '@/components/BackgroundLayers';
 import { AuthScreen } from '@/components/AuthScreen';
@@ -96,13 +87,8 @@ export function HostSystemApp() {
   const prevCoinsRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastSeq = useRef(0);
-  const tokenRef = useRef<string | null>(null);
   const latestStateRef = useRef<HostState>(state);
-  const dirtyRef = useRef(false);
-  const pushTimerRef = useRef<number | null>(null);
-  const syncReadyRef = useRef(false);
-  const bootedTodayLocalRef = useRef(false);
-  const lastPullAtRef = useRef(0);
+  const syncRef = useRef<SyncCoordinator | null>(null);
   const completedTaskRef = useRef<TaskItem | null>(null);
   completedTaskRef.current = completedTask;
 
@@ -114,123 +100,51 @@ export function HostSystemApp() {
     }, 2200);
   }, []);
 
-  const flushCloudSync = useCallback(
-    async (keepalive = false) => {
-      if (pushTimerRef.current !== null) {
-        window.clearTimeout(pushTimerRef.current);
-        pushTimerRef.current = null;
-      }
-      const token = tokenRef.current;
-      if (!token || !dirtyRef.current) return;
-
-      dirtyRef.current = false;
-      setSyncStatus('syncing');
-      const res = await apiPushState(token, latestStateRef.current, { keepalive });
-      if (res.ok) {
-        setSyncStatus('synced');
-      } else if (res.status === 401) {
-        clearToken();
-        tokenRef.current = null;
-        syncReadyRef.current = false;
-        setAuthToken(null);
-        setSyncReady(false);
-        setBootOpen(false);
-        pushToast('密钥已失效，请重新登录', 'warn');
-      } else {
-        dirtyRef.current = true;
-        setSyncStatus('offline');
-      }
-    },
-    [pushToast]
-  );
-
   useEffect(() => {
-    let cancelled = false;
-    const savedToken = loadSavedToken();
-    const local = backfillLedger(loadHostState());
-    latestStateRef.current = local;
-    setState(local);
-    saveHostState(local);
-    SoundFX.enabled = local.sound !== false;
-    SoundFX.theme = local.soundTheme;
-    applyAppearance(local.themeMode, local.style);
+    const coordinator = createSyncCoordinator(
+      createBrowserSyncPorts(),
+      {
+        onStateApplied: (next, meta) => {
+          latestStateRef.current = next;
+          SoundFX.enabled = next.sound !== false;
+          SoundFX.theme = next.soundTheme;
+          applyAppearance(next.themeMode, next.style);
+          setState(next);
+          if (meta.source === 'pull' && (meta.addedLedger ?? 0) > 0) {
+            const delta = meta.coinsDelta ?? 0;
+            pushToast(
+              `云端同步：新增 ${meta.addedLedger} 笔账目（${delta >= 0 ? '+' : '-'}¥${Math.abs(delta)}）`,
+              delta >= 0 ? 'ok' : 'warn'
+            );
+          }
+        },
+        onAuthChange: (info) => {
+          setAuthToken(info.token);
+          setAuthChecked(info.authChecked);
+          setHydrated(info.hydrated);
+          setSyncReady(info.syncReady);
+        },
+        onSyncStatus: (status) => setSyncStatus(status),
+        onBootPrompt: (open) => setBootOpen(open),
+        onUnauthorized: (msg) => pushToast(msg, 'warn')
+      },
+      latestStateRef.current
+    );
+    syncRef.current = coordinator;
 
     const unlockAudio = () => SoundFX.unlock();
     document.addEventListener('pointerdown', unlockAudio, { passive: true });
     document.addEventListener('touchstart', unlockAudio, { passive: true });
 
-    if (!savedToken) {
-      tokenRef.current = null;
-      syncReadyRef.current = false;
-      setAuthToken(null);
-      setAuthChecked(true);
-      setHydrated(true);
-      return () => {
-        cancelled = true;
-        document.removeEventListener('pointerdown', unlockAudio);
-        document.removeEventListener('touchstart', unlockAudio);
-      };
-    }
-
-    tokenRef.current = savedToken;
-    setAuthToken(savedToken);
-    setAuthChecked(true);
-    setHydrated(true);
-    if (local.bootDate !== todayStr()) {
-      setBootOpen(true);
-    }
-
-    setSyncStatus('syncing');
-    apiFetchState(savedToken).then(async (res) => {
-      if (cancelled) return;
-      if (res.ok) {
-        let merged = res.state ? normalizeHostState(res.state) : local;
-        if (bootedTodayLocalRef.current) {
-          merged = { ...merged, booted: true, bootDate: todayStr() };
-          saveHostState(merged);
-          dirtyRef.current = true;
-        } else {
-          saveHostState(merged);
-          if (merged.bootDate === todayStr()) {
-            setBootOpen(false);
-          } else {
-            setBootOpen(true);
-          }
-        }
-        latestStateRef.current = merged;
-        SoundFX.enabled = merged.sound !== false;
-        SoundFX.theme = merged.soundTheme;
-        applyAppearance(merged.themeMode, merged.style);
-        setState(merged);
-        syncReadyRef.current = true;
-        setSyncReady(true);
-        if (dirtyRef.current) {
-          await flushCloudSync(false);
-        } else {
-          setSyncStatus('synced');
-        }
-      } else if (res.status === 401) {
-        clearToken();
-        tokenRef.current = null;
-        syncReadyRef.current = false;
-        setAuthToken(null);
-        setSyncReady(false);
-        setBootOpen(false);
-        setSyncStatus('idle');
-        pushToast('密钥无效，请重新登录', 'warn');
-      } else {
-        syncReadyRef.current = true;
-        setSyncReady(true);
-        setSyncStatus('offline');
-      }
-    });
+    void coordinator.hydrate();
 
     return () => {
-      cancelled = true;
+      coordinator.dispose();
+      syncRef.current = null;
       document.removeEventListener('pointerdown', unlockAudio);
       document.removeEventListener('touchstart', unlockAudio);
     };
-  }, [flushCloudSync, pushToast]);
+  }, [pushToast]);
 
   const updateState = useCallback(
     (updater: (prev: HostState) => HostState) => {
@@ -278,23 +192,12 @@ export function HostSystemApp() {
             }, 8000);
           }, 0);
         }
-        saveHostState(next);
         latestStateRef.current = next;
-        if (tokenRef.current) {
-          dirtyRef.current = true;
-          if (syncReadyRef.current) {
-            if (pushTimerRef.current !== null) {
-              window.clearTimeout(pushTimerRef.current);
-            }
-            pushTimerRef.current = window.setTimeout(() => {
-              void flushCloudSync(false);
-            }, 400);
-          }
-        }
+        syncRef.current?.notifyLocalChange(next);
         return next;
       });
     },
-    [flushCloudSync, pushToast]
+    [pushToast]
   );
 
   // 校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
@@ -306,68 +209,23 @@ export function HostSystemApp() {
 
   useEffect(() => {
     const onHide = () => {
-      if (dirtyRef.current && tokenRef.current) {
-        void flushCloudSync(true);
-      }
+      void syncRef.current?.flush(true);
     };
-    const pullCloudAndCheck = () => {
-      const nowTs = Date.now();
-      const token = tokenRef.current;
-      if (!token || !syncReadyRef.current) return;
-      if (dirtyRef.current) {
-        void flushCloudSync(false).finally(() => ensureCurrent());
-        return;
-      }
-      if (nowTs - lastPullAtRef.current < 2000) {
+    const pullAndCheck = () => {
+      void (syncRef.current?.pullIfStale() ?? Promise.resolve()).finally(() => {
         ensureCurrent();
-        return;
-      }
-      lastPullAtRef.current = nowTs;
-      void apiFetchState(token)
-        .then((res) => {
-          if (!res.ok || !res.state || dirtyRef.current) return;
-          const remote = normalizeHostState(res.state);
-          const merged =
-            bootedTodayLocalRef.current && remote.bootDate !== todayStr()
-              ? { ...remote, booted: true, bootDate: todayStr() }
-              : remote;
-          const prevState = latestStateRef.current;
-          if (JSON.stringify(merged) !== JSON.stringify(prevState)) {
-            const addedLedger = merged.ledger.length - prevState.ledger.length;
-            const coinsDelta = round2(merged.coins - prevState.coins);
-            latestStateRef.current = merged;
-            saveHostState(merged);
-            SoundFX.enabled = merged.sound !== false;
-        SoundFX.theme = merged.soundTheme;
-            applyAppearance(merged.themeMode, merged.style);
-            setState(merged);
-            if (addedLedger > 0) {
-              pushToast(
-                `云端同步：新增 ${addedLedger} 笔账目（${coinsDelta >= 0 ? '+' : '-'}¥${Math.abs(coinsDelta)}）`,
-                coinsDelta >= 0 ? 'ok' : 'warn'
-              );
-            }
-          }
-          setSyncStatus('synced');
-        })
-        .finally(() => {
-          ensureCurrent();
-        });
+      });
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         onHide();
         return;
       }
-      pullCloudAndCheck();
+      pullAndCheck();
     };
-    const onFocus = () => {
-      pullCloudAndCheck();
-    };
+    const onFocus = () => pullAndCheck();
     const onOnline = () => {
-      if (dirtyRef.current && tokenRef.current && syncReadyRef.current) {
-        void flushCloudSync(false);
-      }
+      void syncRef.current?.flushIfOnline();
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -380,7 +238,7 @@ export function HostSystemApp() {
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('online', onOnline);
     };
-  }, [ensureCurrent, flushCloudSync, pushToast]);
+  }, [ensureCurrent]);
 
   useEffect(() => {
     applyAppearance(state.themeMode, state.style);
@@ -696,89 +554,25 @@ export function HostSystemApp() {
   };
 
   const handleRegister = async (token: string): Promise<string | null> => {
-    const initial = hasLocalHostState() ? backfillLedger(loadHostState()) : createDefaultState();
-    const res = await apiRegister(token, initial);
-    if (!res.ok) return res.error || '注册失败';
-
-    saveToken(token);
-    tokenRef.current = token;
-    dirtyRef.current = false;
-    syncReadyRef.current = true;
-    saveHostState(initial);
-    latestStateRef.current = initial;
-    SoundFX.enabled = initial.sound !== false;
-      SoundFX.theme = initial.soundTheme;
-    applyAppearance(initial.themeMode, initial.style);
-    setAuthToken(token);
-    setState(initial);
-    setSyncReady(true);
-    setSyncStatus('synced');
-    if (initial.bootDate !== todayStr()) {
-      setBootOpen(true);
-    }
+    const err = await (syncRef.current?.register(token) ?? Promise.resolve('同步尚未就绪'));
+    if (err) return err;
     SoundFX.levelUp();
     pushToast('绑定成功，云端存档已开启', 'ok');
     return null;
   };
 
   const handleLogin = async (token: string): Promise<string | null> => {
-    const res = await apiLogin(token);
-    if (!res.ok) return res.error || '登录失败';
-
-    const next = res.state ? normalizeHostState(res.state) : createDefaultState();
-    saveToken(token);
-    tokenRef.current = token;
-    dirtyRef.current = false;
-    syncReadyRef.current = true;
-    saveHostState(next);
-    latestStateRef.current = next;
-    SoundFX.enabled = next.sound !== false;
-    SoundFX.theme = next.soundTheme;
-    applyAppearance(next.themeMode, next.style);
-    setAuthToken(token);
-    setState(next);
-    setSyncReady(true);
-    setSyncStatus('synced');
-    if (next.bootDate !== todayStr()) {
-      setBootOpen(true);
-    } else {
-      setBootOpen(false);
-    }
+    const err = await (syncRef.current?.login(token) ?? Promise.resolve('同步尚未就绪'));
+    if (err) return err;
     SoundFX.levelUp();
     pushToast('登录成功，已同步云端进度', 'ok');
     return null;
   };
 
   const handleLogout = async () => {
-    if (dirtyRef.current && tokenRef.current) {
-      await flushCloudSync(true);
-    }
-    if (pushTimerRef.current !== null) {
-      window.clearTimeout(pushTimerRef.current);
-      pushTimerRef.current = null;
-    }
-    clearToken();
-    tokenRef.current = null;
-    dirtyRef.current = false;
-    syncReadyRef.current = false;
-    bootedTodayLocalRef.current = false;
-    try {
-      localStorage.removeItem(CONFIG.storageKey);
-    } catch {
-      // Ignore storage errors
-    }
-    const fresh = createDefaultState();
-    latestStateRef.current = fresh;
-    SoundFX.enabled = fresh.sound !== false;
-      SoundFX.theme = fresh.soundTheme;
-    applyAppearance(fresh.themeMode, fresh.style);
-    setState(fresh);
+    await syncRef.current?.logout();
     setSettingsOpen(false);
-    setBootOpen(false);
     setActiveTab('directive');
-    setAuthToken(null);
-    setSyncReady(false);
-    setSyncStatus('idle');
     pushToast('已切换账号', 'info');
   };
 
@@ -951,7 +745,7 @@ export function HostSystemApp() {
       <BootModal
         open={bootOpen}
         onEnter={() => {
-          bootedTodayLocalRef.current = true;
+          syncRef.current?.markBootedToday();
           setBootOpen(false);
           updateState((prev) => ({ ...prev, booted: true, bootDate: todayStr() }));
           SoundFX.ding();
