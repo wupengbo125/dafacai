@@ -143,6 +143,7 @@ export function createSyncCoordinator(
   let lastPullAt = 0;
   let pushTimer: number | null = null;
   let inFlightPush: Promise<void> | null = null;
+  let inFlightPull: Promise<void> | null = null;
   let queuedKeepalive = false;
   let disposed = false;
   let latestState: HostState = initialState ?? createDefaultState({ nowMs: timers.now() });
@@ -322,6 +323,7 @@ export function createSyncCoordinator(
   };
 
   const pullIfStale = async (): Promise<void> => {
+    if (inFlightPull) return inFlightPull;
     if (!token || !syncReady) return;
     if (inFlightPush) return;
     if (dirty) {
@@ -332,27 +334,38 @@ export function createSyncCoordinator(
     if (nowTs - lastPullAt < 2000) return;
     lastPullAt = nowTs;
 
-    const res = await ports.remote.fetchState(token);
-    if (disposed || !res.ok || !res.state || dirty || inFlightPush) return;
+    const run = (async () => {
+      const res = await ports.remote.fetchState(token);
+      if (disposed || !res.ok || !res.state || dirty || inFlightPush) return;
 
-    const today = todayStr(timers.now());
-    const remote = normalizeHostState(res.state, { nowMs: timers.now() });
-    const merged =
-      bootedTodayLocal && remote.bootDate !== today
-        ? { ...remote, booted: true, bootDate: today }
-        : remote;
+      const today = todayStr(timers.now());
+      const remote = normalizeHostState(res.state, { nowMs: timers.now() });
+      const merged =
+        bootedTodayLocal && remote.bootDate !== today
+          ? { ...remote, booted: true, bootDate: today }
+          : remote;
 
-    const nextPrint = stateFingerprint(merged);
-    if (nextPrint !== lastSyncedPrint && nextPrint !== stateFingerprint(latestState)) {
-      const prevState = latestState;
-      const addedLedger = merged.ledger.length - prevState.ledger.length;
-      const coinsDelta = round2(merged.coins - prevState.coins);
-      latestState = merged;
-      lastSyncedPrint = nextPrint;
-      ports.storage.saveLocalState(merged);
-      callbacks.onStateApplied(merged, { source: 'pull', addedLedger, coinsDelta });
+      const nextPrint = stateFingerprint(merged);
+      if (nextPrint !== lastSyncedPrint && nextPrint !== stateFingerprint(latestState)) {
+        const prevState = latestState;
+        const addedLedger = merged.ledger.length - prevState.ledger.length;
+        const coinsDelta = round2(merged.coins - prevState.coins);
+        latestState = merged;
+        lastSyncedPrint = nextPrint;
+        ports.storage.saveLocalState(merged);
+        callbacks.onStateApplied(merged, { source: 'pull', addedLedger, coinsDelta });
+      }
+      callbacks.onSyncStatus('synced');
+    })();
+
+    inFlightPull = run;
+    try {
+      await run;
+    } finally {
+      if (inFlightPull === run) {
+        inFlightPull = null;
+      }
     }
-    callbacks.onSyncStatus('synced');
   };
 
   const flushIfOnline = async (): Promise<void> => {

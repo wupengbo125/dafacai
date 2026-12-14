@@ -323,4 +323,50 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(pushMock.mock.calls[0][1].coins).toBe(300);
     expect(pushMock.mock.calls[1][1].coins).toBe(500);
   });
+
+  it('shares inFlightPull across concurrent visibilitychange + focus calls so follow-ups wait for remote state', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    initial.coins = 100;
+
+    const updatedRemote = {
+      ...initial,
+      coins: 60,
+      ledger: [{ id: 1, title: '骂AI', amount: -40, at: '2026-12-14 14:00' }]
+    };
+
+    let resolvePull!: (val: { ok: true; state: HostState; updatedAt: number }) => void;
+    const pullPromise = new Promise<{ ok: true; state: HostState; updatedAt: number }>((resolve) => {
+      resolvePull = resolve;
+    });
+    const fetchMock = vi
+      .fn<() => Promise<{ ok: true; state: HostState; updatedAt: number }>>()
+      .mockResolvedValueOnce({ ok: true, state: initial, updatedAt: NOW_MS })
+      .mockImplementationOnce(() => pullPromise);
+
+    const h = makeHarness({
+      savedToken: 'H'.repeat(28),
+      remote: { fetchState: fetchMock }
+    });
+
+    await h.coordinator.hydrate();
+    h.advanceNow(3_000);
+
+    let secondResolved = false;
+    const p1 = h.coordinator.pullIfStale();
+    const p2 = h.coordinator.pullIfStale().then(() => {
+      secondResolved = true;
+    });
+
+    // Give microtasks a tick: p2 must NOT resolve before p1's fetchState finishes
+    await Promise.resolve();
+    expect(secondResolved).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    resolvePull({ ok: true, state: updatedRemote, updatedAt: NOW_MS + 3_000 });
+    await Promise.all([p1, p2]);
+
+    expect(secondResolved).toBe(true);
+    expect(h.coordinator.getLatestState().coins).toBe(60);
+  });
 });
