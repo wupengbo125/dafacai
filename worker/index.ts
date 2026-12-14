@@ -1,9 +1,18 @@
 import {
-  FREE_SPIRIT_KEYS,
-  TIERED_SOUND_THRESHOLDS,
-  TIERED_SPIRIT_THRESHOLDS,
-  TIERED_STYLE_THRESHOLDS
-} from '../lib/unlock-thresholds';
+  addLedgerEntryOnRecord,
+  deleteLedgerEntryOnRecord,
+  enforceEligibilityOnRecord,
+  entryDateKey,
+  normalizeLedgerList,
+  normalizeMistakeList,
+  nowStamp,
+  periodStartKeyCN,
+  round2,
+  sortLedgerDesc,
+  summarizeLedgerSimple,
+  todayStr,
+  triggerMistakeOnRecord
+} from '../lib/host-domain';
 
 interface D1Result<T = Record<string, unknown>> {
   results?: T[];
@@ -38,22 +47,6 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Host-Token'
 };
 let tableReady = false;
-
-interface LedgerRecord {
-  id: number;
-  title: string;
-  amount: number;
-  at: string;
-}
-
-interface MistakeRecord {
-  id: number;
-  title: string;
-  cost: number;
-  todayDate?: string;
-  todayCount?: number;
-  totalCount?: number;
-}
 
 interface AuthedAccount {
   hash: string;
@@ -107,97 +100,10 @@ async function readJsonBody(request: Request): Promise<Record<string, unknown> |
   }
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-function getCNDate(ts = Date.now()): Date {
-  return new Date(ts + 8 * 3600_000);
-}
-
-function dateKeyCN(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
-}
-
-function nowStampCN(ts = Date.now()): string {
-  const d = getCNDate(ts);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${dateKeyCN(d)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
-}
-
-function todayStrCN(ts = Date.now()): string {
-  const d = getCNDate(ts);
-  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
-}
-
-function periodStartKeyCN(period: 'today' | 'week' | 'month'): string {
-  const d = getCNDate();
-  if (period === 'today') return dateKeyCN(d);
-  if (period === 'month') {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-01`;
-  }
-  const day = d.getUTCDay() === 0 ? 6 : d.getUTCDay() - 1;
-  const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day));
-  return dateKeyCN(start);
-}
-
 function parseLimit(raw: string | null, fallback: number, max: number): number {
   const n = Number.parseInt(raw || '', 10);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(1, n));
-}
-
-function normalizeLedgerList(raw: unknown): LedgerRecord[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-    .map((e, idx) => ({
-      id: Number.isFinite(Number(e.id)) ? Number(e.id) : idx + 1,
-      title: String(e.title ?? ''),
-      amount: Number.isFinite(Number(e.amount)) ? Number(e.amount) : 0,
-      at: String(e.at ?? '')
-    }));
-}
-
-function normalizeMistakeList(raw: unknown): MistakeRecord[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-    .map((m, idx) => ({
-      id: Number.isFinite(Number(m.id)) ? Number(m.id) : idx + 1,
-      title: String(m.title ?? ''),
-      cost: round2(Math.abs(Number.isFinite(Number(m.cost)) ? Number(m.cost) : 0)),
-      todayDate: typeof m.todayDate === 'string' ? m.todayDate : undefined,
-      todayCount: Number.isFinite(Number(m.todayCount)) ? Number(m.todayCount) : 0,
-      totalCount: Number.isFinite(Number(m.totalCount)) ? Number(m.totalCount) : 0
-    }));
-}
-
-function summarizeLedger(ledger: LedgerRecord[], period: 'today' | 'week' | 'month') {
-  const startKey = periodStartKeyCN(period);
-  const items = ledger.filter((e) => e.at.slice(0, 10) >= startKey);
-  const income = round2(items.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0));
-  const outcome = round2(-items.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0));
-  return {
-    income,
-    outcome,
-    net: round2(income - outcome),
-    count: items.length
-  };
-}
-
-function nextLedgerId(ledger: LedgerRecord[]): number {
-  const maxExisting = ledger.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
-  return Math.max(Date.now(), maxExisting + 1);
-}
-
-function sortLedgerDesc(ledger: LedgerRecord[]): LedgerRecord[] {
-  return [...ledger].sort((a, b) => {
-    if (a.at !== b.at) return a.at < b.at ? 1 : -1;
-    return b.id - a.id;
-  });
 }
 
 async function loadAuthedAccount(
@@ -238,63 +144,13 @@ async function loadAuthedAccount(
   };
 }
 
-function enforceStyleEligibility(state: Record<string, unknown>): void {
-  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-  const style = typeof state.style === 'string' ? state.style : '';
-  const target = TIERED_STYLE_THRESHOLDS.find((t) => t.key === style);
-  if (!target || coins >= target.minCoins) return;
-  let fallback = 'mist';
-  for (const t of TIERED_STYLE_THRESHOLDS) {
-    if (coins >= t.minCoins) fallback = t.key;
-  }
-  state.style = fallback;
-}
-
-function enforceSoundEligibility(state: Record<string, unknown>): void {
-  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-  const soundTheme = typeof state.soundTheme === 'string' ? state.soundTheme : '';
-  if (soundTheme === 'tap' || !soundTheme) {
-    state.soundTheme = 'jade';
-    return;
-  }
-  const target = TIERED_SOUND_THRESHOLDS.find((t) => t.key === soundTheme);
-  if (!target || coins >= target.minCoins) return;
-  let fallback = 'jade';
-  for (const t of TIERED_SOUND_THRESHOLDS) {
-    if (coins >= t.minCoins) fallback = t.key;
-  }
-  state.soundTheme = fallback;
-}
-
-function enforceCompanionEligibility(state: Record<string, unknown>): void {
-  const comp = state.companion;
-  if (!comp || typeof comp !== 'object' || Array.isArray(comp)) return;
-  const compObj = comp as Record<string, unknown>;
-  const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-  const spirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
-  if (FREE_SPIRIT_KEYS.has(spirit)) return;
-  const target = TIERED_SPIRIT_THRESHOLDS.find((t) => t.key === spirit);
-  if (!target) {
-    compObj.spirit = null;
-    return;
-  }
-  if (coins >= target.minCoins) return;
-  let fallback: string | null = null;
-  for (const t of TIERED_SPIRIT_THRESHOLDS) {
-    if (coins >= t.minCoins) fallback = t.key;
-  }
-  compObj.spirit = fallback;
-}
-
 async function saveAuthedState(
   db: D1Database,
   hash: string,
   state: Record<string, unknown>
 ): Promise<{ response?: Response; updatedAt?: number }> {
-  enforceStyleEligibility(state);
-  enforceSoundEligibility(state);
-  enforceCompanionEligibility(state);
-  const stateJson = JSON.stringify(state);
+  const enforced = enforceEligibilityOnRecord(state);
+  const stateJson = JSON.stringify(enforced);
   if (stateJson.length > MAX_STATE_CHARS) {
     return { response: json({ error: '数据体过大' }, 413) };
   }
@@ -453,7 +309,7 @@ export default {
         const coins = Number.isFinite(Number(state.coins)) ? round2(Number(state.coins)) : 0;
         const limit = parseLimit(url.searchParams.get('limit'), 10, 50);
         const recentLedger = sortLedgerDesc(ledger).slice(0, limit);
-        const todayKey = todayStrCN();
+        const todayKey = todayStr();
 
         return json({
           ok: true,
@@ -461,9 +317,9 @@ export default {
           coins,
           completed: Number(state.completed) || 0,
           streak: Number(state.streak) || 0,
-          today: summarizeLedger(ledger, 'today'),
-          week: summarizeLedger(ledger, 'week'),
-          month: summarizeLedger(ledger, 'month'),
+          today: summarizeLedgerSimple(ledger, 'today'),
+          week: summarizeLedgerSimple(ledger, 'week'),
+          month: summarizeLedgerSimple(ledger, 'month'),
           mistakes: mistakes.map((m) => ({
             id: Number(m.id),
             title: String(m.title || ''),
@@ -494,7 +350,7 @@ export default {
         const filtered =
           period === 'all'
             ? ledger
-            : ledger.filter((e) => e.at.slice(0, 10) >= periodStartKeyCN(period));
+            : ledger.filter((e) => entryDateKey(e.at) >= periodStartKeyCN(period));
         const sorted = sortLedgerDesc(filtered);
 
         return json({
@@ -525,26 +381,18 @@ export default {
         }
 
         const rawAt = typeof body?.at === 'string' ? body.at.trim() : '';
-        const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(rawAt) ? rawAt : nowStampCN();
+        const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(rawAt) ? rawAt : nowStamp();
 
         const { hash, state } = loaded.account;
-        const ledger = normalizeLedgerList(state.ledger);
-        const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-        const entry: LedgerRecord = {
-          id: nextLedgerId(ledger),
-          title,
-          amount,
-          at
-        };
-        const nextCoins = round2(coins + amount);
-        state.coins = nextCoins;
-        if (amount < 0) state.streak = 0;
-        state.ledger = [...ledger, entry];
+        const result = addLedgerEntryOnRecord(state, { title, amount, at });
 
-        const saved = await saveAuthedState(env.DB, hash, state);
+        const saved = await saveAuthedState(env.DB, hash, result.state);
         if (saved.response) return saved.response;
 
-        return json({ ok: true, entry, coins: nextCoins, updatedAt: saved.updatedAt }, 201);
+        return json(
+          { ok: true, entry: result.entry, coins: result.coins, updatedAt: saved.updatedAt },
+          201
+        );
       }
 
       const ledgerDeleteMatch = url.pathname.match(/^\/api\/ledger\/(\d+)$/);
@@ -556,21 +404,20 @@ export default {
 
         const targetId = Number(ledgerDeleteMatch[1]);
         const { hash, state } = loaded.account;
-        const ledger = normalizeLedgerList(state.ledger);
-        const target = ledger.find((e) => Number(e.id) === targetId);
-        if (!target) {
+        const result = deleteLedgerEntryOnRecord(state, targetId);
+        if (!result) {
           return json({ error: '账目不存在' }, 404);
         }
 
-        const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-        const nextCoins = round2(coins - Number(target.amount || 0));
-        state.coins = nextCoins;
-        state.ledger = ledger.filter((e) => Number(e.id) !== targetId);
-
-        const saved = await saveAuthedState(env.DB, hash, state);
+        const saved = await saveAuthedState(env.DB, hash, result.state);
         if (saved.response) return saved.response;
 
-        return json({ ok: true, deleted: target, coins: nextCoins, updatedAt: saved.updatedAt });
+        return json({
+          ok: true,
+          deleted: result.deleted,
+          coins: result.coins,
+          updatedAt: saved.updatedAt
+        });
       }
 
       if (url.pathname === '/api/mistakes/trigger' && request.method === 'POST') {
@@ -581,87 +428,33 @@ export default {
 
         const body = await readJsonBody(request);
         const hasId = body?.id !== undefined && body?.id !== null && body?.id !== '';
-        const targetId = hasId ? Number(body?.id) : NaN;
+        const targetId = hasId ? Number(body?.id) : undefined;
         const targetTitle = typeof body?.title === 'string' ? body.title.trim() : '';
         if (!hasId && !targetTitle) {
           return json({ error: '请提供违纪项 id 或 title' }, 400);
         }
 
         const { hash, state } = loaded.account;
-        const mistakes = normalizeMistakeList(state.mistakes);
-        const target = hasId
-          ? mistakes.find((m) => Number.isFinite(targetId) && Number(m.id) === targetId)
-          : mistakes.find((m) => m.title.trim() === targetTitle);
+        const result = triggerMistakeOnRecord(state, {
+          id: hasId ? targetId : undefined,
+          title: targetTitle || undefined
+        });
 
-        if (!target) {
-          return json(
-            {
-              error: '未找到对应违纪项',
-              available: mistakes.map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
-            },
-            404
-          );
-        }
-
-        const cost = round2(Math.abs(Number(target.cost) || 0));
-        if (cost <= 0) {
+        if ('error' in result) {
+          if (result.error === 'not_found') {
+            return json({ error: '未找到对应违纪项', available: result.available ?? [] }, 404);
+          }
           return json({ error: '违纪项扣款金额无效' }, 400);
         }
 
-        const today = todayStrCN();
-        const at = nowStampCN();
-        const rawMistakes = Array.isArray(state.mistakes)
-          ? (state.mistakes as Record<string, unknown>[])
-          : [];
-        let updatedMistake: MistakeRecord | null = null;
-        const nextMistakes = mistakes.map((m, idx) => {
-          if (m.id !== target.id) {
-            return rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
-          }
-          const base =
-            rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
-          const nextTodayCount = (m.todayDate === today ? Number(m.todayCount) || 0 : 0) + 1;
-          const nextTotalCount = (Number(m.totalCount) || 0) + 1;
-          updatedMistake = {
-            ...m,
-            todayDate: today,
-            todayCount: nextTodayCount,
-            totalCount: nextTotalCount
-          };
-          return {
-            ...base,
-            id: m.id,
-            title: m.title,
-            cost,
-            todayDate: today,
-            todayCount: nextTodayCount,
-            totalCount: nextTotalCount
-          };
-        });
-
-        const ledger = normalizeLedgerList(state.ledger);
-        const entry: LedgerRecord = {
-          id: nextLedgerId(ledger),
-          title: target.title,
-          amount: -cost,
-          at
-        };
-        const coins = Number.isFinite(Number(state.coins)) ? Number(state.coins) : 0;
-        const nextCoins = round2(coins - cost);
-        state.coins = nextCoins;
-        state.streak = 0;
-        state.mistakesTouched = true;
-        state.mistakes = nextMistakes;
-        state.ledger = [...ledger, entry];
-
-        const saved = await saveAuthedState(env.DB, hash, state);
+        const saved = await saveAuthedState(env.DB, hash, result.state);
         if (saved.response) return saved.response;
 
         return json({
           ok: true,
-          mistake: updatedMistake,
-          entry,
-          coins: nextCoins,
+          mistake: result.mistake,
+          entry: result.entry,
+          coins: result.coins,
           updatedAt: saved.updatedAt
         });
       }

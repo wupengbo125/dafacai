@@ -1,0 +1,1890 @@
+import {
+  FREE_SPIRIT_KEYS,
+  TIERED_SOUND_THRESHOLDS,
+  TIERED_SPIRIT_THRESHOLDS,
+  TIERED_STYLE_THRESHOLDS,
+  getSoundMinCoins,
+  getSpiritMinCoins,
+  getStyleMinCoins
+} from './unlock-thresholds';
+
+export type ThemeMode = 'system' | 'dark' | 'light';
+export type ResolvedThemeMode = 'dark' | 'light';
+
+export type TieredBaseSkin =
+  | 'celestial'
+  | 'amethyst'
+  | 'lab_halo'
+  | 'lab_canola'
+  | 'lab_cow'
+  | 'lab_cloud';
+
+export type BaseVisualTheme = 'cyber' | 'moss' | 'mist' | 'mauve' | TieredBaseSkin;
+
+export type AccentTheme =
+  | BaseVisualTheme
+  | `${TieredBaseSkin}_legendary`
+  | `${TieredBaseSkin}_mythic`;
+export type StyleTheme = AccentTheme;
+
+export type RarityTier = 'epic' | 'legendary' | 'mythic';
+
+export type SoundTheme = 'jade' | 'chime' | 'celestial';
+
+export type MythicalSpiritKey = 'fox' | 'crane' | 'phoenix' | 'dragon';
+export type SystemSpiritKey =
+  | 'mycat'
+  | 'orb'
+  | 'scroll'
+  | 'lantern'
+  | 'sword'
+  | 'mech'
+  | 'cloud'
+  | 'tea'
+  | 'coin'
+  | 'butterfly'
+  | 'butterfly_dress'
+  | 'clock';
+export type SpiritKey = MythicalSpiritKey | SystemSpiritKey;
+
+export interface CompanionState {
+  spirit: SpiritKey | null;
+  hidden?: boolean;
+}
+
+export type RepeatMode = 'once' | 'multi';
+
+export const ALL_WEEKDAYS: number[] = [1, 2, 3, 4, 5, 6, 0];
+
+export const WEEKDAY_OPTIONS: { day: number; label: string }[] = [
+  { day: 1, label: '一' },
+  { day: 2, label: '二' },
+  { day: 3, label: '三' },
+  { day: 4, label: '四' },
+  { day: 5, label: '五' },
+  { day: 6, label: '六' },
+  { day: 0, label: '日' }
+];
+
+export interface TimeWindow {
+  startTime: string;
+  endTime: string;
+}
+
+export interface TaskItem {
+  id: number;
+  title: string;
+  desc: string;
+  minutes: number;
+  ratePerMin: number;
+  coins: number;
+  startTime: string;
+  endTime: string;
+  timeWindows?: TimeWindow[];
+  weekdays: number[];
+  repeatMode: RepeatMode;
+  minIntervalMinutes?: number;
+  lastDoneAt?: number;
+  doneDate?: string;
+  todayDate?: string;
+  todayCount?: number;
+  completedCount?: number;
+}
+
+export interface TaskInput {
+  title: string;
+  desc: string;
+  minutes: number;
+  ratePerMin: number;
+  startTime: string;
+  endTime: string;
+  timeWindows: TimeWindow[];
+  weekdays: number[];
+  repeatMode: RepeatMode;
+  minIntervalMinutes: number;
+}
+
+export interface LedgerEntry {
+  id: number;
+  title: string;
+  amount: number; // 带符号，正为加钱，负为扣钱
+  at: string; // YYYY-MM-DD HH:mm (UTC+8)
+}
+
+export interface DemeritItem {
+  id: number;
+  title: string;
+  cost: number;
+  at: string;
+}
+
+export interface MistakeItem {
+  id: number;
+  title: string;
+  cost: number;
+  todayDate?: string;
+  todayCount?: number;
+  totalCount?: number;
+}
+
+export interface TimerState {
+  taskId: number;
+  totalSec: number;
+  remaining: number;
+  endsAt: number | null;
+}
+
+export interface HostState {
+  name: string;
+  themeMode: ThemeMode;
+  style: StyleTheme;
+  sound: boolean;
+  soundTheme: SoundTheme;
+  coins: number;
+  completed: number;
+  streak: number;
+  directiveSeq: number;
+  currentTaskId: number;
+  deferredTaskIds: number[];
+  poolVer: number;
+  rerollDate: string;
+  rerollCount: number;
+  rerollLockedId: number | null;
+  tasks: TaskItem[];
+  demerits: DemeritItem[];
+  mistakes: MistakeItem[];
+  mistakesTouched?: boolean;
+  ledger: LedgerEntry[];
+  timer: TimerState | null;
+  companion: CompanionState;
+  booted: boolean;
+  bootDate: string;
+}
+
+export interface DomainClock {
+  nowMs?: number;
+  rng?: () => number;
+}
+
+export interface EligibilityChanges {
+  styleDowngradedFrom?: StyleTheme;
+  soundDowngradedFrom?: SoundTheme;
+  spiritDowngradedFrom?: SpiritKey;
+  spiritAutoUnlocked?: SpiritKey;
+}
+
+export const CONFIG = {
+  storageKey: 'host_system_state_v2',
+  legacyStorageKey: 'host_system_state_v1',
+  poolVer: 5,
+  rerollMax: 3,
+  rerollBaseCost: 20
+} as const;
+
+export const DEFAULT_TASKS: TaskItem[] = [
+  {
+    id: 1,
+    title: '正念冥想 10 分钟',
+    desc: '专注呼吸，走神温和拉回。',
+    minutes: 10,
+    ratePerMin: 10,
+    coins: 100,
+    startTime: '21:00',
+    endTime: '23:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  },
+  {
+    id: 2,
+    title: '站桩 20 分钟（含完整收功）',
+    desc: '姿势松沉，结束搓手浴面收功。',
+    minutes: 20,
+    ratePerMin: 5,
+    coins: 100,
+    startTime: '06:00',
+    endTime: '12:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  },
+  {
+    id: 3,
+    title: '完整八部金刚功一套',
+    desc: '全套做完不可省略，做好收功。',
+    minutes: 15,
+    ratePerMin: 5,
+    coins: 75,
+    startTime: '06:00',
+    endTime: '12:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  },
+  {
+    id: 4,
+    title: '按摩太溪穴 4 分钟',
+    desc: '左右各 2 分钟，以酸胀感为准。',
+    minutes: 4,
+    ratePerMin: 5,
+    coins: 20,
+    startTime: '06:00',
+    endTime: '23:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'multi',
+    completedCount: 0
+  },
+  {
+    id: 5,
+    title: '30 分钟力量 + 有氧训练',
+    desc: '力量 20 分钟 + 有氧 10 分钟，训练不玩手机，补水。',
+    minutes: 30,
+    ratePerMin: 4,
+    coins: 120,
+    startTime: '06:00',
+    endTime: '21:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  },
+  {
+    id: 6,
+    title: '22 点前熄灯入睡',
+    desc: '21:30 躺平，21:45 停止信息输入，手机远离。',
+    minutes: 15,
+    ratePerMin: 10,
+    coins: 150,
+    startTime: '21:30',
+    endTime: '22:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  },
+  {
+    id: 7,
+    title: '深度专注核心事项 45 分钟',
+    desc: '隔绝干扰，专注单一关键事务。',
+    minutes: 45,
+    ratePerMin: 10,
+    coins: 450,
+    startTime: '06:00',
+    endTime: '21:00',
+    weekdays: [...ALL_WEEKDAYS],
+    repeatMode: 'once',
+    completedCount: 0
+  }
+];
+
+export const DEFAULT_MISTAKES: MistakeItem[] = [
+  { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
+  { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
+];
+
+// ── 基础数值与 UTC+8 时间基准 ──────────────────────────────────────
+
+const CN_OFFSET_MS = 8 * 3600_000;
+
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function toTimestamp(tsOrDate?: number | Date): number {
+  if (tsOrDate instanceof Date) return tsOrDate.getTime();
+  if (typeof tsOrDate === 'number' && Number.isFinite(tsOrDate)) return tsOrDate;
+  return Date.now();
+}
+
+export function getCNDate(tsOrDate?: number | Date): Date {
+  return new Date(toTimestamp(tsOrDate) + CN_OFFSET_MS);
+}
+
+export function dateKeyCN(tsOrDate?: number | Date): string {
+  const d = getCNDate(tsOrDate);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
+export function nowStamp(tsOrDate?: number | Date): string {
+  const d = getCNDate(tsOrDate);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
+
+export function todayStr(tsOrDate?: number | Date): string {
+  const d = getCNDate(tsOrDate);
+  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+}
+
+export function periodStartKeyCN(
+  period: 'today' | 'week' | 'month',
+  tsOrDate?: number | Date
+): string {
+  const d = getCNDate(tsOrDate);
+  if (period === 'today') {
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  }
+  if (period === 'month') {
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-01`;
+  }
+  const day = d.getUTCDay() === 0 ? 6 : d.getUTCDay() - 1;
+  const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day));
+  return `${start.getUTCFullYear()}-${pad2(start.getUTCMonth() + 1)}-${pad2(start.getUTCDate())}`;
+}
+
+// ── 资格校验与领域不变量 ──────────────────────────────────────────
+
+const FREE_STYLE_KEYS = new Set<string>(['cyber', 'moss', 'mist', 'mauve']);
+const VALID_STYLE_KEYS = new Set<string>([
+  ...FREE_STYLE_KEYS,
+  ...TIERED_STYLE_THRESHOLDS.map((t) => t.key)
+]);
+const VALID_SOUND_KEYS = new Set<string>([
+  'jade',
+  ...TIERED_SOUND_THRESHOLDS.map((t) => t.key)
+]);
+const VALID_SPIRIT_KEYS = new Set<string>([
+  ...FREE_SPIRIT_KEYS,
+  ...TIERED_SPIRIT_THRESHOLDS.map((t) => t.key)
+]);
+
+const LEGACY_LIGHT_STYLES = new Set(['oat', 'mist', 'mauve']);
+const LEGACY_DARK_STYLES = new Set(['gold', 'cyber', 'moss', 'clay']);
+
+export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): ThemeMode {
+  if (rawMode === 'system' || rawMode === 'dark' || rawMode === 'light') {
+    return rawMode;
+  }
+  if (typeof rawLegacyStyle === 'string') {
+    if (LEGACY_LIGHT_STYLES.has(rawLegacyStyle)) return 'light';
+    if (LEGACY_DARK_STYLES.has(rawLegacyStyle)) return 'dark';
+  }
+  return 'system';
+}
+
+export function normalizeStyleTheme(raw: unknown): AccentTheme {
+  if (raw === 'oat' || raw === 'gold' || raw === 'clay' || raw === 'aurora') return 'mist';
+  return typeof raw === 'string' && VALID_STYLE_KEYS.has(raw) ? (raw as AccentTheme) : 'mist';
+}
+
+export function normalizeSoundTheme(raw: unknown): SoundTheme {
+  return typeof raw === 'string' && VALID_SOUND_KEYS.has(raw) ? (raw as SoundTheme) : 'jade';
+}
+
+export function normalizeSpiritKey(raw: unknown): SpiritKey | null {
+  return typeof raw === 'string' && VALID_SPIRIT_KEYS.has(raw) ? (raw as SpiritKey) : null;
+}
+
+export function isStyleUnlocked(key: StyleTheme, coins: number): boolean {
+  const min = getStyleMinCoins(key);
+  if (min <= 0) return true;
+  return Number.isFinite(coins) ? coins >= min : false;
+}
+
+export function isSoundUnlocked(key: SoundTheme, coins: number): boolean {
+  const min = getSoundMinCoins(key);
+  if (min <= 0) return true;
+  return Number.isFinite(coins) ? coins >= min : false;
+}
+
+export function isSpiritUnlocked(key: SpiritKey, coins: number): boolean {
+  const min = getSpiritMinCoins(key);
+  if (min <= 0) return true;
+  return Number.isFinite(coins) ? coins >= min : false;
+}
+
+export function getHighestUnlockedSpirit(coins: number): SpiritKey | null {
+  const safe = Number.isFinite(coins) ? coins : 0;
+  let best: SpiritKey | null = null;
+  for (const item of TIERED_SPIRIT_THRESHOLDS) {
+    if (item.minCoins > 0 && safe >= item.minCoins) best = item.key as SpiritKey;
+  }
+  return best;
+}
+
+export function resolveAllowedStyle(
+  style: StyleTheme,
+  coins: number
+): { style: StyleTheme; downgradedFrom?: StyleTheme } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const req = getStyleMinCoins(style);
+  if (req <= 0 || safeCoins >= req) {
+    return { style };
+  }
+  let fallback: StyleTheme = 'mist';
+  for (const tier of TIERED_STYLE_THRESHOLDS) {
+    if (safeCoins >= tier.minCoins) {
+      fallback = tier.key as StyleTheme;
+    }
+  }
+  return { style: fallback, downgradedFrom: style };
+}
+
+export function resolveAllowedSoundTheme(
+  soundTheme: SoundTheme,
+  coins: number
+): { soundTheme: SoundTheme; downgradedFrom?: SoundTheme } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const req = getSoundMinCoins(soundTheme);
+  if (req <= 0 || safeCoins >= req) {
+    return { soundTheme };
+  }
+  let fallback: SoundTheme = 'jade';
+  for (const item of TIERED_SOUND_THRESHOLDS) {
+    if (safeCoins >= item.minCoins) {
+      fallback = item.key as SoundTheme;
+    }
+  }
+  return { soundTheme: fallback, downgradedFrom: soundTheme };
+}
+
+export function resolveAllowedSpirit(
+  spirit: SpiritKey | null,
+  coins: number
+): { spirit: SpiritKey | null; downgradedFrom?: SpiritKey; autoUnlocked?: SpiritKey } {
+  const safeCoins = Number.isFinite(coins) ? coins : 0;
+  const highest = getHighestUnlockedSpirit(safeCoins);
+  if (!spirit) {
+    return highest ? { spirit: highest, autoUnlocked: highest } : { spirit: null };
+  }
+  const req = getSpiritMinCoins(spirit);
+  if (req <= 0 || safeCoins >= req) {
+    return { spirit };
+  }
+  return { spirit: highest, downgradedFrom: spirit };
+}
+
+export function createDefaultCompanion(): CompanionState {
+  return { spirit: 'mycat', hidden: false };
+}
+
+export function normalizeCompanionState(raw: unknown, coins: number): CompanionState {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { spirit: getHighestUnlockedSpirit(coins), hidden: false };
+  }
+  const obj = raw as Record<string, unknown>;
+  const hidden = Boolean(obj.hidden);
+  const resolved = resolveAllowedSpirit(normalizeSpiritKey(obj.spirit), coins);
+  return {
+    spirit: resolved.spirit,
+    hidden
+  };
+}
+
+export function enforceEligibility(
+  state: HostState
+): { state: HostState; eligibility: EligibilityChanges } {
+  const checkedStyle = resolveAllowedStyle(state.style, state.coins);
+  const checkedSound = resolveAllowedSoundTheme(state.soundTheme, state.coins);
+  const checkedSpirit = resolveAllowedSpirit(state.companion.spirit, state.coins);
+  const eligibility: EligibilityChanges = {};
+  if (checkedStyle.downgradedFrom) eligibility.styleDowngradedFrom = checkedStyle.downgradedFrom;
+  if (checkedSound.downgradedFrom) eligibility.soundDowngradedFrom = checkedSound.downgradedFrom;
+  if (checkedSpirit.downgradedFrom) eligibility.spiritDowngradedFrom = checkedSpirit.downgradedFrom;
+  if (checkedSpirit.autoUnlocked) eligibility.spiritAutoUnlocked = checkedSpirit.autoUnlocked;
+
+  if (
+    checkedStyle.style === state.style &&
+    checkedSound.soundTheme === state.soundTheme &&
+    checkedSpirit.spirit === state.companion.spirit
+  ) {
+    return { state, eligibility };
+  }
+
+  return {
+    state: {
+      ...state,
+      style: checkedStyle.style,
+      soundTheme: checkedSound.soundTheme,
+      companion: { ...state.companion, spirit: checkedSpirit.spirit }
+    },
+    eligibility
+  };
+}
+
+/** 供 Worker 处理任意局部/未完整 JSON 状态时复用的资格兜底（保留未知字段） */
+export function enforceEligibilityOnRecord(
+  rawState: Record<string, unknown>
+): Record<string, unknown> {
+  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
+  const next: Record<string, unknown> = { ...rawState };
+
+  if (typeof rawState.style === 'string' && rawState.style) {
+    const normalized = normalizeStyleTheme(rawState.style);
+    next.style = resolveAllowedStyle(normalized, coins).style;
+  }
+
+  const rawSound = typeof rawState.soundTheme === 'string' ? rawState.soundTheme : '';
+  if (rawSound === 'tap' || !rawSound) {
+    next.soundTheme = 'jade';
+  } else if (VALID_SOUND_KEYS.has(rawSound)) {
+    next.soundTheme = resolveAllowedSoundTheme(rawSound as SoundTheme, coins).soundTheme;
+  }
+
+  const comp = rawState.companion;
+  if (comp && typeof comp === 'object' && !Array.isArray(comp)) {
+    const compObj = { ...(comp as Record<string, unknown>) };
+    const rawSpirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
+    if (!FREE_SPIRIT_KEYS.has(rawSpirit)) {
+      const parsed = normalizeSpiritKey(rawSpirit);
+      if (!parsed) {
+        compObj.spirit = null;
+      } else {
+        const req = getSpiritMinCoins(parsed);
+        compObj.spirit = coins >= req ? parsed : getHighestUnlockedSpirit(coins);
+      }
+    }
+    next.companion = compObj;
+  }
+
+  return next;
+}
+
+// ── 赏金、连胜、换签与时段/冷却规则 ──────────────────────────────────
+
+export function rerollCost(usedCount: number): number {
+  if (usedCount <= 0) return 0;
+  return CONFIG.rerollBaseCost * Math.pow(2, usedCount - 1);
+}
+
+export function calcTaskReward(ratePerMin: number, minutes: number): number {
+  const rate = Number.isFinite(ratePerMin) && ratePerMin > 0 ? ratePerMin : 0;
+  const mins = Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
+  const effectiveMins = mins > 0 ? mins : 1;
+  return round2(rate * effectiveMins);
+}
+
+/** 连胜赏金倍率：每满 5 连胜线性 +5%，100 连胜封顶 2.0 倍 */
+export function calcStreakMultiplier(streak: number): number {
+  const safe = Math.max(0, Math.floor(Number.isFinite(streak) ? streak : 0));
+  const steps = Math.min(20, Math.floor(safe / 5));
+  return Math.round((1 + steps * 0.05) * 100) / 100;
+}
+
+/** 计算含连胜加成的实际赏金（有加成时四舍五入） */
+export function calcTaskRewardWithStreak(
+  ratePerMin: number,
+  minutes: number,
+  streak: number
+): number {
+  const base = calcTaskReward(ratePerMin, minutes);
+  const mult = calcStreakMultiplier(streak);
+  if (mult <= 1) return base;
+  return Math.round(base * mult);
+}
+
+export function normalizeTimeStr(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string') return fallback;
+  const m = raw.trim().match(/^(\d{1,2}):(\d{1,2})$/);
+  if (!m) return fallback;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (!Number.isInteger(h) || !Number.isInteger(min) || h < 0 || h > 23 || min < 0 || min > 59) {
+    return fallback;
+  }
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+export function normalizeWeekdays(raw: unknown, fallback: number[] = ALL_WEEKDAYS): number[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  const valid = new Set<number>();
+  for (const item of raw) {
+    const n = Number(item);
+    if (Number.isInteger(n) && n >= 0 && n <= 6) valid.add(n);
+  }
+  const ordered = WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => valid.has(d));
+  return ordered.length > 0 ? ordered : [...fallback];
+}
+
+export function timeRangeLabel(startTime: string, endTime: string): string {
+  const start = normalizeTimeStr(startTime, '00:00');
+  const end = normalizeTimeStr(endTime, '23:59');
+  if (start === end || (start === '00:00' && end === '23:59')) return '全天';
+  return `${start}–${end}`;
+}
+
+export function normalizeTimeWindows(
+  rawWindows: unknown,
+  fallbackStart: string,
+  fallbackEnd: string
+): TimeWindow[] {
+  const fb: TimeWindow = {
+    startTime: normalizeTimeStr(fallbackStart, '00:00'),
+    endTime: normalizeTimeStr(fallbackEnd, '23:59')
+  };
+  if (!Array.isArray(rawWindows) || rawWindows.length === 0) {
+    return [fb];
+  }
+  const out: TimeWindow[] = [];
+  for (const item of rawWindows) {
+    if (out.length >= 3) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const st = normalizeTimeStr(obj.startTime, '');
+    const et = normalizeTimeStr(obj.endTime, '');
+    if (st && et) {
+      out.push({ startTime: st, endTime: et });
+    }
+  }
+  return out.length > 0 ? out : [fb];
+}
+
+export function getTaskTimeWindows(
+  task: Pick<TaskItem, 'startTime' | 'endTime' | 'timeWindows'>
+): TimeWindow[] {
+  return normalizeTimeWindows(task.timeWindows, task.startTime, task.endTime);
+}
+
+export function taskTimeWindowsLabel(
+  task: Pick<TaskItem, 'startTime' | 'endTime' | 'timeWindows'>
+): string {
+  const windows = getTaskTimeWindows(task);
+  const labels = windows.map((w) => timeRangeLabel(w.startTime, w.endTime));
+  if (labels.includes('全天')) return '全天';
+  return labels.join(' / ');
+}
+
+export function weekdaysLabel(days: number[]): string {
+  const ordered = normalizeWeekdays(days, ALL_WEEKDAYS);
+  if (ordered.length === 7) return '每天';
+  if (ordered.length === 5 && [1, 2, 3, 4, 5].every((d, i) => ordered[i] === d)) {
+    return '工作日';
+  }
+  if (ordered.length === 2 && ordered[0] === 6 && ordered[1] === 0) {
+    return '周末';
+  }
+  const labels = ordered.map((d) => WEEKDAY_OPTIONS.find((w) => w.day === d)?.label || '');
+  return `周${labels.join('')}`;
+}
+
+function timeToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function isWindowScheduledNow(win: TimeWindow, days: number[], nowMs: number): boolean {
+  const start = normalizeTimeStr(win.startTime, '00:00');
+  const end = normalizeTimeStr(win.endTime, '23:59');
+  const s = timeToMinutes(start);
+  const e = timeToMinutes(end);
+  const cn = getCNDate(nowMs);
+  const nowMins = cn.getUTCHours() * 60 + cn.getUTCMinutes();
+  const todayDay = cn.getUTCDay();
+
+  if (s === e) {
+    return days.includes(todayDay);
+  }
+  if (s < e) {
+    const inTime = e === 1439 ? nowMins >= s && nowMins <= e : nowMins >= s && nowMins < e;
+    return inTime && days.includes(todayDay);
+  }
+  // 跨午夜时段（如 22:00–02:00）：下半段归属前一天设置的星期
+  if (nowMins >= s) return days.includes(todayDay);
+  if (nowMins < e) return days.includes((todayDay + 6) % 7);
+  return false;
+}
+
+export function isTaskScheduledNow(task: TaskItem, now: Date | number = Date.now()): boolean {
+  const days = normalizeWeekdays(task.weekdays);
+  const windows = getTaskTimeWindows(task);
+  const nowMs = toTimestamp(now);
+  return windows.some((w) => isWindowScheduledNow(w, days, nowMs));
+}
+
+function formatCompactDecimal(n: number): string {
+  const rounded = Math.round(n * 10) / 10;
+  return String(rounded);
+}
+
+export function getTaskMinIntervalMinutes(
+  task: Pick<TaskItem, 'minIntervalMinutes' | 'repeatMode'>
+): number {
+  if (
+    typeof task.minIntervalMinutes === 'number' &&
+    Number.isFinite(task.minIntervalMinutes) &&
+    task.minIntervalMinutes >= 0
+  ) {
+    return task.minIntervalMinutes;
+  }
+  return task.repeatMode === 'multi' ? 0 : 1440;
+}
+
+export function formatIntervalLabel(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return '不限间隔';
+  if (minutes > 1440) {
+    const days = minutes / 1440;
+    if (Math.abs(days * 10 - Math.round(days * 10)) < 0.01) {
+      return `${formatCompactDecimal(days)}天`;
+    }
+    if (minutes % 60 === 0) return `${minutes / 60}小时`;
+    return `${formatCompactDecimal(days)}天`;
+  }
+  if (minutes >= 60) {
+    const hours = minutes / 60;
+    if (Math.abs(hours * 10 - Math.round(hours * 10)) < 0.01) {
+      return `${formatCompactDecimal(hours)}小时`;
+    }
+  }
+  return `${formatCompactDecimal(minutes)}分钟`;
+}
+
+export function formatCooldownRemaining(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const totalMin = Math.ceil(ms / 60_000);
+  if (totalMin < 60) return `${totalMin}分钟`;
+  if (totalMin < 1440) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return m > 0 ? `${h}小时${m}分` : `${h}小时`;
+  }
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  return h > 0 ? `${d}天${h}小时` : `${d}天`;
+}
+
+export function getTaskCooldownRemainingMs(task: TaskItem, now: Date | number = Date.now()): number {
+  const intervalMin = getTaskMinIntervalMinutes(task);
+  if (intervalMin <= 0) return 0;
+  const nowMs = toTimestamp(now);
+  if (typeof task.lastDoneAt === 'number' && Number.isFinite(task.lastDoneAt) && task.lastDoneAt > 0) {
+    return Math.max(0, task.lastDoneAt + intervalMin * 60_000 - nowMs);
+  }
+  if (intervalMin >= 1440 && task.doneDate === todayStr(nowMs)) {
+    const cn = getCNDate(nowMs);
+    const nextMidnightMs =
+      Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate() + 1) - CN_OFFSET_MS;
+    return Math.max(1, nextMidnightMs - nowMs);
+  }
+  return 0;
+}
+
+export function isTaskEligible(task: TaskItem, now: Date | number = Date.now()): boolean {
+  if (!isTaskScheduledNow(task, now)) return false;
+  return getTaskCooldownRemainingMs(task, now) === 0;
+}
+
+// 纯随机等权抽取符合当前时段与星期的可派发任务
+export function pickNextTask(
+  tasks: TaskItem[],
+  excludeId = 0,
+  now: Date | number = Date.now(),
+  rng: () => number = Math.random
+): number {
+  const pool = tasks.filter((t) => t.id !== excludeId && isTaskEligible(t, now));
+  if (!pool.length) return 0;
+  const idx = Math.min(pool.length - 1, Math.max(0, Math.floor(rng() * pool.length)));
+  return pool[idx].id;
+}
+
+// ── 账本、失误归一化与统计汇总 ─────────────────────────────────────
+
+export function nextLedgerId(
+  ledger: Pick<LedgerEntry, 'id'>[],
+  nowMs: number = Date.now()
+): number {
+  const maxExisting = ledger.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
+  return Math.max(nowMs, maxExisting + 1);
+}
+
+export function entryDateKey(at: string): string {
+  const raw = (at || '').slice(0, 10);
+  const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return raw;
+  return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+}
+
+export function sortLedgerDesc(list: LedgerEntry[]): LedgerEntry[] {
+  return [...list].sort((a, b) => {
+    const ka = `${entryDateKey(a.at)}${(a.at || '').slice(10)}`;
+    const kb = `${entryDateKey(b.at)}${(b.at || '').slice(10)}`;
+    if (ka !== kb) return ka < kb ? 1 : -1;
+    return b.id - a.id;
+  });
+}
+
+export function normalizeLedgerList(raw: unknown, nowMs: number = Date.now()): LedgerEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((e, idx) => {
+      const rawAmount = Number(e.amount);
+      const safeAmount = Number.isFinite(rawAmount) ? rawAmount : 0;
+      const amount =
+        e.type === 'earn'
+          ? Math.abs(safeAmount)
+          : e.type
+            ? -Math.abs(safeAmount)
+            : safeAmount;
+      return {
+        id: Number.isFinite(Number(e.id)) ? Number(e.id) : nowMs + idx,
+        title: String(e.title ?? ''),
+        amount: round2(amount),
+        at: String(e.at ?? '')
+      };
+    });
+}
+
+export function normalizeMistakeList(raw: unknown): MistakeItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((m, idx) => ({
+      id: Number.isFinite(Number(m.id)) ? Number(m.id) : idx + 1,
+      title: String(m.title ?? ''),
+      cost: round2(Math.abs(Number.isFinite(Number(m.cost)) ? Number(m.cost) : 0)),
+      todayDate: typeof m.todayDate === 'string' ? m.todayDate : undefined,
+      todayCount: Number.isFinite(Number(m.todayCount)) ? Number(m.todayCount) : 0,
+      totalCount: Number.isFinite(Number(m.totalCount)) ? Number(m.totalCount) : 0
+    }));
+}
+
+export interface SimpleLedgerSummary {
+  income: number;
+  outcome: number;
+  net: number;
+  count: number;
+}
+
+export function summarizeLedgerSimple(
+  ledger: LedgerEntry[],
+  period: 'today' | 'week' | 'month',
+  nowMs: number = Date.now()
+): SimpleLedgerSummary {
+  const startKey = periodStartKeyCN(period, nowMs);
+  const items = ledger.filter((e) => entryDateKey(e.at) >= startKey);
+  const income = round2(items.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0));
+  const outcome = round2(-items.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0));
+  return {
+    income,
+    outcome,
+    net: round2(income - outcome),
+    count: items.length
+  };
+}
+
+export function backfillLedger(state: HostState): HostState {
+  if (state.ledger.length || !state.demerits.length) return state;
+  return {
+    ...state,
+    ledger: state.demerits.map((d) => ({
+      id: d.id,
+      title: d.title,
+      amount: -Math.abs(d.cost),
+      at: d.at
+    }))
+  };
+}
+
+export type ReportPeriod = 'week' | 'month' | 'year' | 'all';
+
+export interface ReportBucket {
+  key: string;
+  label: string;
+  income: number;
+  outcome: number;
+  net: number;
+}
+
+export interface PeriodSummary {
+  period: ReportPeriod;
+  offset: number;
+  label: string;
+  prevLabel: string | null;
+  income: number;
+  incomeCount: number;
+  outcome: number;
+  net: number;
+  prevNet: number | null;
+  netDelta: number | null;
+  buckets: ReportBucket[];
+  entries: LedgerEntry[];
+}
+
+function calcLedgerTotals(entries: LedgerEntry[]) {
+  const income = round2(entries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0));
+  const outcome = round2(-entries.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0));
+  return {
+    income,
+    incomeCount: entries.filter((e) => e.amount > 0).length,
+    outcome,
+    net: round2(income - outcome)
+  };
+}
+
+function toUTCDateKey(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
+function weekRangeCN(nowMs: number, offset: number) {
+  const cn = getCNDate(nowMs);
+  const today = new Date(Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate()));
+  const day = today.getUTCDay() === 0 ? 6 : today.getUTCDay() - 1;
+  const start = new Date(today);
+  start.setUTCDate(today.getUTCDate() - day + offset * 7);
+  const end = new Date(start);
+  end.setUTCDate(start.getUTCDate() + 6);
+  return { start, end, startKey: toUTCDateKey(start), endKey: toUTCDateKey(end) };
+}
+
+function monthRangeCN(nowMs: number, offset: number) {
+  const cn = getCNDate(nowMs);
+  const target = new Date(Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth() + offset, 1));
+  const y = target.getUTCFullYear();
+  const m = target.getUTCMonth();
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return {
+    y,
+    m,
+    lastDay,
+    startKey: `${y}-${pad2(m + 1)}-01`,
+    endKey: `${y}-${pad2(m + 1)}-${pad2(lastDay)}`
+  };
+}
+
+export function summarize(
+  ledger: LedgerEntry[],
+  period: ReportPeriod = 'month',
+  offset = 0,
+  nowMs: number = Date.now()
+): PeriodSummary {
+  const safeOffset = Math.min(0, Math.trunc(offset));
+  const cnNow = getCNDate(nowMs);
+  const indexed = ledger.map((entry) => ({ entry, dk: entryDateKey(entry.at) }));
+
+  if (period === 'all') {
+    const entries = sortLedgerDesc(ledger);
+    const totals = calcLedgerTotals(entries);
+    const monthMap = new Map<string, { income: number; outcome: number }>();
+    for (const item of indexed) {
+      const ym = item.dk.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) continue;
+      const cur = monthMap.get(ym) || { income: 0, outcome: 0 };
+      if (item.entry.amount > 0) cur.income += item.entry.amount;
+      else cur.outcome += -item.entry.amount;
+      monthMap.set(ym, cur);
+    }
+    const keys = Array.from(monthMap.keys()).sort().slice(-12);
+    const buckets: ReportBucket[] = keys.map((ym) => {
+      const v = monthMap.get(ym)!;
+      const inc = round2(v.income);
+      const out = round2(v.outcome);
+      return {
+        key: ym,
+        label: `${Number(ym.slice(5))}月`,
+        income: inc,
+        outcome: out,
+        net: round2(inc - out)
+      };
+    });
+    return {
+      period,
+      offset: 0,
+      label: '全部记录',
+      prevLabel: null,
+      ...totals,
+      prevNet: null,
+      netDelta: null,
+      buckets,
+      entries
+    };
+  }
+
+  let startKey = '';
+  let endKey = '';
+  let prevStartKey = '';
+  let prevEndKey = '';
+  let label = '';
+  let prevLabel = '';
+  const buckets: ReportBucket[] = [];
+
+  if (period === 'week') {
+    const cur = weekRangeCN(nowMs, safeOffset);
+    const prev = weekRangeCN(nowMs, safeOffset - 1);
+    startKey = cur.startKey;
+    endKey = cur.endKey;
+    prevStartKey = prev.startKey;
+    prevEndKey = prev.endKey;
+    const yrPrefix =
+      cur.start.getUTCFullYear() !== cnNow.getUTCFullYear() ? `${cur.start.getUTCFullYear()}.` : '';
+    const rangeStr = `${yrPrefix}${cur.start.getUTCMonth() + 1}.${pad2(cur.start.getUTCDate())}–${cur.end.getUTCMonth() + 1}.${pad2(cur.end.getUTCDate())}`;
+    label = safeOffset === 0 ? `本周 · ${rangeStr}` : safeOffset === -1 ? `上周 · ${rangeStr}` : rangeStr;
+    prevLabel = '较上周';
+
+    const weekDays = ['一', '二', '三', '四', '五', '六', '日'];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(cur.start);
+      d.setUTCDate(cur.start.getUTCDate() + i);
+      const dk = toUTCDateKey(d);
+      const dayItems = indexed.filter((x) => x.dk === dk).map((x) => x.entry);
+      const t = calcLedgerTotals(dayItems);
+      buckets.push({ key: dk, label: weekDays[i], income: t.income, outcome: t.outcome, net: t.net });
+    }
+  } else if (period === 'month') {
+    const cur = monthRangeCN(nowMs, safeOffset);
+    const prev = monthRangeCN(nowMs, safeOffset - 1);
+    startKey = cur.startKey;
+    endKey = cur.endKey;
+    prevStartKey = prev.startKey;
+    prevEndKey = prev.endKey;
+    label = `${cur.y}年${cur.m + 1}月`;
+    prevLabel = '较上月';
+
+    for (let day = 1; day <= cur.lastDay; day++) {
+      const dk = `${cur.y}-${pad2(cur.m + 1)}-${pad2(day)}`;
+      const dayItems = indexed.filter((x) => x.dk === dk).map((x) => x.entry);
+      const t = calcLedgerTotals(dayItems);
+      buckets.push({ key: dk, label: String(day), income: t.income, outcome: t.outcome, net: t.net });
+    }
+  } else {
+    const y = cnNow.getUTCFullYear() + safeOffset;
+    startKey = `${y}-01-01`;
+    endKey = `${y}-12-31`;
+    prevStartKey = `${y - 1}-01-01`;
+    prevEndKey = `${y - 1}-12-31`;
+    label = `${y}年`;
+    prevLabel = '较上年';
+
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${y}-${pad2(m)}`;
+      const mItems = indexed.filter((x) => x.dk.slice(0, 7) === ym).map((x) => x.entry);
+      const t = calcLedgerTotals(mItems);
+      buckets.push({ key: ym, label: `${m}月`, income: t.income, outcome: t.outcome, net: t.net });
+    }
+  }
+
+  const entries = sortLedgerDesc(
+    indexed.filter((x) => x.dk >= startKey && x.dk <= endKey).map((x) => x.entry)
+  );
+  const totals = calcLedgerTotals(entries);
+  const prevEntries = indexed
+    .filter((x) => x.dk >= prevStartKey && x.dk <= prevEndKey)
+    .map((x) => x.entry);
+  const prevTotals = calcLedgerTotals(prevEntries);
+
+  return {
+    period,
+    offset: safeOffset,
+    label,
+    prevLabel,
+    ...totals,
+    prevNet: prevTotals.net,
+    netDelta: round2(totals.net - prevTotals.net),
+    buckets,
+    entries
+  };
+}
+
+// ── 默认状态与完整归一化 ──────────────────────────────────────────
+
+const LEGACY_SLOT_BOUNDS: Record<string, [number, number]> = {
+  morning: [360, 720],
+  day: [720, 1290],
+  evening: [1290, 1380]
+};
+
+function minsToHHMM(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function legacySlotsToTime(rawSlots: unknown, legacySlot?: unknown): { startTime: string; endTime: string } {
+  const list = Array.isArray(rawSlots)
+    ? rawSlots.map((s) => String(s))
+    : typeof legacySlot === 'string'
+      ? [legacySlot]
+      : [];
+  let minStart = Infinity;
+  let maxEnd = -Infinity;
+  for (const s of list) {
+    const b = LEGACY_SLOT_BOUNDS[s];
+    if (!b) continue;
+    if (b[0] < minStart) minStart = b[0];
+    if (b[1] > maxEnd) maxEnd = b[1];
+  }
+  if (!Number.isFinite(minStart) || !Number.isFinite(maxEnd)) {
+    return { startTime: '06:00', endTime: '23:00' };
+  }
+  return { startTime: minsToHHMM(minStart), endTime: minsToHHMM(maxEnd) };
+}
+
+function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem {
+  const t = (rawTask && typeof rawTask === 'object' ? rawTask : {}) as Record<string, unknown>;
+  const rawMin = Number(t.minutes);
+  const minutes = Number.isFinite(rawMin) ? Math.max(0, Math.min(300, Math.trunc(rawMin))) : 15;
+  const legacyCoins =
+    Number.isFinite(Number(t.coins)) && Number(t.coins) > 0 ? Number(t.coins) : 20;
+  const rawRate = Number(t.ratePerMin);
+  const ratePerMin =
+    Number.isFinite(rawRate) && rawRate > 0
+      ? round2(rawRate)
+      : minutes > 0
+        ? round2(Math.max(0.01, legacyCoins / minutes))
+        : round2(legacyCoins);
+  const coins = calcTaskReward(ratePerMin, minutes);
+
+  const fallbackWindow = legacySlotsToTime(t.slots, t.slot);
+  const baseStart = normalizeTimeStr(t.startTime, fallbackWindow.startTime);
+  const baseEnd = normalizeTimeStr(t.endTime, fallbackWindow.endTime);
+  const timeWindows = normalizeTimeWindows(t.timeWindows, baseStart, baseEnd);
+  const startTime = timeWindows[0].startTime;
+  const endTime = timeWindows[0].endTime;
+
+  const hasWeekdays = Array.isArray(t.weekdays) && t.weekdays.length > 0;
+  const weekdays = hasWeekdays
+    ? normalizeWeekdays(t.weekdays, ALL_WEEKDAYS)
+    : t.holidayOnly
+      ? [...legacyHolidayDays]
+      : [...ALL_WEEKDAYS];
+
+  const rawInterval = Number(t.minIntervalMinutes);
+  const minIntervalMinutes =
+    t.minIntervalMinutes !== undefined && Number.isFinite(rawInterval) && rawInterval >= 0
+      ? Math.round(Math.min(525600, rawInterval) * 10) / 10
+      : t.repeatMode === 'multi'
+        ? 0
+        : 1440;
+  const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
+
+  const normalized: TaskItem = {
+    id: Number.isFinite(Number(t.id)) ? Number(t.id) : 1,
+    title: typeof t.title === 'string' && t.title.trim() ? t.title : '未命名指令',
+    desc: typeof t.desc === 'string' ? t.desc : '',
+    minutes,
+    ratePerMin,
+    coins,
+    startTime,
+    endTime,
+    timeWindows,
+    weekdays,
+    repeatMode,
+    minIntervalMinutes,
+    completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
+  };
+  const rawLastDoneAt = Number(t.lastDoneAt);
+  if (Number.isFinite(rawLastDoneAt) && rawLastDoneAt > 0) {
+    normalized.lastDoneAt = rawLastDoneAt;
+  }
+  if (typeof t.doneDate === 'string' && t.doneDate) normalized.doneDate = t.doneDate;
+  if (typeof t.todayDate === 'string' && t.todayDate) normalized.todayDate = t.todayDate;
+  if (Number.isFinite(Number(t.todayCount))) normalized.todayCount = Number(t.todayCount);
+  return normalized;
+}
+
+export function createDefaultState(clock: DomainClock = {}): HostState {
+  const nowMs = clock.nowMs ?? Date.now();
+  const rng = clock.rng ?? Math.random;
+  const tasks = DEFAULT_TASKS.map((t) => ({ ...t, weekdays: [...t.weekdays] }));
+  return {
+    name: '宿主',
+    themeMode: 'system',
+    style: 'mist',
+    sound: true,
+    soundTheme: 'jade',
+    coins: 0,
+    completed: 0,
+    streak: 0,
+    directiveSeq: 1,
+    currentTaskId: pickNextTask(tasks, 0, nowMs, rng),
+    deferredTaskIds: [],
+    poolVer: CONFIG.poolVer,
+    rerollDate: todayStr(nowMs),
+    rerollCount: 0,
+    rerollLockedId: null,
+    tasks,
+    demerits: [],
+    mistakes: DEFAULT_MISTAKES.map((m) => ({ ...m })),
+    mistakesTouched: false,
+    ledger: [],
+    timer: null,
+    companion: createDefaultCompanion(),
+    booted: false,
+    bootDate: ''
+  };
+}
+
+export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostState {
+  const nowMs = clock.nowMs ?? Date.now();
+  const base = createDefaultState(clock);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+
+  const rawV2 = raw as Record<string, unknown>;
+  const legacyHolidayDays = normalizeWeekdays(rawV2.holidayDays, [6, 0]);
+  const rawMistakes = Array.isArray(rawV2.mistakes) ? normalizeMistakeList(rawV2.mistakes) : null;
+  const mistakesTouched = Boolean(rawV2.mistakesTouched);
+  const mistakes =
+    rawMistakes && (rawMistakes.length > 0 || mistakesTouched)
+      ? rawMistakes
+      : DEFAULT_MISTAKES.map((m) => ({ ...m }));
+
+  const rawTasks = Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks;
+  const normalizedTasks = rawTasks.map((t) => normalizeTask(t, legacyHolidayDays));
+  const safeCoins = Number.isFinite(Number(rawV2.coins)) ? round2(Number(rawV2.coins)) : 0;
+
+  const merged: HostState = {
+    ...base,
+    ...(rawV2 as Partial<HostState>),
+    themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
+    style: normalizeStyleTheme(rawV2.style),
+    soundTheme: normalizeSoundTheme(rawV2.soundTheme),
+    coins: safeCoins,
+    currentTaskId:
+      rawV2.currentTaskId !== null &&
+      rawV2.currentTaskId !== undefined &&
+      Number.isInteger(Number(rawV2.currentTaskId)) &&
+      Number(rawV2.currentTaskId) >= 0
+        ? Number(rawV2.currentTaskId)
+        : base.currentTaskId,
+    tasks: normalizedTasks,
+    demerits: Array.isArray(rawV2.demerits) ? (rawV2.demerits as DemeritItem[]) : [],
+    mistakes,
+    mistakesTouched,
+    companion: normalizeCompanionState(rawV2.companion, safeCoins),
+    bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
+    deferredTaskIds: [],
+    ledger: normalizeLedgerList(rawV2.ledger, nowMs)
+  };
+
+  const legacyObj = merged as unknown as Record<string, unknown>;
+  delete legacyObj.holidayDays;
+  delete legacyObj.lastWindow;
+  delete legacyObj.pending;
+
+  const storedVer = Number(rawV2.poolVer ?? 1);
+  if (storedVer < 5) {
+    const custom = merged.tasks.filter((t) => t.id >= 100);
+    merged.tasks = [...DEFAULT_TASKS.map((d) => ({ ...d, weekdays: [...d.weekdays] })), ...custom];
+    merged.currentTaskId = 0;
+    merged.deferredTaskIds = [];
+    merged.poolVer = CONFIG.poolVer;
+  } else {
+    merged.poolVer = CONFIG.poolVer;
+  }
+
+  const taskIds = new Set(merged.tasks.map((t) => t.id));
+  if (merged.currentTaskId !== 0 && !taskIds.has(merged.currentTaskId)) {
+    merged.currentTaskId = 0;
+  }
+
+  const rawDeferred = Array.isArray(rawV2.deferredTaskIds)
+    ? rawV2.deferredTaskIds
+    : rawV2.pending && typeof rawV2.pending === 'object'
+      ? Object.values(rawV2.pending as Record<string, unknown>)
+      : [];
+  const seenDeferred = new Set<number>();
+  const deferredTaskIds: number[] = [];
+  if (storedVer >= 5) {
+    for (const item of rawDeferred) {
+      const id = Number(item);
+      if (
+        item !== null &&
+        item !== undefined &&
+        Number.isInteger(id) &&
+        taskIds.has(id) &&
+        id !== merged.currentTaskId &&
+        !seenDeferred.has(id)
+      ) {
+        seenDeferred.add(id);
+        deferredTaskIds.push(id);
+      }
+    }
+  }
+  merged.deferredTaskIds = deferredTaskIds;
+
+  const rawTimer = rawV2.timer as Partial<TimerState> | null | undefined;
+  merged.timer =
+    rawTimer &&
+    Number.isFinite(Number(rawTimer.taskId)) &&
+    Number.isFinite(Number(rawTimer.totalSec)) &&
+    Number.isFinite(Number(rawTimer.remaining))
+      ? {
+          taskId: Number(rawTimer.taskId),
+          totalSec: Number(rawTimer.totalSec),
+          remaining: Math.max(0, Number(rawTimer.remaining)),
+          endsAt:
+            rawTimer.endsAt !== null &&
+            rawTimer.endsAt !== undefined &&
+            Number.isFinite(Number(rawTimer.endsAt))
+              ? Number(rawTimer.endsAt)
+              : null
+        }
+      : null;
+
+  merged.rerollLockedId =
+    rawV2.rerollLockedId !== null &&
+    rawV2.rerollLockedId !== undefined &&
+    Number.isFinite(Number(rawV2.rerollLockedId))
+      ? Number(rawV2.rerollLockedId)
+      : null;
+
+  const today = todayStr(nowMs);
+  if (merged.rerollDate !== today) {
+    merged.rerollDate = today;
+    merged.rerollCount = 0;
+    merged.rerollLockedId = null;
+  }
+
+  return enforceEligibility(backfillLedger(merged)).state;
+}
+
+// ── 纯状态跃迁函数（所有涉及余额变动的跃迁均自动执行资格兜底） ──────
+
+export function ensureCurrentDirective(
+  state: HostState,
+  opts: DomainClock & { holdEmpty?: boolean } = {}
+): HostState {
+  if (state.currentTaskId === 0 && opts.holdEmpty) return state;
+  const nowMs = opts.nowMs ?? Date.now();
+  const rng = opts.rng ?? Math.random;
+  const cur = state.tasks.find((t) => t.id === state.currentTaskId) || null;
+
+  const hasActiveTimer = !!(cur && state.timer && state.timer.taskId === cur.id);
+  if (cur && (isTaskEligible(cur, nowMs) || hasActiveTimer)) return state;
+
+  const taskIds = new Set(state.tasks.map((t) => t.id));
+  const deferred = state.deferredTaskIds.filter((id) => taskIds.has(id));
+  if (cur && getTaskCooldownRemainingMs(cur, nowMs) === 0 && !deferred.includes(cur.id)) {
+    deferred.push(cur.id);
+  }
+
+  const restoredId =
+    deferred.find((id) => {
+      const candidate = state.tasks.find((t) => t.id === id);
+      return !!candidate && isTaskEligible(candidate, nowMs);
+    }) ?? 0;
+
+  const nextDeferred = restoredId ? deferred.filter((id) => id !== restoredId) : deferred;
+  const nextId = restoredId || pickNextTask(state.tasks, 0, nowMs, rng);
+
+  const deferredSame =
+    nextDeferred.length === state.deferredTaskIds.length &&
+    nextDeferred.every((id, idx) => id === state.deferredTaskIds[idx]);
+  if (nextId === state.currentTaskId && deferredSame) return state;
+
+  return {
+    ...state,
+    deferredTaskIds: nextDeferred,
+    currentTaskId: nextId,
+    timer: nextId !== state.currentTaskId ? null : state.timer,
+    directiveSeq: nextId && nextId !== state.currentTaskId ? state.directiveSeq + 1 : state.directiveSeq
+  };
+}
+
+export function completeCurrentDirective(
+  state: HostState,
+  clock: DomainClock = {}
+): {
+  state: HostState;
+  completedTask: TaskItem;
+  reward: number;
+  entry: LedgerEntry;
+  eligibility: EligibilityChanges;
+} | null {
+  const currentTask = state.tasks.find((t) => t.id === state.currentTaskId);
+  if (!currentTask) return null;
+
+  const nowMs = clock.nowMs ?? Date.now();
+  const today = todayStr(nowMs);
+  const at = nowStamp(nowMs);
+  const reward = calcTaskRewardWithStreak(currentTask.ratePerMin, currentTask.minutes, state.streak);
+  const entry: LedgerEntry = {
+    id: nextLedgerId(state.ledger, nowMs),
+    title: currentTask.title,
+    amount: reward,
+    at
+  };
+
+  const nextRaw: HostState = {
+    ...state,
+    coins: round2(state.coins + reward),
+    completed: state.completed + 1,
+    streak: state.streak + 1,
+    currentTaskId: 0,
+    timer: null,
+    deferredTaskIds: state.deferredTaskIds.filter((id) => id !== currentTask.id),
+    ledger: [...state.ledger, entry],
+    tasks: state.tasks.map((t) =>
+      t.id === currentTask.id
+        ? {
+            ...t,
+            completedCount: (t.completedCount || 0) + 1,
+            lastDoneAt: nowMs,
+            doneDate: today,
+            todayDate: today,
+            todayCount: (t.todayDate === today ? t.todayCount || 0 : 0) + 1
+          }
+        : t
+    )
+  };
+  const checked = enforceEligibility(nextRaw);
+  return {
+    state: checked.state,
+    completedTask: { ...currentTask, coins: reward },
+    reward,
+    entry,
+    eligibility: checked.eligibility
+  };
+}
+
+export function confirmNextDirective(state: HostState, clock: DomainClock = {}): HostState {
+  const nowMs = clock.nowMs ?? Date.now();
+  const rng = clock.rng ?? Math.random;
+  const restoredId =
+    state.deferredTaskIds.find((id) => {
+      const candidate = state.tasks.find((t) => t.id === id);
+      return !!candidate && isTaskEligible(candidate, nowMs);
+    }) ?? 0;
+  const deferredTaskIds = restoredId
+    ? state.deferredTaskIds.filter((id) => id !== restoredId)
+    : state.deferredTaskIds;
+  const nextId = restoredId || pickNextTask(state.tasks, 0, nowMs, rng);
+  return {
+    ...state,
+    deferredTaskIds,
+    currentTaskId: nextId,
+    timer: null,
+    directiveSeq: nextId ? state.directiveSeq + 1 : state.directiveSeq
+  };
+}
+
+export function rerollDirective(
+  state: HostState,
+  clock: DomainClock = {}
+):
+  | { ok: true; state: HostState; cost: number; eligibility: EligibilityChanges }
+  | { ok: false; reason: 'limit_reached' | 'no_candidate' } {
+  const nowMs = clock.nowMs ?? Date.now();
+  const rng = clock.rng ?? Math.random;
+  const today = todayStr(nowMs);
+  const used = state.rerollDate === today ? state.rerollCount : 0;
+  if (used >= CONFIG.rerollMax) {
+    return { ok: false, reason: 'limit_reached' };
+  }
+  const nextId = pickNextTask(state.tasks, state.currentTaskId, nowMs, rng);
+  if (!nextId) {
+    return { ok: false, reason: 'no_candidate' };
+  }
+  const cost = rerollCost(used);
+  const nextLedger =
+    cost > 0
+      ? [
+          ...state.ledger,
+          {
+            id: nextLedgerId(state.ledger, nowMs),
+            title: '换一条指令',
+            amount: -cost,
+            at: nowStamp(nowMs)
+          }
+        ]
+      : state.ledger;
+
+  const nextRaw: HostState = {
+    ...state,
+    coins: round2(state.coins - cost),
+    deferredTaskIds: state.deferredTaskIds.filter((tid) => tid !== nextId),
+    currentTaskId: nextId,
+    directiveSeq: state.directiveSeq + 1,
+    timer: null,
+    rerollDate: today,
+    rerollCount: used + 1,
+    rerollLockedId: null,
+    ledger: nextLedger
+  };
+  const checked = enforceEligibility(nextRaw);
+  return { ok: true, state: checked.state, cost, eligibility: checked.eligibility };
+}
+
+export function addTask(state: HostState, payload: TaskInput): HostState {
+  const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
+  const minIntervalMinutes = Math.max(0, payload.minIntervalMinutes);
+  const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
+  const newTask: TaskItem = {
+    id: newId,
+    title: payload.title,
+    desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
+    minutes: payload.minutes,
+    ratePerMin: payload.ratePerMin,
+    coins: calcTaskReward(payload.ratePerMin, payload.minutes),
+    startTime: payload.startTime,
+    endTime: payload.endTime,
+    timeWindows: payload.timeWindows,
+    weekdays: payload.weekdays,
+    repeatMode,
+    minIntervalMinutes,
+    completedCount: 0
+  };
+  return {
+    ...state,
+    tasks: [newTask, ...state.tasks]
+  };
+}
+
+export function editTask(state: HostState, id: number, patch: TaskInput): HostState {
+  const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
+  const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
+  const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
+  const nextTotalSec = Math.max(0, patch.minutes * 60);
+  return {
+    ...state,
+    timer:
+      state.timer && state.timer.taskId === id && state.timer.totalSec !== nextTotalSec
+        ? null
+        : state.timer,
+    tasks: state.tasks.map((t) =>
+      t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
+    )
+  };
+}
+
+export function deleteTask(
+  state: HostState,
+  id: number,
+  clock: DomainClock = {}
+): { ok: true; state: HostState } | { ok: false; reason: 'min_one_task' } {
+  if (state.tasks.length <= 1) {
+    return { ok: false, reason: 'min_one_task' };
+  }
+  const remaining = state.tasks.filter((t) => t.id !== id);
+  const nextDeferred = state.deferredTaskIds.filter((tid) => tid !== id);
+  if (state.currentTaskId !== id) {
+    return { ok: true, state: { ...state, tasks: remaining, deferredTaskIds: nextDeferred } };
+  }
+  const nowMs = clock.nowMs ?? Date.now();
+  const rng = clock.rng ?? Math.random;
+  const restoredId =
+    nextDeferred.find((tid) => {
+      const candidate = remaining.find((t) => t.id === tid);
+      return !!candidate && isTaskEligible(candidate, nowMs);
+    }) ?? 0;
+  const finalDeferred = restoredId
+    ? nextDeferred.filter((tid) => tid !== restoredId)
+    : nextDeferred;
+  const nextId = restoredId || pickNextTask(remaining, 0, nowMs, rng);
+  return {
+    ok: true,
+    state: {
+      ...state,
+      tasks: remaining,
+      deferredTaskIds: finalDeferred,
+      currentTaskId: nextId,
+      timer: null
+    }
+  };
+}
+
+export function addLedgerEntry(
+  state: HostState,
+  input: { title: string; amount: number; at?: string },
+  clock: DomainClock = {}
+): {
+  state: HostState;
+  entry: LedgerEntry;
+  hadStreak: boolean;
+  eligibility: EligibilityChanges;
+} {
+  const nowMs = clock.nowMs ?? Date.now();
+  const amount = round2(input.amount);
+  const isDeduction = amount < 0;
+  const hadStreak = isDeduction && state.streak > 0;
+  const entry: LedgerEntry = {
+    id: nextLedgerId(state.ledger, nowMs),
+    title: input.title,
+    amount,
+    at: input.at || nowStamp(nowMs)
+  };
+  const nextRaw: HostState = {
+    ...state,
+    streak: isDeduction ? 0 : state.streak,
+    coins: round2(state.coins + amount),
+    ledger: [...state.ledger, entry]
+  };
+  const checked = enforceEligibility(nextRaw);
+  return { state: checked.state, entry, hadStreak, eligibility: checked.eligibility };
+}
+
+export function editLedgerEntry(
+  state: HostState,
+  id: number,
+  patch: { title: string; amount: number }
+): { state: HostState; eligibility: EligibilityChanges } | null {
+  const target = state.ledger.find((e) => e.id === id);
+  if (!target) return null;
+  const amount = round2(patch.amount);
+  const diff = amount - target.amount;
+  const nextRaw: HostState = {
+    ...state,
+    coins: round2(state.coins + diff),
+    ledger: state.ledger.map((e) => (e.id === id ? { ...e, title: patch.title, amount } : e))
+  };
+  return enforceEligibility(nextRaw);
+}
+
+export function deleteLedgerEntry(
+  state: HostState,
+  id: number
+): { state: HostState; deleted: LedgerEntry; eligibility: EligibilityChanges } | null {
+  const target = state.ledger.find((e) => e.id === id);
+  if (!target) return null;
+  const nextRaw: HostState = {
+    ...state,
+    coins: round2(state.coins - target.amount),
+    ledger: state.ledger.filter((e) => e.id !== id)
+  };
+  const checked = enforceEligibility(nextRaw);
+  return { state: checked.state, deleted: target, eligibility: checked.eligibility };
+}
+
+export function addMistake(
+  state: HostState,
+  input: { title: string; cost: number },
+  clock: DomainClock = {}
+): HostState {
+  const nowMs = clock.nowMs ?? Date.now();
+  const newId = Math.max(1, state.mistakes.reduce((m, item) => Math.max(m, item.id), 0)) + 1;
+  return {
+    ...state,
+    mistakesTouched: true,
+    mistakes: [
+      {
+        id: newId,
+        title: input.title,
+        cost: round2(Math.abs(input.cost)),
+        todayDate: todayStr(nowMs),
+        todayCount: 0,
+        totalCount: 0
+      },
+      ...state.mistakes
+    ]
+  };
+}
+
+export function editMistake(
+  state: HostState,
+  id: number,
+  patch: { title: string; cost: number }
+): HostState {
+  return {
+    ...state,
+    mistakesTouched: true,
+    mistakes: state.mistakes.map((m) =>
+      m.id === id ? { ...m, title: patch.title, cost: round2(Math.abs(patch.cost)) } : m
+    )
+  };
+}
+
+export function deleteMistake(state: HostState, id: number): HostState {
+  return {
+    ...state,
+    mistakesTouched: true,
+    mistakes: state.mistakes.filter((m) => m.id !== id)
+  };
+}
+
+export function triggerMistake(
+  state: HostState,
+  selector: { id?: number; title?: string },
+  clock: DomainClock = {}
+):
+  | {
+      ok: true;
+      state: HostState;
+      mistake: MistakeItem;
+      entry: LedgerEntry;
+      hadStreak: boolean;
+      eligibility: EligibilityChanges;
+    }
+  | {
+      ok: false;
+      reason: 'not_found' | 'invalid_cost';
+      available?: { id: number; title: string; cost: number }[];
+    } {
+  const target =
+    selector.id !== undefined && Number.isFinite(selector.id)
+      ? state.mistakes.find((m) => m.id === selector.id)
+      : selector.title
+        ? state.mistakes.find((m) => m.title.trim() === selector.title!.trim())
+        : undefined;
+
+  if (!target) {
+    return {
+      ok: false,
+      reason: 'not_found',
+      available: state.mistakes.map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+    };
+  }
+
+  const cost = round2(Math.abs(Number(target.cost) || 0));
+  if (cost <= 0) {
+    return { ok: false, reason: 'invalid_cost' };
+  }
+
+  const nowMs = clock.nowMs ?? Date.now();
+  const today = todayStr(nowMs);
+  const at = nowStamp(nowMs);
+  const hadStreak = state.streak > 0;
+  let updatedMistake: MistakeItem = target;
+  const nextMistakes = state.mistakes.map((m) => {
+    if (m.id !== target.id) return m;
+    updatedMistake = {
+      ...m,
+      cost,
+      todayDate: today,
+      todayCount: (m.todayDate === today ? m.todayCount || 0 : 0) + 1,
+      totalCount: (m.totalCount || 0) + 1
+    };
+    return updatedMistake;
+  });
+
+  const entry: LedgerEntry = {
+    id: nextLedgerId(state.ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at
+  };
+
+  const nextRaw: HostState = {
+    ...state,
+    mistakesTouched: true,
+    streak: 0,
+    coins: round2(state.coins - cost),
+    mistakes: nextMistakes,
+    ledger: [...state.ledger, entry]
+  };
+  const checked = enforceEligibility(nextRaw);
+  return {
+    ok: true,
+    state: checked.state,
+    mistake: updatedMistake,
+    entry,
+    hadStreak,
+    eligibility: checked.eligibility
+  };
+}
+
+// ── Worker 局部 JSON 记录适配辅助（复用同一套纯领域规则，保留未知字段） ──
+
+export function addLedgerEntryOnRecord(
+  rawState: Record<string, unknown>,
+  input: { title: string; amount: number; at?: string },
+  clock: DomainClock = {}
+): { state: Record<string, unknown>; entry: LedgerEntry; coins: number } {
+  const nowMs = clock.nowMs ?? Date.now();
+  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
+  const amount = round2(input.amount);
+  const entry: LedgerEntry = {
+    id: nextLedgerId(ledger, nowMs),
+    title: input.title,
+    amount,
+    at: input.at || nowStamp(nowMs)
+  };
+  const nextCoins = round2(coins + amount);
+  const nextRaw: Record<string, unknown> = {
+    ...rawState,
+    coins: nextCoins,
+    streak: amount < 0 ? 0 : rawState.streak,
+    ledger: [...ledger, entry]
+  };
+  const enforced = enforceEligibilityOnRecord(nextRaw);
+  return { state: enforced, entry, coins: nextCoins };
+}
+
+export function deleteLedgerEntryOnRecord(
+  rawState: Record<string, unknown>,
+  targetId: number
+): { state: Record<string, unknown>; deleted: LedgerEntry; coins: number } | null {
+  const ledger = normalizeLedgerList(rawState.ledger);
+  const target = ledger.find((e) => Number(e.id) === targetId);
+  if (!target) return null;
+  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
+  const nextCoins = round2(coins - target.amount);
+  const nextRaw: Record<string, unknown> = {
+    ...rawState,
+    coins: nextCoins,
+    ledger: ledger.filter((e) => Number(e.id) !== targetId)
+  };
+  const enforced = enforceEligibilityOnRecord(nextRaw);
+  return { state: enforced, deleted: target, coins: nextCoins };
+}
+
+export function triggerMistakeOnRecord(
+  rawState: Record<string, unknown>,
+  selector: { id?: number; title?: string },
+  clock: DomainClock = {}
+):
+  | { state: Record<string, unknown>; mistake: MistakeItem; entry: LedgerEntry; coins: number }
+  | {
+      error: 'not_found' | 'invalid_cost';
+      available?: { id: number; title: string; cost: number }[];
+    } {
+  const nowMs = clock.nowMs ?? Date.now();
+  const mistakes = normalizeMistakeList(rawState.mistakes);
+  const target =
+    selector.id !== undefined && Number.isFinite(selector.id)
+      ? mistakes.find((m) => m.id === selector.id)
+      : selector.title
+        ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
+        : undefined;
+
+  if (!target) {
+    return {
+      error: 'not_found',
+      available: mistakes.map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+    };
+  }
+
+  const cost = round2(Math.abs(Number(target.cost) || 0));
+  if (cost <= 0) {
+    return { error: 'invalid_cost' };
+  }
+
+  const today = todayStr(nowMs);
+  const at = nowStamp(nowMs);
+  const rawMistakes = Array.isArray(rawState.mistakes)
+    ? (rawState.mistakes as Record<string, unknown>[])
+    : [];
+  let updatedMistake: MistakeItem = target;
+  const nextMistakes = mistakes.map((m, idx) => {
+    const rawBase = rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
+    if (m.id !== target.id) return rawBase;
+    const nextTodayCount = (m.todayDate === today ? Number(m.todayCount) || 0 : 0) + 1;
+    const nextTotalCount = (Number(m.totalCount) || 0) + 1;
+    updatedMistake = {
+      ...m,
+      cost,
+      todayDate: today,
+      todayCount: nextTodayCount,
+      totalCount: nextTotalCount
+    };
+    return {
+      ...rawBase,
+      id: m.id,
+      title: m.title,
+      cost,
+      todayDate: today,
+      todayCount: nextTodayCount,
+      totalCount: nextTotalCount
+    };
+  });
+
+  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  const entry: LedgerEntry = {
+    id: nextLedgerId(ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at
+  };
+  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
+  const nextCoins = round2(coins - cost);
+  const nextRaw: Record<string, unknown> = {
+    ...rawState,
+    coins: nextCoins,
+    streak: 0,
+    mistakesTouched: true,
+    mistakes: nextMistakes,
+    ledger: [...ledger, entry]
+  };
+  const enforced = enforceEligibilityOnRecord(nextRaw);
+  return { state: enforced, mistake: updatedMistake, entry, coins: nextCoins };
+}

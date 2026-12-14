@@ -4,15 +4,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
   getThemeTopBarColor,
-  nowStamp,
   createDefaultState,
   hasLocalHostState,
   loadHostState,
   normalizeHostState,
   saveHostState,
+  addLedgerEntry,
+  addMistake,
+  addTask,
   backfillLedger,
-  calcTaskReward,
-  calcTaskRewardWithStreak,
+  completeCurrentDirective,
+  confirmNextDirective,
+  deleteLedgerEntry,
+  deleteMistake,
+  deleteTask,
+  editLedgerEntry,
+  editMistake,
+  editTask,
+  enforceEligibility,
+  ensureCurrentDirective,
   formatCompactAmount,
   getSoundOption,
   getSpiritOption,
@@ -22,27 +32,21 @@ import {
   getSkinVisualKey,
   getThemeOption,
   getWealthRank,
-  getTaskCooldownRemainingMs,
   isSoundUnlocked,
   isSpiritUnlocked,
-  isTaskEligible,
   isThemeUnlocked,
-  resolveAllowedSoundTheme,
-  resolveAllowedSpirit,
-  resolveAllowedStyle,
-  pickNextTask,
-  rerollCost,
+  rerollDirective,
   round2,
   todayStr,
+  triggerMistake,
   type HostState,
-  type RepeatMode,
   type ResolvedThemeMode,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
+  type TaskInput,
   type TaskItem,
-  type ThemeMode,
-  type TimeWindow
+  type ThemeMode
 } from '@/lib/host-data';
 import {
   apiFetchState,
@@ -264,44 +268,31 @@ export function HostSystemApp() {
       setState((prev) => {
         const rawNext = updater(prev);
         if (rawNext === prev) return prev;
-        const checkedStyle = resolveAllowedStyle(rawNext.style, rawNext.coins);
-        const checkedSound = resolveAllowedSoundTheme(rawNext.soundTheme, rawNext.coins);
-        const checkedSpirit = resolveAllowedSpirit(rawNext.companion.spirit, rawNext.coins);
-        const next =
-          checkedStyle.style !== rawNext.style ||
-          checkedSound.soundTheme !== rawNext.soundTheme ||
-          checkedSpirit.spirit !== rawNext.companion.spirit
-            ? {
-                ...rawNext,
-                style: checkedStyle.style,
-                soundTheme: checkedSound.soundTheme,
-                companion: { ...rawNext.companion, spirit: checkedSpirit.spirit }
-              }
-            : rawNext;
-        if (checkedStyle.downgradedFrom) {
+        const { state: next, eligibility } = enforceEligibility(rawNext);
+        if (eligibility.styleDowngradedFrom) {
           applyAppearance(next.themeMode, next.style);
-          const fromOpt = getThemeOption(checkedStyle.downgradedFrom);
+          const fromOpt = getThemeOption(eligibility.styleDowngradedFrom);
           const nextOpt = getThemeOption(next.style);
           const msg = nextOpt.minCoins
             ? `余额跌破 ${fromOpt.tierTag}，皮肤已降级为「${nextOpt.label}」`
             : `余额跌破 ${fromOpt.tierTag}，专属皮肤已收回为「${nextOpt.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
-        if (checkedSound.downgradedFrom) {
+        if (eligibility.soundDowngradedFrom) {
           SoundFX.theme = next.soundTheme;
-          const fromSound = getSoundOption(checkedSound.downgradedFrom);
+          const fromSound = getSoundOption(eligibility.soundDowngradedFrom);
           const nextSound = getSoundOption(next.soundTheme);
           const msg = `余额跌破 ${fromSound.tierTag}，音效已降级为「${nextSound.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
-        if (checkedSpirit.downgradedFrom) {
-          const fromSpirit = getSpiritOption(checkedSpirit.downgradedFrom);
+        if (eligibility.spiritDowngradedFrom) {
+          const fromSpirit = getSpiritOption(eligibility.spiritDowngradedFrom);
           const msg = next.companion.spirit
             ? `余额跌破 ${fromSpirit.tierTag}，灵兽已降级为「${getSpiritOption(next.companion.spirit).label}」`
             : `余额跌破 ${fromSpirit.tierTag}，「${fromSpirit.label}」已暂时离开`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
-        } else if (checkedSpirit.autoUnlocked) {
-          const unlockedOpt = getSpiritOption(checkedSpirit.autoUnlocked);
+        } else if (eligibility.spiritAutoUnlocked) {
+          const unlockedOpt = getSpiritOption(eligibility.spiritAutoUnlocked);
           window.setTimeout(
             () => pushToast(`余额达 ${unlockedOpt.tierTag}，「${unlockedOpt.label}」已前来伴行！`, 'ok'),
             0
@@ -339,42 +330,9 @@ export function HostSystemApp() {
 
   // 校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
   const ensureCurrent = useCallback(() => {
-    updateState((prev) => {
-      if (prev.currentTaskId === 0 && completedTaskRef.current) return prev;
-      const now = new Date();
-      const cur = prev.tasks.find((t) => t.id === prev.currentTaskId) || null;
-
-      const hasActiveTimer = !!(cur && prev.timer && prev.timer.taskId === cur.id);
-      if (cur && (isTaskEligible(cur, now) || hasActiveTimer)) return prev;
-
-      const taskIds = new Set(prev.tasks.map((t) => t.id));
-      const deferred = prev.deferredTaskIds.filter((id) => taskIds.has(id));
-      if (cur && getTaskCooldownRemainingMs(cur, now) === 0 && !deferred.includes(cur.id)) {
-        deferred.push(cur.id);
-      }
-
-      const restoredId =
-        deferred.find((id) => {
-          const candidate = prev.tasks.find((t) => t.id === id);
-          return !!candidate && isTaskEligible(candidate, now);
-        }) ?? 0;
-
-      const nextDeferred = restoredId ? deferred.filter((id) => id !== restoredId) : deferred;
-      const nextId = restoredId || pickNextTask(prev.tasks, 0, now);
-
-      const deferredSame =
-        nextDeferred.length === prev.deferredTaskIds.length &&
-        nextDeferred.every((id, idx) => id === prev.deferredTaskIds[idx]);
-      if (nextId === prev.currentTaskId && deferredSame) return prev;
-
-      return {
-        ...prev,
-        deferredTaskIds: nextDeferred,
-        currentTaskId: nextId,
-        timer: nextId !== prev.currentTaskId ? null : prev.timer,
-        directiveSeq: nextId && nextId !== prev.currentTaskId ? prev.directiveSeq + 1 : prev.directiveSeq
-      };
-    });
+    updateState((prev) =>
+      ensureCurrentDirective(prev, { holdEmpty: Boolean(completedTaskRef.current) })
+    );
   }, [updateState]);
 
   useEffect(() => {
@@ -641,61 +599,16 @@ export function HostSystemApp() {
   }, [hydrated, authToken, syncReady, state.coins]);
 
   const handleCompleteCurrentTask = () => {
-    if (!currentTask) return;
-    const reward = calcTaskRewardWithStreak(currentTask.ratePerMin, currentTask.minutes, state.streak);
-    const snapshot: TaskItem = { ...currentTask, coins: reward };
-    const today = todayStr();
-    const at = nowStamp();
-    updateState((prev) => ({
-      ...prev,
-      coins: round2(prev.coins + reward),
-      completed: prev.completed + 1,
-      streak: prev.streak + 1,
-      currentTaskId: 0,
-      timer: null,
-      deferredTaskIds: prev.deferredTaskIds.filter((id) => id !== currentTask.id),
-      ledger: [
-        ...prev.ledger,
-        { id: Date.now(), title: currentTask.title, amount: reward, at }
-      ],
-      tasks: prev.tasks.map((t) =>
-        t.id === currentTask.id
-          ? {
-              ...t,
-              completedCount: (t.completedCount || 0) + 1,
-              lastDoneAt: Date.now(),
-              doneDate: today,
-              todayDate: today,
-              todayCount: (t.todayDate === today ? t.todayCount || 0 : 0) + 1
-            }
-          : t
-      )
-    }));
+    const result = completeCurrentDirective(latestStateRef.current);
+    if (!result) return;
+    updateState((prev) => completeCurrentDirective(prev)?.state ?? prev);
     SoundFX.levelUp();
-    setCompletedTask(snapshot);
+    setCompletedTask(result.completedTask);
   };
 
   const handleConfirmNextDirective = () => {
     setCompletedTask(null);
-    updateState((prev) => {
-      const now = new Date();
-      const restoredId =
-        prev.deferredTaskIds.find((id) => {
-          const candidate = prev.tasks.find((t) => t.id === id);
-          return !!candidate && isTaskEligible(candidate, now);
-        }) ?? 0;
-      const deferredTaskIds = restoredId
-        ? prev.deferredTaskIds.filter((id) => id !== restoredId)
-        : prev.deferredTaskIds;
-      const nextId = restoredId || pickNextTask(prev.tasks, 0, now);
-      return {
-        ...prev,
-        deferredTaskIds,
-        currentTaskId: nextId,
-        timer: null,
-        directiveSeq: nextId ? prev.directiveSeq + 1 : prev.directiveSeq
-      };
-    });
+    updateState((prev) => confirmNextDirective(prev));
     SoundFX.ding();
   };
 
@@ -703,12 +616,7 @@ export function HostSystemApp() {
   const handleManualEntry = (title: string, amount: number) => {
     const isDeduction = amount < 0;
     const hadStreak = isDeduction && state.streak > 0;
-    updateState((prev) => ({
-      ...prev,
-      streak: isDeduction ? 0 : prev.streak,
-      coins: round2(prev.coins + amount),
-      ledger: [...prev.ledger, { id: Date.now(), title, amount, at: nowStamp() }]
-    }));
+    updateState((prev) => addLedgerEntry(prev, { title, amount }).state);
     setDemeritOpen(false);
     SoundFX.ding();
     pushToast(
@@ -726,74 +634,15 @@ export function HostSystemApp() {
     pushToast('倒计时结束，确认完成领取赏金', 'ok');
   }, [pushToast]);
 
-  const handleAddTask = (payload: {
-    title: string;
-    desc: string;
-    minutes: number;
-    ratePerMin: number;
-    startTime: string;
-    endTime: string;
-    timeWindows: TimeWindow[];
-    weekdays: number[];
-    repeatMode: RepeatMode;
-    minIntervalMinutes: number;
-  }) => {
-    const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
-    const minIntervalMinutes = Math.max(0, payload.minIntervalMinutes);
-    const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
-    const newTask: TaskItem = {
-      id: newId,
-      title: payload.title,
-      desc: payload.desc || '按指令认真执行，完成后自动抽下一条。',
-      minutes: payload.minutes,
-      ratePerMin: payload.ratePerMin,
-      coins: calcTaskReward(payload.ratePerMin, payload.minutes),
-      startTime: payload.startTime,
-      endTime: payload.endTime,
-      timeWindows: payload.timeWindows,
-      weekdays: payload.weekdays,
-      repeatMode,
-      minIntervalMinutes,
-      completedCount: 0
-    };
-    updateState((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks]
-    }));
+  const handleAddTask = (payload: TaskInput) => {
+    updateState((prev) => addTask(prev, payload));
     SoundFX.ding();
     pushToast('新指令已存入指令池', 'ok');
     setTimeout(ensureCurrent, 0);
   };
 
-  const handleEditTask = (
-    id: number,
-    patch: {
-      title: string;
-      desc: string;
-      minutes: number;
-      ratePerMin: number;
-      startTime: string;
-      endTime: string;
-      timeWindows: TimeWindow[];
-      weekdays: number[];
-      repeatMode: RepeatMode;
-      minIntervalMinutes: number;
-    }
-  ) => {
-    const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
-    const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
-    const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
-    const nextTotalSec = Math.max(0, patch.minutes * 60);
-    updateState((prev) => ({
-      ...prev,
-      timer:
-        prev.timer && prev.timer.taskId === id && prev.timer.totalSec !== nextTotalSec
-          ? null
-          : prev.timer,
-      tasks: prev.tasks.map((t) =>
-        t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
-      )
-    }));
+  const handleEditTask = (id: number, patch: TaskInput) => {
+    updateState((prev) => editTask(prev, id, patch));
     SoundFX.ding();
     pushToast('指令已更新', 'ok');
     // 改完时间或星期后立刻校验：当前指令若不在时段内则暂存换班
@@ -801,164 +650,82 @@ export function HostSystemApp() {
   };
 
   const handleReroll = () => {
-    const now = new Date();
-    const today = todayStr(now);
-    const used = state.rerollDate === today ? state.rerollCount : 0;
-    if (used >= CONFIG.rerollMax) {
-      pushToast(`今日换签已达上限（${CONFIG.rerollMax}/${CONFIG.rerollMax}）`, 'warn');
+    const preview = rerollDirective(latestStateRef.current);
+    if (!preview.ok) {
+      pushToast(
+        'reason' in preview && preview.reason === 'limit_reached'
+          ? `今日换签已达上限（${CONFIG.rerollMax}/${CONFIG.rerollMax}）`
+          : '当前时间没有别的指令可换',
+        'warn'
+      );
       return;
     }
-    const candidateId = pickNextTask(state.tasks, state.currentTaskId, now);
-    if (!candidateId) {
-      pushToast('当前时间没有别的指令可换', 'warn');
-      return;
-    }
-    const cost = rerollCost(used);
     updateState((prev) => {
-      const checkNow = new Date();
-      const prevToday = todayStr(checkNow);
-      const prevUsed = prev.rerollDate === prevToday ? prev.rerollCount : 0;
-      if (prevUsed >= CONFIG.rerollMax) return prev;
-      const nextId = pickNextTask(prev.tasks, prev.currentTaskId, checkNow);
-      if (!nextId) return prev;
-      const stepCost = rerollCost(prevUsed);
-      return {
-        ...prev,
-        coins: round2(prev.coins - stepCost),
-        deferredTaskIds: prev.deferredTaskIds.filter((tid) => tid !== nextId),
-        currentTaskId: nextId,
-        directiveSeq: prev.directiveSeq + 1,
-        timer: null,
-        rerollDate: prevToday,
-        rerollCount: prevUsed + 1,
-        rerollLockedId: null,
-        ledger:
-          stepCost > 0
-            ? [...prev.ledger, { id: Date.now(), title: '换一条指令', amount: -stepCost, at: nowStamp() }]
-            : prev.ledger
-      };
+      const res = rerollDirective(prev);
+      return res.ok ? res.state : prev;
     });
     SoundFX.ding();
-    pushToast(cost > 0 ? `已换一条，扣 ¥${cost}` : '已免费换一条', 'ok');
+    pushToast(preview.cost > 0 ? `已换一条，扣 ¥${preview.cost}` : '已免费换一条', 'ok');
   };
 
   const handleDeleteTask = (id: number) => {
-    if (state.tasks.length <= 1) {
+    const preview = deleteTask(latestStateRef.current, id);
+    if (!preview.ok) {
       pushToast('指令池至少保留 1 条指令', 'warn');
       return;
     }
     updateState((prev) => {
-      const remaining = prev.tasks.filter((t) => t.id !== id);
-      const nextDeferred = prev.deferredTaskIds.filter((tid) => tid !== id);
-      if (prev.currentTaskId !== id) {
-        return { ...prev, tasks: remaining, deferredTaskIds: nextDeferred };
-      }
-      const now = new Date();
-      const restoredId =
-        nextDeferred.find((tid) => {
-          const candidate = remaining.find((t) => t.id === tid);
-          return !!candidate && isTaskEligible(candidate, now);
-        }) ?? 0;
-      const finalDeferred = restoredId
-        ? nextDeferred.filter((tid) => tid !== restoredId)
-        : nextDeferred;
-      const nextId = restoredId || pickNextTask(remaining, 0, now);
-      return {
-        ...prev,
-        tasks: remaining,
-        deferredTaskIds: finalDeferred,
-        currentTaskId: nextId,
-        timer: null
-      };
+      const res = deleteTask(prev, id);
+      return res.ok ? res.state : prev;
     });
     pushToast('指令已移除', 'info');
   };
 
   const handleAddMistake = (title: string, cost: number) => {
-    const newId = Math.max(1, state.mistakes.reduce((m, item) => Math.max(m, item.id), 0)) + 1;
-    updateState((prev) => ({
-      ...prev,
-      mistakesTouched: true,
-      mistakes: [{ id: newId, title, cost, todayDate: todayStr(), todayCount: 0, totalCount: 0 }, ...prev.mistakes]
-    }));
+    updateState((prev) => addMistake(prev, { title, cost }));
     SoundFX.ding();
     pushToast('已添加违纪项', 'ok');
   };
 
   const handleEditMistake = (id: number, title: string, cost: number) => {
-    updateState((prev) => ({
-      ...prev,
-      mistakesTouched: true,
-      mistakes: prev.mistakes.map((m) => (m.id === id ? { ...m, title, cost } : m))
-    }));
+    updateState((prev) => editMistake(prev, id, { title, cost }));
     SoundFX.ding();
     pushToast('已更新', 'ok');
   };
 
   const handleDeleteMistake = (id: number) => {
-    updateState((prev) => ({
-      ...prev,
-      mistakesTouched: true,
-      mistakes: prev.mistakes.filter((m) => m.id !== id)
-    }));
+    updateState((prev) => deleteMistake(prev, id));
     pushToast('已删除', 'info');
   };
 
   const handleTriggerMistake = (id: number) => {
     const target = state.mistakes.find((m) => m.id === id);
     if (!target) return;
-    const entryId = Date.now();
-    const today = todayStr();
-    const at = nowStamp();
     const hadStreak = state.streak > 0;
-    updateState((prev) => ({
-      ...prev,
-      mistakesTouched: true,
-      streak: 0,
-      coins: round2(prev.coins - target.cost),
-      ledger: [...prev.ledger, { id: entryId, title: target.title, amount: -target.cost, at }],
-      mistakes: prev.mistakes.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              todayDate: today,
-              todayCount: (m.todayDate === today ? m.todayCount || 0 : 0) + 1,
-              totalCount: (m.totalCount || 0) + 1
-            }
-          : m
-      )
-    }));
+    updateState((prev) => {
+      const res = triggerMistake(prev, { id });
+      return res.ok ? res.state : prev;
+    });
     SoundFX.ding();
-    pushToast(hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜已归零` : `已扣 ¥${target.cost}（${target.title}）`, 'warn');
+    pushToast(
+      hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜已归零` : `已扣 ¥${target.cost}（${target.title}）`,
+      'warn'
+    );
   };
 
   const handleEditLedger = (id: number, title: string, amount: number) => {
-    const target = state.ledger.find((e) => e.id === id);
-    if (!target) return;
-    const diff = amount - target.amount;
-    updateState((prev) => ({
-      ...prev,
-      coins: round2(prev.coins + diff),
-      ledger: prev.ledger.map((e) => (e.id === id ? { ...e, title, amount } : e))
-    }));
+    if (!state.ledger.some((e) => e.id === id)) return;
+    updateState((prev) => editLedgerEntry(prev, id, { title, amount })?.state ?? prev);
     SoundFX.ding();
     pushToast('账目已更新', 'ok');
   };
 
   const handleDeleteLedger = (id: number) => {
-    const target = state.ledger.find((e) => e.id === id);
-    if (!target) return;
-    updateState((prev) => ({
-      ...prev,
-      coins: round2(prev.coins - target.amount),
-      ledger: prev.ledger.filter((e) => e.id !== id)
-    }));
+    if (!state.ledger.some((e) => e.id === id)) return;
+    updateState((prev) => deleteLedgerEntry(prev, id)?.state ?? prev);
     SoundFX.ding();
     pushToast('已撤销该笔账目', 'info');
   };
-
-
-
 
   const handleSaveName = (name: string) => {
     updateState((prev) => ({ ...prev, name }));
