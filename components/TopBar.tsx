@@ -1,10 +1,9 @@
 'use client';
 
-import { getWealthRank, type StyleTheme } from '@/lib/host-data';
+import { getWealthRank } from '@/lib/host-data';
 import { IconSettings } from '@/components/Icons';
 
 interface TopBarProps {
-  styleTheme: StyleTheme;
   coins: number;
   onOpenManualEntry: () => void;
   onOpenSettings: () => void;
@@ -13,7 +12,7 @@ interface TopBarProps {
 export function TopBar({
   coins,
   onOpenManualEntry,
-  onOpenSettings,
+  onOpenSettings
 }: TopBarProps) {
   const rank = getWealthRank(coins);
 

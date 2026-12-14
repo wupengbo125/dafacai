@@ -671,7 +671,6 @@ export function HostSystemApp() {
       <BackgroundLayers styleTheme={previewStyle ?? state.style} />
 
       <TopBar
-        styleTheme={previewStyle ?? state.style}
         coins={state.coins}
         onOpenManualEntry={() => setDemeritOpen((v) => !v)}
         onOpenSettings={() => {
@@ -683,7 +682,11 @@ export function HostSystemApp() {
       <div className={activeTab === 'directive' ? 'app-shell app-shell-fixed' : 'app-shell'}>
         {activeTab === 'directive' && (
           <DirectiveTerminal
-            state={state}
+            hostName={state.name}
+            completed={state.completed}
+            streak={state.streak}
+            directiveSeq={state.directiveSeq}
+            timer={state.timer}
             activeStyle={previewStyle ?? state.style}
             task={displayTask}
             spirit={
