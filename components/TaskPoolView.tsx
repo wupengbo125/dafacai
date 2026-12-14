@@ -20,6 +20,7 @@ import {
 } from '@/lib/host-data';
 import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
+import { useModalEffects } from '@/components/useModalEffects';
 
 export interface TaskFormPayload {
   title: string;
@@ -406,9 +407,13 @@ function TaskFormModal({
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
 }) {
+  useModalEffects(open, onClose);
   if (!open) return null;
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
       onClick={onClose}
     >
@@ -562,6 +567,11 @@ export function TaskPoolView({
             </button>
           </div>
 
+          {!tasks.length ? (
+            <div className="text-center text-sm text-text-muted py-10">
+              暂无指令，点右上角「+」添加
+            </div>
+          ) : (
           <div
             className="divide-y divide-line"
             onClick={() => {
@@ -649,6 +659,7 @@ export function TaskPoolView({
               );
             })}
           </div>
+          )}
         </div>
       </div>
 

@@ -21,23 +21,23 @@ export function TopBar({
       className="fixed top-0 left-0 right-0 z-40 bg-bg-base border-b border-line"
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
     >
-      <div className="w-full max-w-[460px] mx-auto px-[18px] sm:px-5 pb-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="w-full max-w-[460px] mx-auto px-3.5 sm:px-5 pb-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-          <span className="font-bold text-sm tracking-[0.12em] text-text-main whitespace-nowrap">
+          <span className="font-bold text-sm tracking-[0.1em] sm:tracking-[0.12em] text-text-main whitespace-nowrap">
             宿主系统
           </span>
           <span
-            className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/12 border border-primary/30 text-glow whitespace-nowrap truncate"
+            className="text-[11px] font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-primary/12 border border-primary/30 text-glow whitespace-nowrap truncate"
             title={`当前身份：${rank.label}`}
           >
             {rank.label}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <div
-            className="flex items-center gap-1 px-2.5 h-10 rounded-xl bg-panel-bg border border-primary/35"
+            className="flex items-center gap-1 px-2 sm:px-2.5 h-10 rounded-xl bg-panel-bg border border-primary/35"
             title="总赏金"
           >
             <span className="text-xs text-text-muted font-medium">¥</span>
@@ -49,7 +49,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenManualEntry}
-            className="btn-hud-ghost h-10 px-3 flex items-center justify-center text-xs font-semibold whitespace-nowrap"
+            className="btn-hud-ghost h-10 px-2.5 sm:px-3 flex items-center justify-center text-xs font-semibold whitespace-nowrap"
           >
             记账
           </button>

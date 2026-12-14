@@ -9,6 +9,7 @@ import {
 } from '@/lib/host-data';
 import { IconClose, IconSparkle } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
+import { useModalEffects } from '@/components/useModalEffects';
 
 export function UnlockRewardModal({
   payload,
@@ -33,6 +34,7 @@ export function UnlockRewardModal({
   onOpenSettings: () => void;
   onClose: () => void;
 }) {
+  useModalEffects(Boolean(payload), onClose);
   if (!payload) return null;
   const { rankUp, skins, spirits, sounds } = payload;
   const hasRewards = skins.length > 0 || spirits.length > 0 || sounds.length > 0;
@@ -49,8 +51,17 @@ export function UnlockRewardModal({
         : '解锁新奖励';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
-      <div className="hud-frame-wrap w-full max-w-[380px] animate-modal-pop">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={heading}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="hud-frame-wrap w-full max-w-[380px] animate-modal-pop"
+      >
         <div className="hud-frame-body max-h-[84dvh] flex flex-col overflow-hidden">
           <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-line bg-panel-bg/95">
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-glow">

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { todayStr, type MistakeItem } from '@/lib/host-data';
 import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
+import { useModalEffects } from '@/components/useModalEffects';
 
 interface MistakeViewProps {
   mistakes: MistakeItem[];
@@ -62,6 +63,8 @@ export function MistakeView({
     setModalMode(null);
     setEditingId(null);
   };
+
+  useModalEffects(modalMode !== null, closeModal);
 
   const handleModalSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -154,7 +157,9 @@ export function MistakeView({
                             e.stopPropagation();
                             onTrigger(item.id);
                           }}
-                          className="shrink-0 min-h-[38px] px-3.5 rounded-xl bg-negative-soft border border-negative-line text-negative hover:opacity-85 active:scale-[0.98] transition-all font-hud tabular-hud text-sm font-bold"
+                          className={`shrink-0 min-h-[38px] px-3.5 rounded-xl bg-negative-soft border border-negative-line text-negative hover:opacity-85 active:scale-[0.98] transition-all font-hud tabular-hud text-sm font-bold ${
+                            openSwipeId === rowId ? 'opacity-0 pointer-events-none' : ''
+                          }`}
                         >
                           −¥{item.cost}
                         </button>
@@ -170,6 +175,9 @@ export function MistakeView({
 
       {modalMode && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={modalMode === 'edit' ? '编辑违纪项' : '新增违纪项'}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
           onClick={closeModal}
         >

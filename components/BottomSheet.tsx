@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { useModalEffects } from '@/components/useModalEffects';
 
 interface BottomSheetProps {
   title?: string;
@@ -26,6 +27,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   children
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef(false);
   const y = useMotionValue(typeof window !== 'undefined' ? window.innerHeight * 0.65 : 500);
   const backdropBg = useTransform(y, [0, 360], ['rgba(0, 0, 0, 0.30)', 'rgba(0, 0, 0, 0.02)']);
 
@@ -47,16 +49,23 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     return () => controls.stop();
   }, [y]);
 
-  const dismiss = (velocity = 0) => {
-    const target = Math.max(window.innerHeight * 0.75, 420);
-    animate(y, target, {
-      type: 'spring',
-      stiffness: 420,
-      damping: 36,
-      velocity
-    });
-    window.setTimeout(onClose, 210);
-  };
+  const dismiss = useCallback(
+    (velocity = 0) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+      const target = Math.max(window.innerHeight * 0.75, 420);
+      animate(y, target, {
+        type: 'spring',
+        stiffness: 420,
+        damping: 36,
+        velocity
+      });
+      window.setTimeout(onClose, 210);
+    },
+    [onClose, y]
+  );
+
+  useModalEffects(true, dismiss);
 
   const handleTouchStart = (e: React.TouchEvent, fromHandle: boolean) => {
     const scrollTop = scrollRef.current?.scrollTop ?? 0;
@@ -111,6 +120,9 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
   return (
     <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || '面板'}
       style={{ backgroundColor: backdropBg }}
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
       onClick={() => dismiss()}

@@ -1,13 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  calcStreakMultiplier,
-  calcTaskReward,
-  round2,
-  type TaskItem
-} from '@/lib/host-data';
-import { IconCheck, IconClose, IconSparkle } from '@/components/Icons';
+import { calcTaskReward, type TaskItem } from '@/lib/host-data';
+import { IconClose } from '@/components/Icons';
+import { useModalEffects } from '@/components/useModalEffects';
 
 export interface ToastItem {
   id: number;
@@ -16,9 +12,15 @@ export interface ToastItem {
 }
 
 export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => void }) {
+  useModalEffects(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="宿主系统初始化"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
+    >
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[400px] animate-modal-pop">
         <div className="hud-frame-body p-6 text-center relative">
           <div className="holo-scanner" aria-hidden="true" />
@@ -67,12 +69,18 @@ export function CompleteModal({
   streak: number;
   onConfirmNext: () => void;
 }) {
+  useModalEffects(Boolean(task));
   if (!task) return null;
   const baseReward = calcTaskReward(task.ratePerMin, task.minutes);
   const reward = Number.isFinite(task.coins) && task.coins > 0 ? task.coins : baseReward;
   const hasStreakBonus = reward > baseReward;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="指令完成"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
+    >
       <div className="hud-frame-wrap hud-frame-strong w-full max-w-[390px] animate-modal-pop">
         <div className="hud-frame-body p-6 text-center relative">
           <div className="holo-scanner" aria-hidden="true" />
@@ -130,6 +138,7 @@ export function ManualEntryModal({
   const [title, setTitle] = useState('');
   const [cost, setCost] = useState('');
   const [focusKey, setFocusKey] = useState(0);
+  useModalEffects(open, onClose);
   useEffect(() => {
     if (open) {
       setTitle('');
@@ -148,6 +157,9 @@ export function ManualEntryModal({
   };
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="记账"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
       onClick={onClose}
     >
