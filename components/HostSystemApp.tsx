@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
-  getThemeTopBarColor,
   createDefaultState,
   hasLocalHostState,
   loadHostState,
@@ -18,6 +17,7 @@ import {
   deleteLedgerEntry,
   deleteMistake,
   deleteTask,
+  detectUnlockedRewards,
   editLedgerEntry,
   editMistake,
   editTask,
@@ -26,28 +26,25 @@ import {
   formatCompactAmount,
   getSoundOption,
   getSpiritOption,
-  SOUND_OPTIONS,
-  SPIRIT_OPTIONS,
-  TIERED_SKIN_OPTIONS,
-  getSkinVisualKey,
   getThemeOption,
-  getWealthRank,
   isSoundUnlocked,
   isSpiritUnlocked,
   isThemeUnlocked,
+  mergeUnlockRewards,
   rerollDirective,
   round2,
   todayStr,
   triggerMistake,
   type HostState,
-  type ResolvedThemeMode,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
   type TaskInput,
   type TaskItem,
-  type ThemeMode
+  type ThemeMode,
+  type UnlockRewardPayload
 } from '@/lib/host-data';
+import { applyAppearance } from '@/lib/appearance';
 import {
   apiFetchState,
   apiLogin,
@@ -70,39 +67,11 @@ import {
   BootModal,
   CompleteModal,
   ManualEntryModal,
-  SettingsModal,
   ToastContainer,
-  UnlockRewardModal,
-  type ToastItem,
-  type UnlockRewardPayload
+  type ToastItem
 } from '@/components/Modals';
-
-function resolveThemeMode(mode: ThemeMode): ResolvedThemeMode {
-  if (mode === 'dark' || mode === 'light') return mode;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return 'dark';
-}
-
-function applyAppearance(mode: ThemeMode, accent: StyleTheme): void {
-  const resolved = resolveThemeMode(mode);
-  document.documentElement.setAttribute('data-mode', resolved);
-  const visualKey = getSkinVisualKey(accent);
-  const rarity = getThemeOption(accent).rarity || 'common';
-  document.documentElement.setAttribute('data-accent', visualKey);
-  document.documentElement.setAttribute('data-rarity', rarity);
-  document.documentElement.removeAttribute('data-style');
-  document.body.setAttribute('data-mode', resolved);
-  document.body.setAttribute('data-accent', visualKey);
-  document.body.setAttribute('data-rarity', rarity);
-  document.body.removeAttribute('data-style');
-  const topBarColor = getThemeTopBarColor(accent, resolved);
-  document.documentElement.style.backgroundColor = topBarColor;
-  document.body.style.backgroundColor = topBarColor;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', topBarColor);
-}
+import { SettingsModal } from '@/components/SettingsModal';
+import { UnlockRewardModal } from '@/components/UnlockRewardModal';
 
 export function HostSystemApp() {
   const [state, setState] = useState<HostState>(() => createDefaultState());
@@ -471,10 +440,6 @@ export function HostSystemApp() {
     setPreviewStyle(null);
     applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
-    if (style.startsWith('gv')) {
-      setActiveTab('directive');
-      setSettingsOpen(false);
-    }
     SoundFX.ding();
   };
 
@@ -549,13 +514,6 @@ export function HostSystemApp() {
   };
 
 
-  const handleToggleSound = () => {
-    const nextEnabled = !state.sound;
-    SoundFX.enabled = nextEnabled;
-    updateState((prev) => ({ ...prev, sound: nextEnabled }));
-    if (nextEnabled) SoundFX.ding();
-  };
-
   useEffect(() => {
     if (!hydrated || !authToken || !syncReady) return;
     ensureCurrent();
@@ -572,30 +530,9 @@ export function HostSystemApp() {
     prevCoinsRef.current = next;
     if (prev === null || next <= prev) return;
 
-    const newSkins = TIERED_SKIN_OPTIONS.filter((o) => {
-      const m = o.minCoins ?? 0;
-      return m > 0 && prev < m && next >= m;
-    });
-    const newSpirits = SPIRIT_OPTIONS.filter((o) => o.minCoins > 0 && prev < o.minCoins && next >= o.minCoins);
-    const newSounds = SOUND_OPTIONS.filter((o) => o.minCoins > 0 && prev < o.minCoins && next >= o.minCoins);
-    const prevRank = getWealthRank(prev);
-    const nextRank = getWealthRank(next);
-    const rankUp = nextRank.minCoins > prevRank.minCoins ? nextRank : null;
-
-    if (!rankUp && newSkins.length === 0 && newSpirits.length === 0 && newSounds.length === 0) return;
-
-    setPendingUnlock((cur) => {
-      const mergeByKey = <T extends { key: string }>(a: T[], b: T[]) => {
-        const seen = new Set(a.map((x) => x.key));
-        return [...a, ...b.filter((x) => !seen.has(x.key))];
-      };
-      return {
-        rankUp: rankUp || cur?.rankUp || null,
-        skins: mergeByKey(cur?.skins || [], newSkins),
-        spirits: mergeByKey(cur?.spirits || [], newSpirits),
-        sounds: mergeByKey(cur?.sounds || [], newSounds)
-      };
-    });
+    const incoming = detectUnlockedRewards(prev, next);
+    if (!incoming) return;
+    setPendingUnlock((cur) => mergeUnlockRewards(cur, incoming));
   }, [hydrated, authToken, syncReady, state.coins]);
 
   const handleCompleteCurrentTask = () => {
@@ -1060,34 +997,36 @@ export function HostSystemApp() {
 
       <SettingsModal
         open={settingsOpen}
-        hostName={state.name}
-        coins={state.coins}
-        themeMode={state.themeMode}
-        styleTheme={state.style}
-        previewStyle={previewStyle}
-        soundEnabled={state.sound}
-        soundTheme={state.soundTheme}
-        spirit={state.companion.hidden ? null : (state.companion.spirit || 'mycat')}
-        previewSpirit={previewSpirit}
-        authToken={authToken}
-        syncStatus={syncStatus}
-        onClose={() => {
-          clearStylePreview();
-          clearSpiritPreview();
-          setSettingsOpen(false);
+        profile={{
+          hostName: state.name,
+          coins: state.coins,
+          themeMode: state.themeMode,
+          styleTheme: state.style,
+          previewStyle,
+          soundEnabled: state.sound,
+          soundTheme: state.soundTheme,
+          spirit: state.companion.hidden ? null : (state.companion.spirit || 'mycat'),
+          previewSpirit
         }}
-        onSaveName={handleSaveName}
-        onSetThemeMode={handleSetThemeMode}
-        onSetStyle={handleSetStyle}
-        onToggleSound={handleToggleSound}
-        onSetSoundTheme={handleSetSoundTheme}
-        onSelectSpirit={handleSelectSpirit}
-        onCopyToken={handleCopyToken}
-        onCopyApiGuide={handleCopyApiGuide}
-        onLogout={() => void handleLogout()}
-        onExportData={handleExportData}
-        onImportFile={handleImportFile}
-        onResetAll={handleResetAll}
+        sync={{ authToken, syncStatus }}
+        actions={{
+          onClose: () => {
+            clearStylePreview();
+            clearSpiritPreview();
+            setSettingsOpen(false);
+          },
+          onSaveName: handleSaveName,
+          onSetThemeMode: handleSetThemeMode,
+          onSetStyle: handleSetStyle,
+          onSetSoundTheme: handleSetSoundTheme,
+          onSelectSpirit: handleSelectSpirit,
+          onCopyToken: handleCopyToken,
+          onCopyApiGuide: handleCopyApiGuide,
+          onLogout: () => void handleLogout(),
+          onExportData: handleExportData,
+          onImportFile: handleImportFile,
+          onResetAll: handleResetAll
+        }}
       />
 
       <ToastContainer toasts={toasts} />
