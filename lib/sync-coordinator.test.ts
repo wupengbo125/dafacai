@@ -248,4 +248,79 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(pushMock).toHaveBeenCalledTimes(1);
     expect(pushMock.mock.calls[0][1].coins).toBe(250);
   });
+
+  it('waits for remote hydrate before showing boot prompt so stale local cache never overwrites cloud', async () => {
+    const yesterday = createDefaultState({ nowMs: NOW_MS - 86_400_000, rng: () => 0 });
+    yesterday.bootDate = '2026-12-13';
+    yesterday.coins = 100;
+
+    const todayCloud = { ...yesterday, bootDate: todayStr(NOW_MS), coins: 900 };
+    let resolveFetch!: (val: { ok: true; state: HostState; updatedAt: number }) => void;
+    const fetchPromise = new Promise<{ ok: true; state: HostState; updatedAt: number }>((resolve) => {
+      resolveFetch = resolve;
+    });
+
+    const h = makeHarness({
+      savedToken: 'F'.repeat(28),
+      localState: yesterday,
+      remote: { fetchState: vi.fn(() => fetchPromise) }
+    });
+
+    const hydratePromise = h.coordinator.hydrate();
+    // Before remote fetch finishes, boot prompt must NOT pop up yet
+    expect(h.events.bootPrompts).toEqual([]);
+    expect(h.coordinator.isSyncReady()).toBe(false);
+
+    resolveFetch({ ok: true, state: todayCloud, updatedAt: NOW_MS });
+    await hydratePromise;
+
+    expect(h.coordinator.isSyncReady()).toBe(true);
+    expect(h.coordinator.getLatestState().coins).toBe(900);
+    expect(h.events.bootPrompts.at(-1)).toBe(false);
+    expect(h.remote.pushState).not.toHaveBeenCalled();
+  });
+
+  it('skips pullIfStale during in-flight push and serializes concurrent flushes', async () => {
+    const base = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    base.bootDate = todayStr(NOW_MS);
+
+    let resolveFirstPush!: (val: { ok: true; updatedAt: number }) => void;
+    const firstPushPromise = new Promise<{ ok: true; updatedAt: number }>((resolve) => {
+      resolveFirstPush = resolve;
+    });
+    const pushMock = vi
+      .fn(async (_t: string, _s: HostState) => ({ ok: true, updatedAt: NOW_MS }))
+      .mockImplementationOnce(() => firstPushPromise);
+    const fetchMock = vi.fn(async () => ({ ok: true, state: base, updatedAt: NOW_MS }));
+
+    const h = makeHarness({
+      savedToken: 'G'.repeat(28),
+      remote: { fetchState: fetchMock, pushState: pushMock }
+    });
+
+    await h.coordinator.hydrate();
+    fetchMock.mockClear();
+
+    // Start first push (in-flight)
+    h.coordinator.notifyLocalChange({ ...base, coins: 300 });
+    const firstFlush = h.coordinator.flush(false);
+    expect(pushMock).toHaveBeenCalledTimes(1);
+
+    // Focus/visibility pull during in-flight push must be skipped
+    h.advanceNow(5_000);
+    await h.coordinator.pullIfStale();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Second change + keepalive flush while first is still in flight -> must queue, not overlap
+    h.coordinator.notifyLocalChange({ ...base, coins: 500 });
+    const secondFlush = h.coordinator.flush(true);
+    expect(pushMock).toHaveBeenCalledTimes(1);
+
+    resolveFirstPush({ ok: true, updatedAt: NOW_MS });
+    await Promise.all([firstFlush, secondFlush]);
+
+    expect(pushMock).toHaveBeenCalledTimes(2);
+    expect(pushMock.mock.calls[0][1].coins).toBe(300);
+    expect(pushMock.mock.calls[1][1].coins).toBe(500);
+  });
 });

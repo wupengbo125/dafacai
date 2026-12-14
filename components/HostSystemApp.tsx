@@ -243,7 +243,8 @@ export function HostSystemApp() {
       void syncRef.current?.flush(true);
     };
     const pullAndCheck = () => {
-      void (syncRef.current?.pullIfStale() ?? Promise.resolve()).finally(() => {
+      if (!syncRef.current?.isSyncReady()) return;
+      void syncRef.current.pullIfStale().finally(() => {
         ensureCurrent();
       });
     };
@@ -781,7 +782,9 @@ export function HostSystemApp() {
         onEnter={() => {
           syncRef.current?.markBootedToday();
           setBootOpen(false);
-          updateState((prev) => ({ ...prev, booted: true, bootDate: todayStr() }));
+          if (syncRef.current?.isSyncReady()) {
+            updateState((prev) => ({ ...prev, booted: true, bootDate: todayStr() }));
+          }
           SoundFX.ding();
           pushToast('宿主终端已就位，开始今日行动', 'ok');
         }}

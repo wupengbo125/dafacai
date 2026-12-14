@@ -510,7 +510,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                                   type="number"
                                   step="any"
                                   min={0.01}
-                                  max={99999}
+                                  max={1000000}
                                   value={editAmount}
                                   onChange={(ev) => setEditAmount(ev.target.value)}
                                   className="w-full bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"

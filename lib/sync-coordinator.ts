@@ -88,6 +88,7 @@ export interface SyncCoordinator {
   logout: () => Promise<void>;
   getLatestState: () => HostState;
   isDirty: () => boolean;
+  isSyncReady: () => boolean;
   dispose: () => void;
 }
 
@@ -141,6 +142,8 @@ export function createSyncCoordinator(
   let bootedTodayLocal = false;
   let lastPullAt = 0;
   let pushTimer: number | null = null;
+  let inFlightPush: Promise<void> | null = null;
+  let queuedKeepalive = false;
   let disposed = false;
   let latestState: HostState = initialState ?? createDefaultState({ nowMs: timers.now() });
   let lastSyncedPrint = '';
@@ -189,24 +192,56 @@ export function createSyncCoordinator(
 
   const flush = async (keepalive = false): Promise<void> => {
     cancelPushTimer();
-    if (!token || !dirty) return;
+    if (!token) return;
+
+    if (inFlightPush) {
+      if (keepalive) queuedKeepalive = true;
+      await inFlightPush;
+      if (disposed || !token || !dirty) return;
+      const nextKeepalive = queuedKeepalive || keepalive;
+      queuedKeepalive = false;
+      return flush(nextKeepalive);
+    }
+
+    if (!dirty) return;
 
     const pushToken = token;
     const snapshot = latestState;
     dirty = false;
     callbacks.onSyncStatus('syncing');
 
-    const res = await ports.remote.pushState(pushToken, snapshot, { keepalive });
-    if (disposed) return;
+    let pushSucceeded = false;
+    const run = (async () => {
+      const res = await ports.remote.pushState(pushToken, snapshot, { keepalive });
+      if (disposed) return;
 
-    if (res.ok) {
-      lastSyncedPrint = stateFingerprint(snapshot);
-      callbacks.onSyncStatus('synced');
-    } else if (res.status === 401) {
-      invalidateSession('密钥已失效，请重新登录');
-    } else {
-      dirty = true;
-      callbacks.onSyncStatus('offline');
+      if (res.ok) {
+        pushSucceeded = true;
+        lastSyncedPrint = stateFingerprint(snapshot);
+        if (!dirty) {
+          callbacks.onSyncStatus('synced');
+        }
+      } else if (res.status === 401) {
+        invalidateSession('密钥已失效，请重新登录');
+      } else {
+        dirty = true;
+        callbacks.onSyncStatus('offline');
+      }
+    })();
+
+    inFlightPush = run;
+    try {
+      await run;
+    } finally {
+      if (inFlightPush === run) {
+        inFlightPush = null;
+      }
+    }
+
+    if (pushSucceeded && !disposed && token && dirty && pushTimer === null) {
+      const nextKeepalive = queuedKeepalive;
+      queuedKeepalive = false;
+      await flush(nextKeepalive);
     }
   };
 
@@ -226,9 +261,6 @@ export function createSyncCoordinator(
 
     token = savedToken;
     emitAuth(true, true);
-    if (local.bootDate !== todayStr(timers.now())) {
-      callbacks.onBootPrompt(true);
-    }
 
     callbacks.onSyncStatus('syncing');
     const res = await ports.remote.fetchState(savedToken);
@@ -267,6 +299,9 @@ export function createSyncCoordinator(
     } else {
       syncReady = true;
       emitAuth(true, true);
+      if (!bootedTodayLocal && local.bootDate !== todayStr(timers.now())) {
+        callbacks.onBootPrompt(true);
+      }
       callbacks.onSyncStatus('offline');
     }
   };
@@ -288,6 +323,7 @@ export function createSyncCoordinator(
 
   const pullIfStale = async (): Promise<void> => {
     if (!token || !syncReady) return;
+    if (inFlightPush) return;
     if (dirty) {
       await flush(false);
       return;
@@ -297,7 +333,7 @@ export function createSyncCoordinator(
     lastPullAt = nowTs;
 
     const res = await ports.remote.fetchState(token);
-    if (disposed || !res.ok || !res.state || dirty) return;
+    if (disposed || !res.ok || !res.state || dirty || inFlightPush) return;
 
     const today = todayStr(timers.now());
     const remote = normalizeHostState(res.state, { nowMs: timers.now() });
@@ -379,6 +415,7 @@ export function createSyncCoordinator(
     logout,
     getLatestState: () => latestState,
     isDirty: () => dirty,
+    isSyncReady: () => syncReady,
     dispose: () => {
       disposed = true;
       cancelPushTimer();
