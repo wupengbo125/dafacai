@@ -28,7 +28,11 @@ export function TopBar({
             宿主系统
           </span>
           <span
-            className="text-[11px] font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-primary/12 border border-primary/30 text-glow whitespace-nowrap truncate"
+            className={`text-[11px] font-medium px-1.5 sm:px-2 py-0.5 rounded-full border whitespace-nowrap truncate ${
+              rank.key === 'debt'
+                ? 'bg-negative-soft border-negative-line text-negative'
+                : 'bg-primary/12 border-primary/30 text-glow'
+            }`}
             title={`当前身份：${rank.label}`}
           >
             {rank.label}

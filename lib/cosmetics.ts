@@ -98,11 +98,14 @@ export function formatCompactAmount(amount: number): string {
 }
 
 export const WEALTH_RANKS: WealthRank[] = [
-  { key: 'novice', label: '初级打工人', minCoins: 0, tierTag: '起步' },
-  { key: 'ten_k', label: '万元户', minCoins: 10_000, tierTag: '¥1万' },
-  { key: 'hundred_k', label: '资深打工人', minCoins: 100_000, tierTag: '¥10万' },
-  { key: 'million', label: '百万达人', minCoins: 1_000_000, tierTag: '¥100万' },
-  { key: 'ten_million', label: '千万主宰', minCoins: 10_000_000, tierTag: '¥1000万' }
+  { key: 'debt', label: '负债累累', minCoins: -Infinity, tierTag: '欠款' },
+  { key: 'novice', label: '初入江湖', minCoins: 0, tierTag: '起步' },
+  { key: 'hundred_k', label: '小有声望', minCoins: 100_000, tierTag: '¥10万' },
+  { key: 'million', label: '一方名士', minCoins: 1_000_000, tierTag: '¥100万' },
+  { key: 'three_million', label: '云端行者', minCoins: 3_000_000, tierTag: '¥300万' },
+  { key: 'five_million', label: '星河执掌', minCoins: 5_000_000, tierTag: '¥500万' },
+  { key: 'eight_million', label: '苍穹尊者', minCoins: 8_000_000, tierTag: '¥800万' },
+  { key: 'ten_million', label: '万象主宰', minCoins: 10_000_000, tierTag: '¥1000万' }
 ];
 
 export function getWealthRank(coins: number): WealthRank {
@@ -351,7 +354,7 @@ export function detectUnlockedRewards(
   );
   const prevRank = getWealthRank(prevCoins);
   const nextRank = getWealthRank(nextCoins);
-  const rankUp = nextRank.minCoins > prevRank.minCoins ? nextRank : null;
+  const rankUp = nextRank.minCoins > prevRank.minCoins && nextRank.minCoins > 0 ? nextRank : null;
 
   if (!rankUp && skins.length === 0 && spirits.length === 0 && sounds.length === 0) {
     return null;
