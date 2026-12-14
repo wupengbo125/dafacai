@@ -24,7 +24,6 @@ interface SwipeRowProps {
   isOpen: boolean;
   onOpenChange: (id: string | null) => void;
   actions: SwipeAction[];
-  desktopActions?: React.ReactNode;
   roundedClass?: string;
   disabled?: boolean;
   children: React.ReactNode;
@@ -121,12 +120,12 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
   isOpen,
   onOpenChange,
   actions,
-  desktopActions,
   roundedClass = 'rounded-[16px]',
   disabled = false,
   children,
 }) => {
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const [desktopConfirmKey, setDesktopConfirmKey] = useState<string | null>(null);
   const revealWidth = Math.max(1, actions.length) * ACTION_SLOT_WIDTH + 14;
 
   const x = useMotionValue(0);
@@ -343,7 +342,50 @@ export const SwipeRow: React.FC<SwipeRowProps> = ({
         onClickCapture={handleForegroundClickCapture}
       >
         <div className="flex-1 min-w-0">{children}</div>
-        {desktopActions}
+        {!disabled && actions.length > 0 && (
+          <div
+            className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+            onMouseLeave={() => {
+              if (desktopConfirmKey) setDesktopConfirmKey(null);
+            }}
+          >
+            {actions.map((action) => {
+              const isConfirming = desktopConfirmKey === action.key;
+              const isRed = action.tone === 'red';
+              return (
+                <button
+                  key={action.key}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (action.confirmLabel) {
+                      if (isConfirming) {
+                        setDesktopConfirmKey(null);
+                        action.onAction();
+                      } else {
+                        setDesktopConfirmKey(action.key);
+                      }
+                      return;
+                    }
+                    setDesktopConfirmKey(null);
+                    action.onAction();
+                  }}
+                  className={`h-7 rounded-full flex items-center justify-center transition ${
+                    isConfirming
+                      ? 'px-2 bg-[#FF3B30] text-white text-[11px] font-semibold'
+                      : isRed
+                        ? 'w-7 text-text-muted hover:text-negative hover:bg-negative-soft'
+                        : 'w-7 text-text-muted hover:text-glow hover:bg-panel-sub'
+                  }`}
+                  title={isConfirming ? `再次点击确认${action.label}` : action.label}
+                  aria-label={isConfirming ? `再次点击确认${action.label}` : action.label}
+                >
+                  {isConfirming ? action.confirmLabel : action.icon}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </motion.div>
     </div>
   );

@@ -27,7 +27,6 @@ export function MistakeView({
   onDelete
 }: MistakeViewProps) {
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
-  const [desktopConfirmId, setDesktopConfirmId] = useState<number | null>(null);
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formTitle, setFormTitle] = useState('');
@@ -45,7 +44,6 @@ export function MistakeView({
 
   const openAddModal = () => {
     setOpenSwipeId(null);
-    setDesktopConfirmId(null);
     setEditingId(null);
     setFormTitle('');
     setFormCost('20');
@@ -54,7 +52,6 @@ export function MistakeView({
 
   const openEditModal = (item: MistakeItem) => {
     setOpenSwipeId(null);
-    setDesktopConfirmId(null);
     setEditingId(item.id);
     setFormTitle(item.title);
     setFormCost(String(item.cost));
@@ -110,14 +107,12 @@ export function MistakeView({
               className="divide-y divide-line"
               onClick={() => {
                 if (openSwipeId) setOpenSwipeId(null);
-                if (desktopConfirmId !== null) setDesktopConfirmId(null);
               }}
             >
               {mistakes.map((item) => {
                 const rowId = String(item.id);
                 const countToday = item.todayDate === today ? item.todayCount || 0 : 0;
                 const total = item.totalCount || 0;
-                const isDesktopConfirming = desktopConfirmId === item.id;
                 const swipeActions: SwipeAction[] = [
                   {
                     key: 'edit',
@@ -143,50 +138,6 @@ export function MistakeView({
                       onOpenChange={setOpenSwipeId}
                       actions={swipeActions}
                       roundedClass="rounded-[14px]"
-                      desktopActions={
-                        <div className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(item);
-                            }}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-glow hover:bg-panel-sub transition"
-                            title="编辑"
-                            aria-label="编辑"
-                          >
-                            <IconEdit className="w-3.5 h-3.5" strokeWidth={2} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (isDesktopConfirming) {
-                                setDesktopConfirmId(null);
-                                onDelete(item.id);
-                              } else {
-                                setDesktopConfirmId(item.id);
-                              }
-                            }}
-                            onMouseLeave={() => {
-                              if (isDesktopConfirming) setDesktopConfirmId(null);
-                            }}
-                            className={`h-7 rounded-full flex items-center justify-center transition ${
-                              isDesktopConfirming
-                                ? 'px-2 bg-[#FF3B30] text-white text-[11px] font-semibold'
-                                : 'w-7 text-text-muted hover:text-negative hover:bg-negative-soft'
-                            }`}
-                            title={isDesktopConfirming ? '再次点击确认删除' : '删除'}
-                            aria-label={isDesktopConfirming ? '再次点击确认删除' : '删除'}
-                          >
-                            {isDesktopConfirming ? (
-                              '确认'
-                            ) : (
-                              <IconTrash className="w-3.5 h-3.5" strokeWidth={2} />
-                            )}
-                          </button>
-                        </div>
-                      }
                     >
                       <div className="py-2 flex items-center justify-between gap-3">
                         <div className="min-w-0">

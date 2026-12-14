@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import {
+  round2,
   summarize,
   type HostState,
   type LedgerEntry,
@@ -38,7 +39,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
-  const [desktopConfirmId, setDesktopConfirmId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
@@ -86,12 +86,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     setFilter('all');
     setEditingId(null);
     setOpenSwipeId(null);
-    setDesktopConfirmId(null);
   };
 
   const startEdit = (e: LedgerEntry) => {
     setOpenSwipeId(null);
-    setDesktopConfirmId(null);
     setEditingId(e.id);
     setEditTitle(e.title);
     setEditAmount(String(Math.abs(e.amount)));
@@ -421,12 +419,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     className="divide-y divide-line border-t border-line"
                     onClick={() => {
                       if (openSwipeId) setOpenSwipeId(null);
-                      if (desktopConfirmId !== null) setDesktopConfirmId(null);
                     }}
                   >
                     {filteredEntries.map((e) => {
                       const rowId = String(e.id);
-                      const isDesktopConfirming = desktopConfirmId === e.id;
                       const swipeActions: SwipeAction[] = [
                         {
                           key: 'edit',
@@ -452,50 +448,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           onOpenChange={setOpenSwipeId}
                           actions={swipeActions}
                           roundedClass="rounded-[14px]"
-                          desktopActions={
-                            <div className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                              <button
-                                type="button"
-                                onClick={(ev) => {
-                                  ev.stopPropagation();
-                                  editingId === e.id ? setEditingId(null) : startEdit(e);
-                                }}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-glow hover:bg-panel-sub transition"
-                                title="编辑"
-                                aria-label="编辑"
-                              >
-                                <IconEdit className="w-3.5 h-3.5" strokeWidth={2} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(ev) => {
-                                  ev.stopPropagation();
-                                  if (isDesktopConfirming) {
-                                    setDesktopConfirmId(null);
-                                    onDeleteLedger(e.id);
-                                  } else {
-                                    setDesktopConfirmId(e.id);
-                                  }
-                                }}
-                                onMouseLeave={() => {
-                                  if (isDesktopConfirming) setDesktopConfirmId(null);
-                                }}
-                                className={`h-7 rounded-full flex items-center justify-center transition ${
-                                  isDesktopConfirming
-                                    ? 'px-2 bg-[#FF3B30] text-white text-[11px] font-semibold'
-                                    : 'w-7 text-text-muted hover:text-negative hover:bg-negative-soft'
-                                }`}
-                                title={isDesktopConfirming ? '再次点击确认撤销' : '撤销'}
-                                aria-label={isDesktopConfirming ? '再次点击确认撤销' : '撤销'}
-                              >
-                                {isDesktopConfirming ? (
-                                  '确认'
-                                ) : (
-                                  <IconTrash className="w-3.5 h-3.5" strokeWidth={2} />
-                                )}
-                              </button>
-                            </div>
-                          }
                         >
                           <div className="py-1.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
