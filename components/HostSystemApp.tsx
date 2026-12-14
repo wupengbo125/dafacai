@@ -152,30 +152,61 @@ export function HostSystemApp() {
         const rawNext = updater(prev);
         if (rawNext === prev) return prev;
         const { state: next, eligibility } = enforceEligibility(rawNext);
-        if (eligibility.styleDowngradedFrom) {
+        const styleDowngradedFrom =
+          eligibility.styleDowngradedFrom ??
+          (next.coins < prev.coins &&
+          next.style !== prev.style &&
+          !isThemeUnlocked(prev.style, next.coins)
+            ? prev.style
+            : undefined);
+        const soundDowngradedFrom =
+          eligibility.soundDowngradedFrom ??
+          (next.coins < prev.coins &&
+          next.soundTheme !== prev.soundTheme &&
+          !isSoundUnlocked(prev.soundTheme, next.coins)
+            ? prev.soundTheme
+            : undefined);
+        const spiritDowngradedFrom =
+          eligibility.spiritDowngradedFrom ??
+          (next.coins < prev.coins &&
+          prev.companion.spirit &&
+          next.companion.spirit !== prev.companion.spirit &&
+          !isSpiritUnlocked(prev.companion.spirit, next.coins)
+            ? prev.companion.spirit
+            : undefined);
+        const spiritAutoUnlocked =
+          eligibility.spiritAutoUnlocked ??
+          (next.coins > prev.coins &&
+          !prev.companion.spirit &&
+          !prev.companion.hidden &&
+          next.companion.spirit
+            ? next.companion.spirit
+            : undefined);
+
+        if (styleDowngradedFrom) {
           applyAppearance(next.themeMode, next.style);
-          const fromOpt = getThemeOption(eligibility.styleDowngradedFrom);
+          const fromOpt = getThemeOption(styleDowngradedFrom);
           const nextOpt = getThemeOption(next.style);
           const msg = nextOpt.minCoins
             ? `余额跌破 ${fromOpt.tierTag}，皮肤已降级为「${nextOpt.label}」`
             : `余额跌破 ${fromOpt.tierTag}，专属皮肤已收回为「${nextOpt.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
-        if (eligibility.soundDowngradedFrom) {
+        if (soundDowngradedFrom) {
           SoundFX.theme = next.soundTheme;
-          const fromSound = getSoundOption(eligibility.soundDowngradedFrom);
+          const fromSound = getSoundOption(soundDowngradedFrom);
           const nextSound = getSoundOption(next.soundTheme);
           const msg = `余额跌破 ${fromSound.tierTag}，音效已降级为「${nextSound.label}」`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
         }
-        if (eligibility.spiritDowngradedFrom) {
-          const fromSpirit = getSpiritOption(eligibility.spiritDowngradedFrom);
+        if (spiritDowngradedFrom) {
+          const fromSpirit = getSpiritOption(spiritDowngradedFrom);
           const msg = next.companion.spirit
             ? `余额跌破 ${fromSpirit.tierTag}，灵兽已降级为「${getSpiritOption(next.companion.spirit).label}」`
             : `余额跌破 ${fromSpirit.tierTag}，「${fromSpirit.label}」已暂时离开`;
           window.setTimeout(() => pushToast(msg, 'warn'), 0);
-        } else if (eligibility.spiritAutoUnlocked) {
-          const unlockedOpt = getSpiritOption(eligibility.spiritAutoUnlocked);
+        } else if (spiritAutoUnlocked) {
+          const unlockedOpt = getSpiritOption(spiritAutoUnlocked);
           window.setTimeout(
             () => pushToast(`余额达 ${unlockedOpt.tierTag}，「${unlockedOpt.label}」已前来伴行！`, 'ok'),
             0

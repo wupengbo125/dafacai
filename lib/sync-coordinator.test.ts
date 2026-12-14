@@ -192,7 +192,7 @@ describe('SyncCoordinator ports & adapters', () => {
   it('flushes dirty state with keepalive before clearing session on logout', async () => {
     const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
     initial.bootDate = todayStr(NOW_MS);
-    const pushMock = vi.fn(async () => ({ ok: true, updatedAt: NOW_MS }));
+    const pushMock = vi.fn(async (_token: string, _state: HostState) => ({ ok: true, updatedAt: NOW_MS }));
 
     const h = makeHarness({
       savedToken: 'D'.repeat(28),
@@ -212,5 +212,40 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(h.getToken()).toBeNull();
     expect(h.getLocalState()).toBeNull();
     expect(h.events.applied.at(-1)?.source).toBe('logout');
+  });
+
+  it('preserves local edits made while initial hydrate fetch is still in flight', async () => {
+    const localBase = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    localBase.bootDate = todayStr(NOW_MS);
+    localBase.coins = 100;
+
+    const staleRemote = { ...localBase, coins: 100 };
+    let resolveFetch!: (val: { ok: true; state: HostState; updatedAt: number }) => void;
+    const fetchPromise = new Promise<{ ok: true; state: HostState; updatedAt: number }>((resolve) => {
+      resolveFetch = resolve;
+    });
+    const pushMock = vi.fn(async (_token: string, _state: HostState) => ({ ok: true, updatedAt: NOW_MS }));
+
+    const h = makeHarness({
+      savedToken: 'E'.repeat(28),
+      localState: localBase,
+      remote: {
+        fetchState: vi.fn(() => fetchPromise),
+        pushState: pushMock
+      }
+    });
+
+    const hydratePromise = h.coordinator.hydrate();
+    // User records a new action before remote fetch returns
+    const locallyEdited = { ...localBase, coins: 250 };
+    h.coordinator.notifyLocalChange(locallyEdited);
+
+    resolveFetch({ ok: true, state: staleRemote, updatedAt: NOW_MS });
+    await hydratePromise;
+
+    expect(h.coordinator.getLatestState().coins).toBe(250);
+    expect(h.getLocalState()?.coins).toBe(250);
+    expect(pushMock).toHaveBeenCalledTimes(1);
+    expect(pushMock.mock.calls[0][1].coins).toBe(250);
   });
 });

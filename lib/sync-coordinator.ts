@@ -235,6 +235,13 @@ export function createSyncCoordinator(
     if (disposed) return;
 
     if (res.ok) {
+      if (dirty) {
+        // Keep local edits performed while initial remote fetch was in flight
+        syncReady = true;
+        emitAuth(true, true);
+        await flush(false);
+        return;
+      }
       const today = todayStr(timers.now());
       let merged = res.state ? normalizeHostState(res.state, { nowMs: timers.now() }) : local;
       if (bootedTodayLocal) {
