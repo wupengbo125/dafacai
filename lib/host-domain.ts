@@ -452,7 +452,7 @@ export function resolveAllowedSpirit(
   if (req <= 0 || safeCoins >= req) {
     return { spirit };
   }
-  return { spirit: highest, downgradedFrom: spirit };
+  return { spirit: highest ?? 'mycat', downgradedFrom: spirit };
 }
 
 export function createDefaultCompanion(): CompanionState {
@@ -482,7 +482,7 @@ export function enforceEligibility(
   if (checkedStyle.downgradedFrom) eligibility.styleDowngradedFrom = checkedStyle.downgradedFrom;
   if (checkedSound.downgradedFrom) eligibility.soundDowngradedFrom = checkedSound.downgradedFrom;
   if (checkedSpirit.downgradedFrom) eligibility.spiritDowngradedFrom = checkedSpirit.downgradedFrom;
-  if (checkedSpirit.autoUnlocked) eligibility.spiritAutoUnlocked = checkedSpirit.autoUnlocked;
+  if (checkedSpirit.autoUnlocked && !state.companion.hidden) eligibility.spiritAutoUnlocked = checkedSpirit.autoUnlocked;
 
   if (
     checkedStyle.style === state.style &&
@@ -532,7 +532,7 @@ export function enforceEligibilityOnRecord(
         compObj.spirit = null;
       } else {
         const req = getSpiritMinCoins(parsed);
-        compObj.spirit = coins >= req ? parsed : getHighestUnlockedSpirit(coins);
+        compObj.spirit = coins >= req ? parsed : (getHighestUnlockedSpirit(coins) ?? 'mycat');
       }
     }
     next.companion = compObj;

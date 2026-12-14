@@ -33,11 +33,12 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
   const dragRef = useRef<{
     active: boolean;
+    fromHandle: boolean;
     startY: number;
     lastY: number;
     lastTime: number;
     vy: number;
-  }>({ active: false, startY: 0, lastY: 0, lastTime: 0, vy: 0 });
+  }>({ active: false, fromHandle: false, startY: 0, lastY: 0, lastTime: 0, vy: 0 });
 
   useEffect(() => {
     const controls = animate(y, 0, {
@@ -74,6 +75,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     const cy = e.touches[0].clientY;
     dragRef.current = {
       active: true,
+      fromHandle,
       startY: cy,
       lastY: cy,
       lastTime: performance.now(),
@@ -86,6 +88,11 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     if (!d.active) return;
     const cy = e.touches[0].clientY;
     const dy = cy - d.startY;
+    if (!d.fromHandle && (dy < 0 || (scrollRef.current?.scrollTop ?? 0) > 0)) {
+      d.active = false;
+      y.set(0);
+      return;
+    }
     const now = performance.now();
     const dt = Math.max(1, now - d.lastTime);
     d.vy = ((cy - d.lastY) / dt) * 1000;

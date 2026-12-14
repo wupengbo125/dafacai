@@ -274,6 +274,23 @@ describe('eligibility invariant, mistakes & ledger transitions', () => {
     expect(enforceEligibility(res.state).state.companion.spirit).toBe('mycat');
   });
 
+  it('downgrades paid spirit to free mycat below ¥500 and suppresses auto-unlock toast when hidden', () => {
+    const paid = makeState({
+      coins: 500,
+      companion: { spirit: 'tea', hidden: false }
+    });
+    const dropped = addLedgerEntry(paid, { title: '扣款', amount: -200 }, { nowMs: MON_10_00_CN });
+    expect(dropped.state.companion.spirit).toBe('mycat');
+    expect(dropped.eligibility.spiritDowngradedFrom).toBe('tea');
+
+    const hidden = makeState({
+      coins: 400,
+      companion: { spirit: null, hidden: true }
+    });
+    const earned = addLedgerEntry(hidden, { title: '加钱', amount: 200 }, { nowMs: MON_10_00_CN });
+    expect(earned.eligibility.spiritAutoUnlocked).toBeUndefined();
+  });
+
   it('reverses coins and enforces eligibility on ledger edit and delete', () => {
     const s0 = makeState({ coins: 500, style: 'lab_canola' }); // requires 300
     const added = addLedgerEntry(s0, { title: '外快', amount: 100 }, { nowMs: MON_10_00_CN });
