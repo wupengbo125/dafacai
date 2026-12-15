@@ -863,6 +863,103 @@ export function summarizeLedgerSimple(
   };
 }
 
+export interface MistakeDerivedStats {
+  todayCount: number;
+  todayCost: number;
+  totalCount: number;
+  totalCost: number;
+}
+
+export interface MistakeLedgerStatsSummary {
+  byId: Map<number, MistakeDerivedStats>;
+  todayHits: number;
+  todayCost: number;
+}
+
+export function deriveMistakeLedgerStats(
+  mistakes: Pick<MistakeItem, 'id' | 'title'>[],
+  ledger: LedgerEntry[],
+  nowMs: number = Date.now()
+): MistakeLedgerStatsSummary {
+  const todayKey = dateKeyCN(nowMs);
+  const byTitle = new Map<string, MistakeDerivedStats>();
+  const knownTitles = new Set<string>();
+  for (const m of mistakes) {
+    const key = m.title.trim();
+    if (key) knownTitles.add(key);
+  }
+
+  let todayHits = 0;
+  let todayCost = 0;
+  for (const e of ledger) {
+    if (e.amount >= 0) continue;
+    const key = e.title.trim();
+    if (!key || !knownTitles.has(key)) continue;
+    const cost = Math.abs(e.amount);
+    const isToday = entryDateKey(e.at) === todayKey;
+    const cur = byTitle.get(key) || { todayCount: 0, todayCost: 0, totalCount: 0, totalCost: 0 };
+    cur.totalCount += 1;
+    cur.totalCost = round2(cur.totalCost + cost);
+    if (isToday) {
+      cur.todayCount += 1;
+      cur.todayCost = round2(cur.todayCost + cost);
+      todayHits += 1;
+      todayCost = round2(todayCost + cost);
+    }
+    byTitle.set(key, cur);
+  }
+
+  const byId = new Map<number, MistakeDerivedStats>();
+  for (const m of mistakes) {
+    const found = byTitle.get(m.title.trim());
+    byId.set(
+      m.id,
+      found
+        ? { ...found }
+        : { todayCount: 0, todayCost: 0, totalCount: 0, totalCost: 0 }
+    );
+  }
+  return { byId, todayHits, todayCost };
+}
+
+export interface TaskDerivedStats {
+  todayCount: number;
+  totalCount: number;
+}
+
+export function deriveTaskLedgerStats(
+  tasks: Pick<TaskItem, 'id' | 'title'>[],
+  ledger: LedgerEntry[],
+  nowMs: number = Date.now()
+): Map<number, TaskDerivedStats> {
+  const todayKey = dateKeyCN(nowMs);
+  const byTitle = new Map<string, TaskDerivedStats>();
+  const knownTitles = new Set<string>();
+  for (const t of tasks) {
+    const key = t.title.trim();
+    if (key) knownTitles.add(key);
+  }
+
+  for (const e of ledger) {
+    if (e.amount <= 0) continue;
+    const key = e.title.trim();
+    if (!key || !knownTitles.has(key)) continue;
+    const cur = byTitle.get(key) || { todayCount: 0, totalCount: 0 };
+    cur.totalCount += 1;
+    if (entryDateKey(e.at) === todayKey) {
+      cur.todayCount += 1;
+    }
+    byTitle.set(key, cur);
+  }
+
+  const byId = new Map<number, TaskDerivedStats>();
+  for (const t of tasks) {
+    const found = byTitle.get(t.title.trim());
+    byId.set(t.id, found ? { ...found } : { todayCount: 0, totalCount: 0 });
+  }
+  return byId;
+}
+
 export function backfillLedger(state: HostState): HostState {
   if (state.ledger.length || !state.demerits.length) return state;
   return {
@@ -1525,6 +1622,18 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
   const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
   const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
   const nextTotalSec = Math.max(0, patch.minutes * 60);
+  const prevTask = state.tasks.find((t) => t.id === id);
+  const prevTitleKey = prevTask?.title.trim() ?? '';
+  const nextTitleKey = patch.title.trim();
+  const isPrevTitleUnique =
+    Boolean(prevTitleKey) &&
+    state.tasks.filter((t) => t.title.trim() === prevTitleKey).length === 1;
+  const nextLedger =
+    prevTask && prevTitleKey !== nextTitleKey && isPrevTitleUnique
+      ? state.ledger.map((e) =>
+          e.amount > 0 && e.title.trim() === prevTitleKey ? { ...e, title: patch.title } : e
+        )
+      : state.ledger;
   return {
     ...state,
     timer:
@@ -1533,7 +1642,8 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
         : state.timer,
     tasks: state.tasks.map((t) =>
       t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
-    )
+    ),
+    ledger: nextLedger
   };
 }
 
@@ -1664,12 +1774,25 @@ export function editMistake(
   id: number,
   patch: { title: string; cost: number }
 ): HostState {
+  const prevMistake = state.mistakes.find((m) => m.id === id);
+  const prevTitleKey = prevMistake?.title.trim() ?? '';
+  const nextTitleKey = patch.title.trim();
+  const isPrevTitleUnique =
+    Boolean(prevTitleKey) &&
+    state.mistakes.filter((m) => m.title.trim() === prevTitleKey).length === 1;
+  const nextLedger =
+    prevMistake && prevTitleKey !== nextTitleKey && isPrevTitleUnique
+      ? state.ledger.map((e) =>
+          e.amount < 0 && e.title.trim() === prevTitleKey ? { ...e, title: patch.title } : e
+        )
+      : state.ledger;
   return {
     ...state,
     mistakesTouched: true,
     mistakes: state.mistakes.map((m) =>
       m.id === id ? { ...m, title: patch.title, cost: round2(Math.abs(patch.cost)) } : m
-    )
+    ),
+    ledger: nextLedger
   };
 }
 
@@ -1723,6 +1846,14 @@ export function triggerMistake(
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
   const hadStreak = state.streak > 0;
+  const entry: LedgerEntry = {
+    id: nextLedgerId(state.ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at
+  };
+  const nextLedger = [...state.ledger, entry];
+  const derived = deriveMistakeLedgerStats(state.mistakes, nextLedger, nowMs).byId.get(target.id);
   let updatedMistake: MistakeItem = target;
   const nextMistakes = state.mistakes.map((m) => {
     if (m.id !== target.id) return m;
@@ -1730,18 +1861,11 @@ export function triggerMistake(
       ...m,
       cost,
       todayDate: today,
-      todayCount: (m.todayDate === today ? m.todayCount || 0 : 0) + 1,
-      totalCount: (m.totalCount || 0) + 1
+      todayCount: derived?.todayCount ?? 1,
+      totalCount: derived?.totalCount ?? 1
     };
     return updatedMistake;
   });
-
-  const entry: LedgerEntry = {
-    id: nextLedgerId(state.ledger, nowMs),
-    title: target.title,
-    amount: -cost,
-    at
-  };
 
   const nextRaw: HostState = {
     ...state,
@@ -1749,7 +1873,7 @@ export function triggerMistake(
     streak: 0,
     coins: round2(state.coins - cost),
     mistakes: nextMistakes,
-    ledger: [...state.ledger, entry]
+    ledger: nextLedger
   };
   const checked = enforceEligibility(nextRaw);
   return {
@@ -1841,6 +1965,15 @@ export function triggerMistakeOnRecord(
 
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
+  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  const entry: LedgerEntry = {
+    id: nextLedgerId(ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at
+  };
+  const nextLedger = [...ledger, entry];
+  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(target.id);
   const rawMistakes = Array.isArray(rawState.mistakes)
     ? (rawState.mistakes as Record<string, unknown>[])
     : [];
@@ -1848,8 +1981,8 @@ export function triggerMistakeOnRecord(
   const nextMistakes = mistakes.map((m, idx) => {
     const rawBase = rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
     if (m.id !== target.id) return rawBase;
-    const nextTodayCount = (m.todayDate === today ? Number(m.todayCount) || 0 : 0) + 1;
-    const nextTotalCount = (Number(m.totalCount) || 0) + 1;
+    const nextTodayCount = derived?.todayCount ?? 1;
+    const nextTotalCount = derived?.totalCount ?? 1;
     updatedMistake = {
       ...m,
       cost,
@@ -1868,13 +2001,6 @@ export function triggerMistakeOnRecord(
     };
   });
 
-  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
-  const entry: LedgerEntry = {
-    id: nextLedgerId(ledger, nowMs),
-    title: target.title,
-    amount: -cost,
-    at
-  };
   const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
   const nextCoins = round2(coins - cost);
   const nextRaw: Record<string, unknown> = {
@@ -1883,7 +2009,7 @@ export function triggerMistakeOnRecord(
     streak: 0,
     mistakesTouched: true,
     mistakes: nextMistakes,
-    ledger: [...ledger, entry]
+    ledger: nextLedger
   };
   const enforced = enforceEligibilityOnRecord(nextRaw);
   return { state: enforced, mistake: updatedMistake, entry, coins: nextCoins };

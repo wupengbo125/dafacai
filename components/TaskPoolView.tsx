@@ -5,6 +5,7 @@ import {
   ALL_WEEKDAYS,
   WEEKDAY_OPTIONS,
   calcTaskReward,
+  deriveTaskLedgerStats,
   formatCooldownRemaining,
   formatIntervalLabel,
   getTaskCooldownRemainingMs,
@@ -12,8 +13,8 @@ import {
   getTaskTimeWindows,
   round2,
   taskTimeWindowsLabel,
-  todayStr,
   weekdaysLabel,
+  type LedgerEntry,
   type RepeatMode,
   type TaskItem,
   type TimeWindow
@@ -37,6 +38,7 @@ export interface TaskFormPayload {
 
 interface TaskPoolViewProps {
   tasks: TaskItem[];
+  ledger: LedgerEntry[];
   currentTaskId: number | null;
   deferredTaskIds: number[];
   onAddTask: (payload: TaskFormPayload) => void;
@@ -465,6 +467,7 @@ function TaskFormModal({
 
 export function TaskPoolView({
   tasks,
+  ledger,
   currentTaskId,
   deferredTaskIds,
   onAddTask,
@@ -547,7 +550,7 @@ export function TaskPoolView({
     closeModal();
   };
 
-  const today = todayStr();
+  const taskStatsById = deriveTaskLedgerStats(tasks, ledger);
   const canSubmit = Boolean(toPayload(formDraft));
 
   return (
@@ -638,15 +641,15 @@ export function TaskPoolView({
                               冷却中 · 剩 {formatCooldownRemaining(cooldownMs)}
                             </span>
                           )}
-                          {task.todayDate === today && (task.todayCount || 0) > 0 && (
+                          {(taskStatsById.get(task.id)?.todayCount ?? 0) > 0 && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-positive-soft text-positive font-hud tabular-hud">
-                              今日 {task.todayCount} 次
+                              今日 {taskStatsById.get(task.id)?.todayCount ?? 0} 次
                             </span>
                           )}
                         </div>
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
                           {timeText} · {dayText} · {durText} · ¥{task.ratePerMin}/分 · 完成{' '}
-                          {task.completedCount || 0} 次
+                          {taskStatsById.get(task.id)?.totalCount ?? 0} 次
                         </div>
                       </div>
 

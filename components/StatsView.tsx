@@ -56,7 +56,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const grouped = Array.from(
     s.entries
       .reduce((map, e) => {
-        const key = e.title || (e.amount > 0 ? '加钱' : '扣钱');
+        const key = e.title.trim() || (e.amount > 0 ? '加钱' : '扣钱');
         const prev = map.get(key) || { title: key, count: 0, total: 0 };
         prev.count += 1;
         prev.total = Math.round((prev.total + e.amount) * 100) / 100;
