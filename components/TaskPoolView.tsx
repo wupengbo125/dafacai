@@ -433,7 +433,7 @@ function TaskFormModal({
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-glow">{title}</span>
               {itemId != null && (
-                <span className="px-1.5 py-0.5 rounded-md bg-panel-sub border border-line-subtle font-hud tabular-hud text-[11px] text-text-muted select-all">
+                <span className="font-hud tabular-hud text-[11px] text-text-muted select-all">
                   #{itemId}
                 </span>
               )}
