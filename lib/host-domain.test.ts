@@ -13,23 +13,30 @@ import {
   deleteLedgerEntry,
   deleteLedgerEntryOnRecord,
   deleteTask,
+  deriveMistakeLedgerStats,
+  deriveTaskLedgerStats,
   editLedgerEntry,
+  editMistake,
   editTask,
   enforceEligibility,
   ensureCurrentDirective,
   getTaskCooldownRemainingMs,
+  groupLedgerEntries,
   isTaskEligible,
   isTaskScheduledNow,
   nextLedgerId,
   normalizeHostState,
+  normalizeLedgerList,
   nowStamp,
   rerollDirective,
+  resolveLedgerEntryTitle,
   summarize,
   summarizeLedgerSimple,
   todayStr,
   triggerMistake,
   triggerMistakeOnRecord,
   type HostState,
+  type LedgerEntry,
   type TaskItem
 } from './host-domain';
 
@@ -374,5 +381,367 @@ describe('Worker record helpers & normalization parity', () => {
     expect(week.income).toBe(100);
     expect(week.outcome).toBe(30);
     expect(week.net).toBe(70);
+  });
+});
+
+describe('day period summary', () => {
+  it('summarizes today, yesterday, older/cross-year days, netDelta, and 24 hourly buckets in UTC+8', () => {
+    const entries: LedgerEntry[] = [
+      { id: 1, title: '早间任务', amount: 100, at: '2026-12-14 08:15' },
+      { id: 2, title: '早间加餐', amount: 25.5, at: '2026-12-14 08:45' },
+      { id: 3, title: '刷短视频', amount: -30, at: '2026-12-14 23:10' },
+      { id: 4, title: '昨日任务', amount: 50, at: '2026-12-13 14:00' },
+      { id: 5, title: '更早任务', amount: 80, at: '2026-12-10 09:00' },
+      { id: 6, title: '去年任务', amount: 40, at: '2025-12-31 19:30' }
+    ];
+
+    const today = summarize(entries, 'day', 0, MON_10_00_CN);
+    expect(today.period).toBe('day');
+    expect(today.offset).toBe(0);
+    expect(today.label).toBe('今日 · 12.14');
+    expect(today.prevLabel).toBe('较昨日');
+    expect(today.income).toBe(125.5);
+    expect(today.incomeCount).toBe(2);
+    expect(today.outcome).toBe(30);
+    expect(today.net).toBe(95.5);
+    expect(today.prevNet).toBe(50);
+    expect(today.netDelta).toBe(45.5);
+    expect(today.buckets).toHaveLength(24);
+    expect(today.buckets[0]).toEqual({
+      key: '2026-12-14 00',
+      label: '0时',
+      income: 0,
+      outcome: 0,
+      net: 0
+    });
+    expect(today.buckets[8]).toEqual({
+      key: '2026-12-14 08',
+      label: '8时',
+      income: 125.5,
+      outcome: 0,
+      net: 125.5
+    });
+    expect(today.buckets[23]).toEqual({
+      key: '2026-12-14 23',
+      label: '23时',
+      income: 0,
+      outcome: 30,
+      net: -30
+    });
+
+    const yesterday = summarize(entries, 'day', -1, MON_10_00_CN);
+    expect(yesterday.label).toBe('昨日 · 12.13');
+    expect(yesterday.prevLabel).toBe('较前日');
+    expect(yesterday.net).toBe(50);
+    expect(yesterday.prevNet).toBe(0);
+    expect(yesterday.netDelta).toBe(50);
+    expect(yesterday.buckets[14].income).toBe(50);
+
+    const older = summarize(entries, 'day', -4, MON_10_00_CN);
+    expect(older.label).toBe('12.10');
+    expect(older.prevLabel).toBe('较前日');
+    expect(older.net).toBe(80);
+
+    // 2026-01-01 09:00 UTC+8 -> offset -1 is 2025-12-31
+    const jan1CN = Date.UTC(2026, 0, 1, 1, 0, 0);
+    const prevYearDay = summarize(entries, 'day', -1, jan1CN);
+    expect(prevYearDay.label).toBe('昨日 · 2025.12.31');
+    expect(prevYearDay.net).toBe(40);
+    expect(prevYearDay.buckets[19].income).toBe(40);
+  });
+});
+
+describe('stable taskId & mistakeId ledger linkage', () => {
+  it('keeps task entries unified under latest title after editTask rename', () => {
+    const t1 = makeTask({
+      id: 101,
+      title: '站桩 20 分钟',
+      ratePerMin: 5,
+      minutes: 20,
+      coins: 100,
+      repeatMode: 'multi',
+      minIntervalMinutes: 0
+    });
+    const s0 = makeState({ tasks: [t1], currentTaskId: 101, ledger: [] });
+
+    const c1 = completeCurrentDirective(s0, { nowMs: MON_10_00_CN });
+    expect(c1).not.toBeNull();
+    expect(c1!.entry.taskId).toBe(101);
+
+    const renamed = editTask(c1!.state, 101, {
+      title: '站桩 30 分钟',
+      desc: t1.desc,
+      minutes: 30,
+      ratePerMin: 5,
+      startTime: '06:00',
+      endTime: '23:00',
+      timeWindows: [{ startTime: '06:00', endTime: '23:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi',
+      minIntervalMinutes: 0
+    });
+    expect(renamed.ledger[0].taskId).toBe(101);
+    expect(renamed.ledger[0].title).toBe('站桩 30 分钟');
+
+    const readyAgain: HostState = { ...renamed, currentTaskId: 101 };
+    const c2 = completeCurrentDirective(readyAgain, { nowMs: MON_10_00_CN + 60_000 });
+    expect(c2).not.toBeNull();
+    expect(c2!.entry.taskId).toBe(101);
+
+    const summary = summarize(c2!.state.ledger, 'day', 0, MON_10_00_CN + 60_000);
+    const groups = groupLedgerEntries(summary.entries, c2!.state.tasks, c2!.state.mistakes);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toEqual({
+      key: 'task:101',
+      title: '站桩 30 分钟',
+      count: 2,
+      total: 250,
+      taskId: 101
+    });
+    for (const entry of summary.entries) {
+      expect(resolveLedgerEntryTitle(entry, c2!.state.tasks, c2!.state.mistakes)).toBe(
+        '站桩 30 分钟'
+      );
+    }
+  });
+
+  it('backfills legacy unlinked ledger entries in normalizeHostState and editTask', () => {
+    const normalized = normalizeHostState(
+      {
+        poolVer: 5,
+        tasks: [makeTask({ id: 101, title: '晨读' }), makeTask({ id: 102, title: '重复名' }), makeTask({ id: 103, title: '重复名' })],
+        mistakes: [{ id: 1, title: '晚睡', cost: 50 }],
+        ledger: [
+          { id: 1, title: '晨读', amount: 100, at: '2026-12-14 08:00' },
+          { id: 2, title: '重复名', amount: 50, at: '2026-12-14 09:00' },
+          { id: 3, title: '晚睡', amount: -50, at: '2026-12-14 23:30' }
+        ]
+      },
+      { nowMs: MON_10_00_CN, rng: () => 0 }
+    );
+    expect(normalized.ledger[0].taskId).toBe(101);
+    expect(normalized.ledger[1].taskId).toBeUndefined();
+    expect(normalized.ledger[2].mistakeId).toBe(1);
+
+    // Also verify editTask backfills a legacy unlinked entry directly
+    const legacyState = makeState({
+      tasks: [makeTask({ id: 101, title: '旧晨读' })],
+      ledger: [{ id: 10, title: '旧晨读', amount: 60, at: '2026-12-14 07:30' }]
+    });
+    const renamed = editTask(legacyState, 101, {
+      title: '新晨读',
+      desc: '',
+      minutes: 20,
+      ratePerMin: 5,
+      startTime: '06:00',
+      endTime: '23:00',
+      timeWindows: [{ startTime: '06:00', endTime: '23:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'once',
+      minIntervalMinutes: 1440
+    });
+    expect(renamed.ledger[0].taskId).toBe(101);
+    expect(renamed.ledger[0].title).toBe('新晨读');
+  });
+
+  it('links mistakes across editMistake rename and preserves IDs in Worker helpers and normalizeLedgerList', () => {
+    const s0 = makeState({
+      mistakes: [{ id: 7, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }],
+      ledger: []
+    });
+    const t1 = triggerMistake(s0, { id: 7 }, { nowMs: MON_10_00_CN });
+    expect(t1.ok).toBe(true);
+    if (!t1.ok) return;
+    expect(t1.entry.mistakeId).toBe(7);
+
+    const renamed = editMistake(t1.state, 7, { title: '无目的刷手机', cost: 40 });
+    expect(renamed.ledger[0].mistakeId).toBe(7);
+    expect(renamed.ledger[0].title).toBe('无目的刷手机');
+
+    const t2 = triggerMistake(renamed, { id: 7 }, { nowMs: MON_10_00_CN + 60_000 });
+    expect(t2.ok).toBe(true);
+    if (!t2.ok) return;
+
+    const summary = summarize(t2.state.ledger, 'day', 0, MON_10_00_CN + 60_000);
+    const groups = groupLedgerEntries(summary.entries, t2.state.tasks, t2.state.mistakes);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toEqual({
+      key: 'mistake:7',
+      title: '无目的刷手机',
+      count: 2,
+      total: -70,
+      mistakeId: 7
+    });
+
+    const workerRes = triggerMistakeOnRecord(
+      {
+        coins: 100,
+        streak: 1,
+        ledger: [{ id: 1, title: '任务', amount: 50, at: '2026-12-14 08:00', taskId: 101 }],
+        mistakes: [{ id: 7, title: '无目的刷手机', cost: 40 }]
+      },
+      { id: 7 },
+      { nowMs: MON_10_00_CN }
+    );
+    expect('error' in workerRes).toBe(false);
+    if ('error' in workerRes) return;
+    expect(workerRes.entry.mistakeId).toBe(7);
+
+    const hydrated = normalizeLedgerList(workerRes.state.ledger, MON_10_00_CN);
+    expect(hydrated[0].taskId).toBe(101);
+    expect(hydrated[1].mistakeId).toBe(7);
+  });
+
+  it('re-links an orphaned legacy entry to the task when manually renamed to match the current task title', () => {
+    const task = makeTask({ id: 7, title: '深度专注 Carefree' });
+    const state = makeState({
+      tasks: [task],
+      ledger: [
+        { id: 1, title: '深度专注核心项目', amount: 450, at: '2026-12-13 09:00' },
+        { id: 2, title: '深度专注 Carefree', amount: 450, at: '2026-12-14 09:00', taskId: 7 }
+      ]
+    });
+    const edited = editLedgerEntry(state, 1, { title: '深度专注 Carefree', amount: 450 });
+    expect(edited).not.toBeNull();
+    expect(edited!.state.ledger[0].taskId).toBe(7);
+    const groups = groupLedgerEntries(edited!.state.ledger, edited!.state.tasks, edited!.state.mistakes);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ key: 'task:7', title: '深度专注 Carefree', count: 2, total: 900 });
+  });
+
+  it('preserves taskId on amount-only editLedgerEntry and detaches on manual title override', () => {
+    const s0 = makeState({
+      tasks: [makeTask({ id: 101, title: '深度工作' })],
+      ledger: [{ id: 1, title: '深度工作', amount: 100, at: '2026-12-14 09:00', taskId: 101 }]
+    });
+
+    const amountOnly = editLedgerEntry(s0, 1, { title: '深度工作', amount: 120 });
+    expect(amountOnly).not.toBeNull();
+    expect(amountOnly!.state.ledger[0].taskId).toBe(101);
+    expect(amountOnly!.state.ledger[0].amount).toBe(120);
+
+    const titleOverride = editLedgerEntry(amountOnly!.state, 1, { title: '特殊奖金', amount: 120 });
+    expect(titleOverride).not.toBeNull();
+    expect(titleOverride!.state.ledger[0].taskId).toBeUndefined();
+    expect(titleOverride!.state.ledger[0].title).toBe('特殊奖金');
+  });
+
+  it('keeps deleted task entries grouped by taskId with their preserved newest title', () => {
+    const entries: LedgerEntry[] = [
+      { id: 2, title: '已删任务(新版)', amount: 150, at: '2026-12-14 11:00', taskId: 999 },
+      { id: 1, title: '已删任务(旧版)', amount: 100, at: '2026-12-14 09:00', taskId: 999 }
+    ];
+    const groups = groupLedgerEntries(entries, [], []);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toEqual({
+      key: 'task:999',
+      title: '已删任务(新版)',
+      count: 2,
+      total: 250,
+      taskId: 999
+    });
+  });
+});
+
+describe('single-source-of-truth ledger-derived counts for mistakes & tasks', () => {
+  it('matches groupLedgerEntries 1-to-1 across trigger, revoke, manual entry, title override, cost change, and rename', () => {
+    const TUE_10_00_CN = MON_10_00_CN + 24 * 3600_000;
+    let s = makeState({
+      mistakes: [
+        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 99, totalCount: 999 },
+        { id: 2, title: '刷短视频', cost: 100, todayDate: '', todayCount: 5, totalCount: 17 }
+      ],
+      ledger: []
+    });
+
+    const y1 = triggerMistake(s, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(y1.ok).toBe(true);
+    if (!y1.ok) return;
+    s = y1.state;
+
+    const t1 = triggerMistake(s, { id: 1 }, { nowMs: TUE_10_00_CN });
+    expect(t1.ok).toBe(true);
+    if (!t1.ok) return;
+    s = t1.state;
+
+    s = editMistake(s, 1, { title: '晚睡', cost: 100 });
+    const t2 = triggerMistake(s, { id: 1 }, { nowMs: TUE_10_00_CN + 60_000 });
+    expect(t2.ok).toBe(true);
+    if (!t2.ok) return;
+    s = t2.state;
+
+    let derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 60_000);
+    expect(derived.byId.get(1)).toEqual({ todayCount: 2, todayCost: 150, totalCount: 3, totalCost: 200 });
+    expect(derived.byId.get(2)).toEqual({ todayCount: 0, todayCost: 0, totalCount: 0, totalCost: 0 });
+    expect(derived.todayHits).toBe(2);
+    expect(derived.todayCost).toBe(150);
+
+    // Revoke one entry -> MistakeView and StatsView stay identical
+    s = deleteLedgerEntry(s, t2.entry.id)!.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 60_000);
+    let groups = groupLedgerEntries(s.ledger, s.tasks, s.mistakes);
+    expect(groups.find((g) => g.mistakeId === 1)?.count).toBe(derived.byId.get(1)?.totalCount);
+    expect(derived.byId.get(1)?.todayCount).toBe(1);
+    expect(derived.todayCost).toBe(50);
+
+    // Manual deduction with same title merges into the exact same group in both views
+    const manual = addLedgerEntry(s, { title: '晚睡', amount: -80 }, { nowMs: TUE_10_00_CN + 120_000 });
+    s = manual.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    groups = groupLedgerEntries(s.ledger, s.tasks, s.mistakes);
+    expect(groups.filter((g) => g.title === '晚睡')).toHaveLength(1);
+    expect(groups.find((g) => g.mistakeId === 1)?.count).toBe(3);
+    expect(derived.byId.get(1)?.totalCount).toBe(3);
+    expect(derived.byId.get(1)?.todayCount).toBe(2);
+    expect(derived.todayCost).toBe(130);
+
+    // Title override detaches from mistake in both views
+    s = editLedgerEntry(s, manual.entry.id, { title: '大违纪', amount: -3000 })!.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    groups = groupLedgerEntries(s.ledger, s.tasks, s.mistakes);
+    expect(groups.find((g) => g.mistakeId === 1)?.count).toBe(2);
+    expect(derived.byId.get(1)?.totalCount).toBe(2);
+
+    // Rename mistake -> both views stay unified under new title
+    s = editMistake(s, 1, { title: '熬夜', cost: 100 });
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    groups = groupLedgerEntries(s.ledger, s.tasks, s.mistakes);
+    expect(groups.find((g) => g.mistakeId === 1)).toMatchObject({ title: '熬夜', count: 2 });
+    expect(derived.byId.get(1)?.totalCount).toBe(2);
+  });
+
+  it('derives task counts via taskId and title fallback in lockstep with groupLedgerEntries', () => {
+    const t1 = makeTask({ id: 101, title: '站桩', repeatMode: 'multi', minIntervalMinutes: 0, completedCount: 50 });
+    let s = makeState({ tasks: [t1], currentTaskId: 101, ledger: [] });
+
+    const c1 = completeCurrentDirective(s, { nowMs: MON_10_00_CN })!;
+    s = { ...c1.state, currentTaskId: 101 };
+    const c2 = completeCurrentDirective(s, { nowMs: MON_10_00_CN + 60_000 })!;
+    s = c2.state;
+
+    expect(deriveTaskLedgerStats(s.tasks, s.ledger, MON_10_00_CN + 60_000).get(101)).toEqual({
+      todayCount: 2,
+      totalCount: 2
+    });
+
+    s = deleteLedgerEntry(s, c2.entry.id)!.state;
+    expect(deriveTaskLedgerStats(s.tasks, s.ledger, MON_10_00_CN + 60_000).get(101)).toEqual({
+      todayCount: 1,
+      totalCount: 1
+    });
+  });
+
+  it('returns ledger-derived counts from triggerMistakeOnRecord even when stored counters are stale', () => {
+    const raw: Record<string, unknown> = {
+      coins: 500,
+      streak: 0,
+      ledger: [{ id: 1, title: '晚睡', amount: -50, at: '2026-12-13 23:00' }],
+      mistakes: [{ id: 1, title: '晚睡', cost: 100, todayDate: '2026-12-14', todayCount: 8, totalCount: 88 }]
+    };
+    const res = triggerMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.mistake.todayCount).toBe(1);
+    expect(res.mistake.totalCount).toBe(2);
   });
 });

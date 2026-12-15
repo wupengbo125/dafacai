@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { todayStr, type MistakeItem } from '@/lib/host-data';
+import { deriveMistakeLedgerStats, type LedgerEntry, type MistakeItem } from '@/lib/host-data';
 import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { useModalEffects } from '@/components/useModalEffects';
 
 interface MistakeViewProps {
   mistakes: MistakeItem[];
+  ledger: LedgerEntry[];
   onTrigger: (id: number) => void;
   onAdd: (title: string, cost: number) => void;
   onEdit: (id: number, title: string, cost: number) => void;
@@ -22,6 +23,7 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
 
 export function MistakeView({
   mistakes,
+  ledger,
   onTrigger,
   onAdd,
   onEdit,
@@ -33,15 +35,7 @@ export function MistakeView({
   const [formTitle, setFormTitle] = useState('');
   const [formCost, setFormCost] = useState('20');
 
-  const today = todayStr();
-  const todayHits = mistakes.reduce(
-    (sum, m) => sum + (m.todayDate === today ? m.todayCount || 0 : 0),
-    0
-  );
-  const todayCost = mistakes.reduce(
-    (sum, m) => sum + (m.todayDate === today ? (m.todayCount || 0) * m.cost : 0),
-    0
-  );
+  const { byId: statsById, todayHits, todayCost } = deriveMistakeLedgerStats(mistakes, ledger);
 
   const openAddModal = () => {
     setOpenSwipeId(null);
@@ -114,8 +108,9 @@ export function MistakeView({
             >
               {mistakes.map((item) => {
                 const rowId = String(item.id);
-                const countToday = item.todayDate === today ? item.todayCount || 0 : 0;
-                const total = item.totalCount || 0;
+                const itemStats = statsById.get(item.id);
+                const countToday = itemStats?.todayCount ?? 0;
+                const total = itemStats?.totalCount ?? 0;
                 const swipeActions: SwipeAction[] = [
                   {
                     key: 'edit',

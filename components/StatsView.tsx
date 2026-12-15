@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import {
-  round2,
+  groupLedgerEntries,
+  resolveLedgerEntryTitle,
   summarize,
   type HostState,
   type LedgerEntry,
@@ -18,6 +19,7 @@ interface StatsViewProps {
 }
 
 const PERIOD_TABS: { key: ReportPeriod; label: string }[] = [
+  { key: 'day', label: '日' },
   { key: 'week', label: '周' },
   { key: 'month', label: '月' },
   { key: 'year', label: '年' },
@@ -53,18 +55,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
         ? s.entries.filter((e) => e.amount > 0)
         : s.entries.filter((e) => e.amount < 0);
 
-  const grouped = Array.from(
-    s.entries
-      .reduce((map, e) => {
-        const key = e.title || (e.amount > 0 ? '加钱' : '扣钱');
-        const prev = map.get(key) || { title: key, count: 0, total: 0 };
-        prev.count += 1;
-        prev.total = Math.round((prev.total + e.amount) * 100) / 100;
-        map.set(key, prev);
-        return map;
-      }, new Map<string, { title: string; count: number; total: number }>())
-      .values()
-  ).sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+  const grouped = groupLedgerEntries(s.entries, state.tasks, state.mistakes);
 
   const maxGroupedAbs = Math.max(1, ...grouped.map((g) => Math.abs(g.total)));
 
@@ -75,6 +66,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
   const showBucketLabel = (idx: number, total: number): boolean => {
     if (total <= 7) return true;
+    if (period === 'day') return idx === 0 || idx === 6 || idx === 12 || idx === 18 || idx === 23;
     if (period === 'year') return idx === 0 || idx === 3 || idx === 6 || idx === 9 || idx === 11;
     if (period === 'month') return idx === 0 || idx === 9 || idx === 19 || idx === total - 1;
     return idx === 0 || idx === total - 1 || idx === Math.floor(total / 2);
@@ -91,7 +83,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const startEdit = (e: LedgerEntry) => {
     setOpenSwipeId(null);
     setEditingId(e.id);
-    setEditTitle(e.title);
+    setEditTitle(resolveLedgerEntryTitle(e, state.tasks, state.mistakes));
     setEditAmount(String(Math.abs(e.amount)));
     setEditSign(e.amount >= 0 ? 1 : -1);
   };
@@ -115,7 +107,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
       {/* 面板一：周期总览与收支分布 */}
       <div className="hud-frame-wrap">
         <div className="hud-frame-body p-4 space-y-3.5">
-          <div className="grid grid-cols-4 gap-1 bg-panel-sub border border-line rounded-xl p-1 text-xs">
+          <div className="grid grid-cols-5 gap-1 bg-panel-sub border border-line rounded-xl p-1 text-xs">
             {PERIOD_TABS.map((tab) => {
               const active = period === tab.key;
               return (
@@ -356,7 +348,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   const isPos = g.total >= 0;
                   return (
                     <div
-                      key={g.title}
+                      key={g.key}
                       className="rounded-xl bg-panel-sub/70 border border-line px-3 py-2.5 space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2 text-sm">
@@ -451,7 +443,9 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                         >
                           <div className="py-1.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-sm font-medium text-text-main truncate">{e.title}</div>
+                              <div className="text-sm font-medium text-text-main truncate">
+                                {resolveLedgerEntryTitle(e, state.tasks, state.mistakes)}
+                              </div>
                               <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
                                 {e.at}
                               </div>

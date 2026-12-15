@@ -109,6 +109,8 @@ export interface LedgerEntry {
   title: string;
   amount: number; // 带符号，正为加钱，负为扣钱
   at: string; // YYYY-MM-DD HH:mm (UTC+8)
+  taskId?: number;
+  mistakeId?: number;
 }
 
 export interface DemeritItem {
@@ -285,7 +287,8 @@ export const DEFAULT_MISTAKES: MistakeItem[] = [
 const CN_OFFSET_MS = 8 * 3600_000;
 
 export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
+  const r = Math.round(n * 100) / 100;
+  return r === 0 ? 0 : r;
 }
 
 function pad2(n: number): string {
@@ -803,6 +806,12 @@ export function sortLedgerDesc(list: LedgerEntry[]): LedgerEntry[] {
   });
 }
 
+function parsePositiveIntId(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 export function normalizeLedgerList(raw: unknown, nowMs: number = Date.now()): LedgerEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -816,12 +825,17 @@ export function normalizeLedgerList(raw: unknown, nowMs: number = Date.now()): L
           : e.type
             ? -Math.abs(safeAmount)
             : safeAmount;
-      return {
+      const entry: LedgerEntry = {
         id: Number.isFinite(Number(e.id)) ? Number(e.id) : nowMs + idx,
         title: String(e.title ?? ''),
         amount: round2(amount),
         at: String(e.at ?? '')
       };
+      const taskId = parsePositiveIntId(e.taskId);
+      const mistakeId = parsePositiveIntId(e.mistakeId);
+      if (taskId !== undefined) entry.taskId = taskId;
+      if (mistakeId !== undefined) entry.mistakeId = mistakeId;
+      return entry;
     });
 }
 
@@ -876,7 +890,7 @@ export function backfillLedger(state: HostState): HostState {
   };
 }
 
-export type ReportPeriod = 'week' | 'month' | 'year' | 'all';
+export type ReportPeriod = 'day' | 'week' | 'month' | 'year' | 'all';
 
 export interface ReportBucket {
   key: string;
@@ -914,6 +928,14 @@ function calcLedgerTotals(entries: LedgerEntry[]) {
 
 function toUTCDateKey(d: Date): string {
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
+function dayRangeCN(nowMs: number, offset: number) {
+  const cn = getCNDate(nowMs);
+  const target = new Date(
+    Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate() + offset)
+  );
+  return { target, dateKey: toUTCDateKey(target) };
 }
 
 function weekRangeCN(nowMs: number, offset: number) {
@@ -998,7 +1020,40 @@ export function summarize(
   let prevLabel = '';
   const buckets: ReportBucket[] = [];
 
-  if (period === 'week') {
+  if (period === 'day') {
+    const cur = dayRangeCN(nowMs, safeOffset);
+    const prev = dayRangeCN(nowMs, safeOffset - 1);
+    startKey = cur.dateKey;
+    endKey = cur.dateKey;
+    prevStartKey = prev.dateKey;
+    prevEndKey = prev.dateKey;
+    const yrPrefix =
+      cur.target.getUTCFullYear() !== cnNow.getUTCFullYear() ? `${cur.target.getUTCFullYear()}.` : '';
+    const dayStr = `${yrPrefix}${cur.target.getUTCMonth() + 1}.${pad2(cur.target.getUTCDate())}`;
+    label = safeOffset === 0 ? `今日 · ${dayStr}` : safeOffset === -1 ? `昨日 · ${dayStr}` : dayStr;
+    prevLabel = safeOffset === 0 ? '较昨日' : '较前日';
+
+    const dayEntries = indexed.filter((x) => x.dk === cur.dateKey).map((x) => x.entry);
+    const hourly: LedgerEntry[][] = Array.from({ length: 24 }, () => []);
+    for (const entry of dayEntries) {
+      const m = (entry.at || '').match(/\s(\d{1,2}):\d{2}/);
+      if (!m) continue;
+      const h = Number(m[1]);
+      if (Number.isInteger(h) && h >= 0 && h <= 23) {
+        hourly[h].push(entry);
+      }
+    }
+    for (let h = 0; h < 24; h++) {
+      const t = calcLedgerTotals(hourly[h]);
+      buckets.push({
+        key: `${cur.dateKey} ${pad2(h)}`,
+        label: `${h}时`,
+        income: t.income,
+        outcome: t.outcome,
+        net: t.net
+      });
+    }
+  } else if (period === 'week') {
     const cur = weekRangeCN(nowMs, safeOffset);
     const prev = weekRangeCN(nowMs, safeOffset - 1);
     startKey = cur.startKey;
@@ -1073,6 +1128,172 @@ export function summarize(
     buckets,
     entries
   };
+}
+
+export interface LedgerGroupSummary {
+  key: string;
+  title: string;
+  count: number;
+  total: number;
+  taskId?: number;
+  mistakeId?: number;
+}
+
+export function resolveLedgerEntryTitle(
+  entry: LedgerEntry,
+  tasks: Pick<TaskItem, 'id' | 'title'>[],
+  mistakes: Pick<MistakeItem, 'id' | 'title'>[]
+): string {
+  if (entry.taskId !== undefined) {
+    const task = tasks.find((t) => t.id === entry.taskId);
+    if (task) return task.title;
+  }
+  if (entry.mistakeId !== undefined) {
+    const mistake = mistakes.find((m) => m.id === entry.mistakeId);
+    if (mistake) return mistake.title;
+  }
+  return entry.title || (entry.amount > 0 ? '加钱' : '扣钱');
+}
+
+export function groupLedgerEntries(
+  entries: LedgerEntry[],
+  tasks: Pick<TaskItem, 'id' | 'title'>[],
+  mistakes: Pick<MistakeItem, 'id' | 'title'>[]
+): LedgerGroupSummary[] {
+  const uniqueTaskByTitle = buildUniqueTitleIdMap(tasks);
+  const uniqueMistakeByTitle = buildUniqueTitleIdMap(mistakes);
+  const map = new Map<string, LedgerGroupSummary>();
+  for (const e of entries) {
+    const resolvedTitle = resolveLedgerEntryTitle(e, tasks, mistakes);
+    const trimmedTitle = e.title.trim();
+    const effectiveTaskId =
+      e.taskId !== undefined
+        ? e.taskId
+        : e.mistakeId === undefined && e.amount > 0 && trimmedTitle
+          ? uniqueTaskByTitle.get(trimmedTitle)
+          : undefined;
+    const effectiveMistakeId =
+      e.mistakeId !== undefined
+        ? e.mistakeId
+        : e.taskId === undefined && e.amount < 0 && trimmedTitle
+          ? uniqueMistakeByTitle.get(trimmedTitle)
+          : undefined;
+    const key =
+      effectiveTaskId !== undefined
+        ? `task:${effectiveTaskId}`
+        : effectiveMistakeId !== undefined
+          ? `mistake:${effectiveMistakeId}`
+          : `title:${resolvedTitle.trim() || (e.amount > 0 ? '加钱' : '扣钱')}`;
+    const prev = map.get(key);
+    if (prev) {
+      prev.count += 1;
+      prev.total = round2(prev.total + e.amount);
+    } else {
+      const group: LedgerGroupSummary = {
+        key,
+        title: resolvedTitle,
+        count: 1,
+        total: round2(e.amount)
+      };
+      if (effectiveTaskId !== undefined) group.taskId = effectiveTaskId;
+      if (effectiveMistakeId !== undefined) group.mistakeId = effectiveMistakeId;
+      map.set(key, group);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+}
+
+export interface MistakeDerivedStats {
+  todayCount: number;
+  todayCost: number;
+  totalCount: number;
+  totalCost: number;
+}
+
+export interface MistakeLedgerStatsSummary {
+  byId: Map<number, MistakeDerivedStats>;
+  todayHits: number;
+  todayCost: number;
+}
+
+export function deriveMistakeLedgerStats(
+  mistakes: Pick<MistakeItem, 'id' | 'title'>[],
+  ledger: LedgerEntry[],
+  nowMs: number = Date.now()
+): MistakeLedgerStatsSummary {
+  const todayKey = dateKeyCN(nowMs);
+  const byId = new Map<number, MistakeDerivedStats>();
+  const validIds = new Set<number>();
+  const uniqueByTitle = buildUniqueTitleIdMap(mistakes);
+  for (const m of mistakes) {
+    validIds.add(m.id);
+    byId.set(m.id, { todayCount: 0, todayCost: 0, totalCount: 0, totalCost: 0 });
+  }
+
+  let todayHits = 0;
+  let todayCost = 0;
+  for (const e of ledger) {
+    let matchedId: number | undefined;
+    if (e.mistakeId !== undefined && validIds.has(e.mistakeId)) {
+      matchedId = e.mistakeId;
+    } else if (e.mistakeId === undefined && e.taskId === undefined && e.amount < 0) {
+      const key = e.title.trim();
+      if (key) matchedId = uniqueByTitle.get(key);
+    }
+    if (matchedId === undefined) continue;
+
+    const stats = byId.get(matchedId)!;
+    const cost = Math.abs(e.amount);
+    stats.totalCount += 1;
+    stats.totalCost = round2(stats.totalCost + cost);
+    if (entryDateKey(e.at) === todayKey) {
+      stats.todayCount += 1;
+      stats.todayCost = round2(stats.todayCost + cost);
+      todayHits += 1;
+      todayCost = round2(todayCost + cost);
+    }
+  }
+
+  return { byId, todayHits, todayCost };
+}
+
+export interface TaskDerivedStats {
+  todayCount: number;
+  totalCount: number;
+}
+
+export function deriveTaskLedgerStats(
+  tasks: Pick<TaskItem, 'id' | 'title'>[],
+  ledger: LedgerEntry[],
+  nowMs: number = Date.now()
+): Map<number, TaskDerivedStats> {
+  const todayKey = dateKeyCN(nowMs);
+  const byId = new Map<number, TaskDerivedStats>();
+  const validIds = new Set<number>();
+  const uniqueByTitle = buildUniqueTitleIdMap(tasks);
+  for (const t of tasks) {
+    validIds.add(t.id);
+    byId.set(t.id, { todayCount: 0, totalCount: 0 });
+  }
+
+  for (const e of ledger) {
+    let matchedId: number | undefined;
+    if (e.taskId !== undefined && validIds.has(e.taskId)) {
+      matchedId = e.taskId;
+    } else if (e.taskId === undefined && e.mistakeId === undefined && e.amount > 0) {
+      const key = e.title.trim();
+      if (key) matchedId = uniqueByTitle.get(key);
+    }
+    if (matchedId === undefined) continue;
+
+    const stats = byId.get(matchedId)!;
+    stats.totalCount += 1;
+    if (entryDateKey(e.at) === todayKey) {
+      stats.todayCount += 1;
+    }
+  }
+
+  return byId;
 }
 
 // ── 默认状态与完整归一化 ──────────────────────────────────────────
@@ -1325,7 +1546,53 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
     merged.rerollLockedId = null;
   }
 
-  return enforceEligibility(backfillLedger(merged)).state;
+  return enforceEligibility(backfillLedgerLinks(backfillLedger(merged))).state;
+}
+
+function buildUniqueTitleIdMap(items: { id: number; title: string }[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const ids = new Map<string, number>();
+  for (const item of items) {
+    const key = item.title.trim();
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    ids.set(key, item.id);
+  }
+  const unique = new Map<string, number>();
+  for (const [key, count] of counts.entries()) {
+    if (count === 1) {
+      const id = ids.get(key);
+      if (id !== undefined) unique.set(key, id);
+    }
+  }
+  return unique;
+}
+
+function backfillLedgerLinks(state: HostState): HostState {
+  if (!state.ledger.length) return state;
+  const uniqueTaskByTitle = buildUniqueTitleIdMap(state.tasks);
+  const uniqueMistakeByTitle = buildUniqueTitleIdMap(state.mistakes);
+  let changed = false;
+  const nextLedger = state.ledger.map((entry) => {
+    if (entry.taskId !== undefined || entry.mistakeId !== undefined) return entry;
+    const key = entry.title.trim();
+    if (!key) return entry;
+    if (entry.amount > 0) {
+      const matchedTaskId = uniqueTaskByTitle.get(key);
+      if (matchedTaskId !== undefined) {
+        changed = true;
+        return { ...entry, taskId: matchedTaskId };
+      }
+    } else if (entry.amount < 0) {
+      const matchedMistakeId = uniqueMistakeByTitle.get(key);
+      if (matchedMistakeId !== undefined) {
+        changed = true;
+        return { ...entry, mistakeId: matchedMistakeId };
+      }
+    }
+    return entry;
+  });
+  return changed ? { ...state, ledger: nextLedger } : state;
 }
 
 // ── 纯状态跃迁函数（所有涉及余额变动的跃迁均自动执行资格兜底） ──────
@@ -1392,7 +1659,8 @@ export function completeCurrentDirective(
     id: nextLedgerId(state.ledger, nowMs),
     title: currentTask.title,
     amount: reward,
-    at
+    at,
+    taskId: currentTask.id
   };
 
   const nextRaw: HostState = {
@@ -1525,6 +1793,29 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
   const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
   const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
   const nextTotalSec = Math.max(0, patch.minutes * 60);
+  const prevTask = state.tasks.find((t) => t.id === id);
+  const prevTitleKey = prevTask?.title.trim() ?? '';
+  const isPrevTitleUnique =
+    Boolean(prevTitleKey) &&
+    state.tasks.filter((t) => t.title.trim() === prevTitleKey).length === 1;
+  const nextLedger =
+    prevTask && prevTask.title !== patch.title
+      ? state.ledger.map((e) => {
+          if (e.taskId === id) {
+            return { ...e, taskId: id, title: patch.title };
+          }
+          if (
+            isPrevTitleUnique &&
+            e.taskId === undefined &&
+            e.mistakeId === undefined &&
+            e.amount > 0 &&
+            e.title.trim() === prevTitleKey
+          ) {
+            return { ...e, taskId: id, title: patch.title };
+          }
+          return e;
+        })
+      : state.ledger;
   return {
     ...state,
     timer:
@@ -1533,7 +1824,8 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
         : state.timer,
     tasks: state.tasks.map((t) =>
       t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
-    )
+    ),
+    ledger: nextLedger
   };
 }
 
@@ -1612,10 +1904,31 @@ export function editLedgerEntry(
   if (!target) return null;
   const amount = round2(patch.amount);
   const diff = amount - target.amount;
+  const resolvedCurrentTitle = resolveLedgerEntryTitle(target, state.tasks, state.mistakes);
+  const titleChanged = patch.title !== resolvedCurrentTitle;
+  const trimmedNextTitle = patch.title.trim();
+  const relinkedTaskId =
+    titleChanged && amount > 0 && trimmedNextTitle
+      ? buildUniqueTitleIdMap(state.tasks).get(trimmedNextTitle)
+      : undefined;
+  const relinkedMistakeId =
+    titleChanged && amount < 0 && trimmedNextTitle
+      ? buildUniqueTitleIdMap(state.mistakes).get(trimmedNextTitle)
+      : undefined;
   const nextRaw: HostState = {
     ...state,
     coins: round2(state.coins + diff),
-    ledger: state.ledger.map((e) => (e.id === id ? { ...e, title: patch.title, amount } : e))
+    ledger: state.ledger.map((e) => {
+      if (e.id !== id) return e;
+      if (titleChanged) {
+        const { taskId: _taskId, mistakeId: _mistakeId, ...rest } = e;
+        const updated: LedgerEntry = { ...rest, title: patch.title, amount };
+        if (relinkedTaskId !== undefined) updated.taskId = relinkedTaskId;
+        else if (relinkedMistakeId !== undefined) updated.mistakeId = relinkedMistakeId;
+        return updated;
+      }
+      return { ...e, title: patch.title, amount };
+    })
   };
   return enforceEligibility(nextRaw);
 }
@@ -1664,12 +1977,36 @@ export function editMistake(
   id: number,
   patch: { title: string; cost: number }
 ): HostState {
+  const prevMistake = state.mistakes.find((m) => m.id === id);
+  const prevTitleKey = prevMistake?.title.trim() ?? '';
+  const isPrevTitleUnique =
+    Boolean(prevTitleKey) &&
+    state.mistakes.filter((m) => m.title.trim() === prevTitleKey).length === 1;
+  const nextLedger =
+    prevMistake && prevMistake.title !== patch.title
+      ? state.ledger.map((e) => {
+          if (e.mistakeId === id) {
+            return { ...e, mistakeId: id, title: patch.title };
+          }
+          if (
+            isPrevTitleUnique &&
+            e.taskId === undefined &&
+            e.mistakeId === undefined &&
+            e.amount < 0 &&
+            e.title.trim() === prevTitleKey
+          ) {
+            return { ...e, mistakeId: id, title: patch.title };
+          }
+          return e;
+        })
+      : state.ledger;
   return {
     ...state,
     mistakesTouched: true,
     mistakes: state.mistakes.map((m) =>
       m.id === id ? { ...m, title: patch.title, cost: round2(Math.abs(patch.cost)) } : m
-    )
+    ),
+    ledger: nextLedger
   };
 }
 
@@ -1723,6 +2060,15 @@ export function triggerMistake(
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
   const hadStreak = state.streak > 0;
+  const entry: LedgerEntry = {
+    id: nextLedgerId(state.ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at,
+    mistakeId: target.id
+  };
+  const nextLedger = [...state.ledger, entry];
+  const derived = deriveMistakeLedgerStats(state.mistakes, nextLedger, nowMs).byId.get(target.id);
   let updatedMistake: MistakeItem = target;
   const nextMistakes = state.mistakes.map((m) => {
     if (m.id !== target.id) return m;
@@ -1730,18 +2076,11 @@ export function triggerMistake(
       ...m,
       cost,
       todayDate: today,
-      todayCount: (m.todayDate === today ? m.todayCount || 0 : 0) + 1,
-      totalCount: (m.totalCount || 0) + 1
+      todayCount: derived?.todayCount ?? 1,
+      totalCount: derived?.totalCount ?? 1
     };
     return updatedMistake;
   });
-
-  const entry: LedgerEntry = {
-    id: nextLedgerId(state.ledger, nowMs),
-    title: target.title,
-    amount: -cost,
-    at
-  };
 
   const nextRaw: HostState = {
     ...state,
@@ -1749,7 +2088,7 @@ export function triggerMistake(
     streak: 0,
     coins: round2(state.coins - cost),
     mistakes: nextMistakes,
-    ledger: [...state.ledger, entry]
+    ledger: nextLedger
   };
   const checked = enforceEligibility(nextRaw);
   return {
@@ -1841,6 +2180,16 @@ export function triggerMistakeOnRecord(
 
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
+  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  const entry: LedgerEntry = {
+    id: nextLedgerId(ledger, nowMs),
+    title: target.title,
+    amount: -cost,
+    at,
+    mistakeId: target.id
+  };
+  const nextLedger = [...ledger, entry];
+  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(target.id);
   const rawMistakes = Array.isArray(rawState.mistakes)
     ? (rawState.mistakes as Record<string, unknown>[])
     : [];
@@ -1848,8 +2197,8 @@ export function triggerMistakeOnRecord(
   const nextMistakes = mistakes.map((m, idx) => {
     const rawBase = rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
     if (m.id !== target.id) return rawBase;
-    const nextTodayCount = (m.todayDate === today ? Number(m.todayCount) || 0 : 0) + 1;
-    const nextTotalCount = (Number(m.totalCount) || 0) + 1;
+    const nextTodayCount = derived?.todayCount ?? 1;
+    const nextTotalCount = derived?.totalCount ?? 1;
     updatedMistake = {
       ...m,
       cost,
@@ -1868,13 +2217,6 @@ export function triggerMistakeOnRecord(
     };
   });
 
-  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
-  const entry: LedgerEntry = {
-    id: nextLedgerId(ledger, nowMs),
-    title: target.title,
-    amount: -cost,
-    at
-  };
   const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
   const nextCoins = round2(coins - cost);
   const nextRaw: Record<string, unknown> = {
@@ -1883,7 +2225,7 @@ export function triggerMistakeOnRecord(
     streak: 0,
     mistakesTouched: true,
     mistakes: nextMistakes,
-    ledger: [...ledger, entry]
+    ledger: nextLedger
   };
   const enforced = enforceEligibilityOnRecord(nextRaw);
   return { state: enforced, mistake: updatedMistake, entry, coins: nextCoins };
