@@ -55,7 +55,11 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
         ? s.entries.filter((e) => e.amount > 0)
         : s.entries.filter((e) => e.amount < 0);
 
-  const grouped = groupLedgerEntries(s.entries, state.tasks, state.mistakes);
+  const allGrouped = groupLedgerEntries(s.entries, state.tasks, state.mistakes);
+  const grouped =
+    filter === 'all'
+      ? allGrouped
+      : groupLedgerEntries(filteredEntries, state.tasks, state.mistakes);
 
   const maxGroupedAbs = Math.max(1, ...grouped.map((g) => Math.abs(g.total)));
 
@@ -326,7 +330,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
-                按条目汇总 (<span className="font-hud tabular-hud">{grouped.length}</span>)
+                按条目汇总 (<span className="font-hud tabular-hud">{allGrouped.length}</span>)
               </button>
               <button
                 type="button"
@@ -341,66 +345,73 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
               </button>
             </div>
 
+            <div className="flex items-center gap-1">
+              {FILTER_TABS.map((f) => {
+                const active = filter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => {
+                      setFilter(f.key);
+                      setOpenSwipeId(null);
+                      setEditingId(null);
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                      active
+                        ? 'bg-primary/15 text-glow font-semibold'
+                        : 'text-text-muted hover:text-text-main'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {detailTab === 'summary' ? (
-              <div className="space-y-2.5">
-                {grouped.map((g) => {
-                  const pct = Math.max(8, Math.round((Math.abs(g.total) / maxGroupedAbs) * 100));
-                  const isPos = g.total >= 0;
-                  return (
-                    <div
-                      key={g.key}
-                      className="rounded-xl bg-panel-sub/70 border border-line px-3 py-2.5 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <div className="min-w-0 flex items-center gap-2">
-                          <span className="font-medium text-text-main truncate">{g.title}</span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-bg border border-line text-text-muted font-hud tabular-hud shrink-0">
-                            {g.count} 次
+              grouped.length === 0 ? (
+                <div className="text-center text-xs text-text-muted py-6 border-t border-line">
+                  该筛选下暂无记录
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {grouped.map((g) => {
+                    const pct = Math.max(8, Math.round((Math.abs(g.total) / maxGroupedAbs) * 100));
+                    const isPos = g.total >= 0;
+                    return (
+                      <div
+                        key={g.key}
+                        className="rounded-xl bg-panel-sub/70 border border-line px-3 py-2.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span className="font-medium text-text-main truncate">{g.title}</span>
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-bg border border-line text-text-muted font-hud tabular-hud shrink-0">
+                              {g.count} 次
+                            </span>
+                          </div>
+                          <span
+                            className={`font-hud tabular-hud font-semibold shrink-0 ${
+                              isPos ? 'text-positive' : 'text-negative'
+                            }`}
+                          >
+                            {isPos ? '+' : '−'}¥{Math.abs(g.total)}
                           </span>
                         </div>
-                        <span
-                          className={`font-hud tabular-hud font-semibold shrink-0 ${
-                            isPos ? 'text-positive' : 'text-negative'
-                          }`}
-                        >
-                          {isPos ? '+' : '−'}¥{Math.abs(g.total)}
-                        </span>
+                        <div className="h-1.5 w-full rounded-full bg-panel-bg overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${isPos ? 'bg-positive/75' : 'bg-negative/75'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-panel-bg overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${isPos ? 'bg-positive/75' : 'bg-negative/75'}`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-1">
-                  {FILTER_TABS.map((f) => {
-                    const active = filter === f.key;
-                    return (
-                      <button
-                        key={f.key}
-                        type="button"
-                        onClick={() => {
-                          setFilter(f.key);
-                          setOpenSwipeId(null);
-                          setEditingId(null);
-                        }}
-                        className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                          active
-                            ? 'bg-primary/15 text-glow font-semibold'
-                            : 'text-text-muted hover:text-text-main'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
                     );
                   })}
                 </div>
+              )
+            ) : (
+              <div className="space-y-2.5">
 
                 {filteredEntries.length === 0 ? (
                   <div className="text-center text-xs text-text-muted py-6 border-t border-line">
