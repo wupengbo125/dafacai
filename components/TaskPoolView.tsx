@@ -393,6 +393,7 @@ function TaskFormFields({
 function TaskFormModal({
   open,
   title,
+  itemId,
   submitLabel,
   draft,
   canSubmit,
@@ -402,6 +403,7 @@ function TaskFormModal({
 }: {
   open: boolean;
   title: string;
+  itemId?: number | null;
   submitLabel: string;
   draft: TaskDraft;
   canSubmit: boolean;
@@ -428,7 +430,14 @@ function TaskFormModal({
           className="hud-frame-body p-4 max-h-[86vh] overflow-y-auto space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-glow">{title}</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-glow">{title}</span>
+              {itemId != null && (
+                <span className="px-1.5 py-0.5 rounded-md bg-panel-sub border border-line-subtle font-hud tabular-hud text-[11px] text-text-muted select-all">
+                  #{itemId}
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={onClose}
@@ -669,6 +678,7 @@ export function TaskPoolView({
       <TaskFormModal
         open={modalMode !== null}
         title={modalMode === 'edit' ? '编辑指令' : '新增指令'}
+        itemId={modalMode === 'edit' ? editingId : null}
         submitLabel={modalMode === 'edit' ? '保存修改' : '添加指令'}
         draft={formDraft}
         canSubmit={canSubmit}

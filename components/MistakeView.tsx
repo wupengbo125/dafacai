@@ -182,9 +182,16 @@ export function MistakeView({
           >
             <form onSubmit={handleModalSubmit} className="hud-frame-body p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-glow">
-                  {modalMode === 'edit' ? '编辑违纪项' : '新增违纪项'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-glow">
+                    {modalMode === 'edit' ? '编辑违纪项' : '新增违纪项'}
+                  </span>
+                  {modalMode === 'edit' && editingId !== null && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-panel-sub border border-line-subtle font-hud tabular-hud text-[11px] text-text-muted select-all">
+                      #{editingId}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={closeModal}
