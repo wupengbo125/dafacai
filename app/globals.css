@@ -311,6 +311,23 @@ body {
   opacity: 0;
 }
 
+.btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
+  background: #f0b44c !important;
+  color: #261804 !important;
+}
+.btn-hud-primary.btn-hud-primary-complete:not(:disabled):hover {
+  background: #f7c86e !important;
+}
+html[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled),
+body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
+  background: #d9941e !important;
+  color: #ffffff !important;
+}
+html[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled):hover,
+body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled):hover {
+  background: #c48214 !important;
+}
+
 .btn-hud-ghost {
   background: var(--ghost-bg);
   border: 1px solid var(--border-strong);

@@ -327,6 +327,7 @@ export function DirectiveTerminal({
   };
 
   const renderActions = (ctaText: string) => {
+    const isReadyToComplete = !needsStartFirst && timerView.canComplete;
     const primaryDisabled =
       haloBurst || isPrepping || (!needsStartFirst && !timerView.canComplete);
     const primaryText = needsStartFirst
@@ -345,7 +346,9 @@ export function DirectiveTerminal({
         type="button"
         disabled={primaryDisabled}
         onClick={needsStartFirst ? handleStartFresh : handleCelebratedComplete}
-        className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
+        className={`btn-hud-primary ${
+          isReadyToComplete ? 'btn-hud-primary-complete' : ''
+        } w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2`}
       >
         {timerView.canComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
         <span>{primaryText}</span>

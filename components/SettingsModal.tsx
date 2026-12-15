@@ -161,10 +161,10 @@ export function SettingsModal({
                             key={opt.key}
                             type="button"
                             onClick={() => onSetThemeMode(opt.key)}
-                            className={`min-h-[34px] py-1 rounded-full text-xs transition-all ${
+                            className={`min-h-[34px] py-1 rounded-full text-xs border ${
                               active
-                                ? 'bg-panel-sub text-text-main font-semibold shadow-sm border border-line'
-                                : 'text-text-muted hover:text-text-main font-medium'
+                                ? 'bg-panel-sub text-text-main font-semibold border-line'
+                                : 'border-transparent text-text-muted hover:text-text-main font-medium'
                             }`}
                           >
                             {opt.label}
@@ -213,10 +213,10 @@ export function SettingsModal({
                             key={tier}
                             type="button"
                             onClick={() => setSkinRarity(tier)}
-                            className={`min-h-[30px] py-1 rounded-full text-xs transition-all ${
+                            className={`min-h-[30px] py-1 rounded-full text-xs border transition-colors ${
                               active
-                                ? 'bg-panel-sub text-text-main font-semibold shadow-sm border border-line'
-                                : 'text-text-muted hover:text-text-main font-medium'
+                                ? 'bg-panel-sub text-text-main font-semibold border-line'
+                                : 'border-transparent text-text-muted hover:text-text-main font-medium'
                             }`}
                           >
                             {RARITY_META[tier].label}
