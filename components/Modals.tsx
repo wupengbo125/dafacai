@@ -235,7 +235,10 @@ export function ManualEntryModal({
 
 export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
   return (
-    <div className="fixed bottom-[84px] left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2">
+    <div
+      className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2"
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 66px)' }}
+    >
       {toasts.map((t) => {
         const borderColor =
           t.type === 'ok'

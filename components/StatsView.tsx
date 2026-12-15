@@ -36,7 +36,7 @@ const FILTER_TABS: { key: LedgerFilter; label: string }[] = [
 ];
 
 export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProps) {
-  const [period, setPeriod] = useState<ReportPeriod>('month');
+  const [period, setPeriod] = useState<ReportPeriod>('day');
   const [offset, setOffset] = useState(0);
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
   const [filter, setFilter] = useState<LedgerFilter>('all');
