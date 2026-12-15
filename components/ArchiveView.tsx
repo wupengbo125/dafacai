@@ -85,6 +85,7 @@ export function ArchiveView({
       ) : subtab === 'mistakes' ? (
         <MistakeView
           mistakes={state.mistakes}
+          ledger={state.ledger}
           onTrigger={onTriggerMistake}
           onAdd={onAddMistake}
           onEdit={onEditMistake}
@@ -93,6 +94,7 @@ export function ArchiveView({
       ) : (
         <TaskPoolView
           tasks={state.tasks}
+          ledger={state.ledger}
           currentTaskId={state.currentTaskId}
           deferredTaskIds={state.deferredTaskIds}
           onAddTask={onAddTask}

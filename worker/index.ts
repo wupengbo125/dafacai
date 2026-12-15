@@ -1,6 +1,7 @@
 import {
   addLedgerEntryOnRecord,
   deleteLedgerEntryOnRecord,
+  deriveMistakeLedgerStats,
   enforceEligibilityOnRecord,
   entryDateKey,
   normalizeLedgerList,
@@ -10,7 +11,6 @@ import {
   round2,
   sortLedgerDesc,
   summarizeLedgerSimple,
-  todayStr,
   triggerMistakeOnRecord
 } from '../lib/host-domain';
 import {
@@ -253,7 +253,7 @@ export default {
         const coins = Number.isFinite(Number(state.coins)) ? round2(Number(state.coins)) : 0;
         const limit = parseLimit(url.searchParams.get('limit'), 10, 50);
         const recentLedger = sortLedgerDesc(ledger).slice(0, limit);
-        const todayKey = todayStr();
+        const mistakeStats = deriveMistakeLedgerStats(mistakes, ledger).byId;
 
         return json({
           ok: true,
@@ -264,13 +264,16 @@ export default {
           today: summarizeLedgerSimple(ledger, 'today'),
           week: summarizeLedgerSimple(ledger, 'week'),
           month: summarizeLedgerSimple(ledger, 'month'),
-          mistakes: mistakes.map((m) => ({
-            id: Number(m.id),
-            title: String(m.title || ''),
-            cost: round2(Math.abs(Number(m.cost) || 0)),
-            todayCount: m.todayDate === todayKey ? Number(m.todayCount) || 0 : 0,
-            totalCount: Number(m.totalCount) || 0
-          })),
+          mistakes: mistakes.map((m) => {
+            const derived = mistakeStats.get(m.id);
+            return {
+              id: Number(m.id),
+              title: String(m.title || ''),
+              cost: round2(Math.abs(Number(m.cost) || 0)),
+              todayCount: derived?.todayCount ?? 0,
+              totalCount: derived?.totalCount ?? 0
+            };
+          }),
           recentLedger,
           updatedAt
         });

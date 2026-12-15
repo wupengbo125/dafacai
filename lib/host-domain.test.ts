@@ -13,7 +13,10 @@ import {
   deleteLedgerEntry,
   deleteLedgerEntryOnRecord,
   deleteTask,
+  deriveMistakeLedgerStats,
+  deriveTaskLedgerStats,
   editLedgerEntry,
+  editMistake,
   editTask,
   enforceEligibility,
   ensureCurrentDirective,
@@ -374,5 +377,125 @@ describe('Worker record helpers & normalization parity', () => {
     expect(week.income).toBe(100);
     expect(week.outcome).toBe(30);
     expect(week.net).toBe(70);
+  });
+});
+
+describe('single-source-of-truth ledger-derived counts for mistakes & tasks', () => {
+  it('derives mistake today/total counts and actual todayCost from ledger across trigger, revoke, edit, rename, and manual entry', () => {
+    const TUE_10_00_CN = MON_10_00_CN + 24 * 3600_000;
+    let s = makeState({
+      mistakes: [
+        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 99, totalCount: 999 },
+        { id: 2, title: '刷短视频', cost: 100, todayDate: '', todayCount: 5, totalCount: 17 }
+      ],
+      ledger: []
+    });
+
+    // Yesterday trigger at cost 50
+    const y1 = triggerMistake(s, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(y1.ok).toBe(true);
+    if (!y1.ok) return;
+    s = y1.state;
+
+    // Today trigger #1 at cost 50
+    const t1 = triggerMistake(s, { id: 1 }, { nowMs: TUE_10_00_CN });
+    expect(t1.ok).toBe(true);
+    if (!t1.ok) return;
+    s = t1.state;
+
+    // Raise cost to 100 and trigger #2 today -> todayCost must be 50 + 100 = 150, not 2 * 100
+    s = editMistake(s, 1, { title: '晚睡', cost: 100 });
+    const t2 = triggerMistake(s, { id: 1 }, { nowMs: TUE_10_00_CN + 60_000 });
+    expect(t2.ok).toBe(true);
+    if (!t2.ok) return;
+    s = t2.state;
+
+    let derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 60_000);
+    expect(derived.byId.get(1)).toEqual({ todayCount: 2, todayCost: 150, totalCount: 3, totalCost: 200 });
+    expect(derived.byId.get(2)).toEqual({ todayCount: 0, todayCost: 0, totalCount: 0, totalCost: 0 });
+    expect(derived.todayHits).toBe(2);
+    expect(derived.todayCost).toBe(150);
+
+    // Revoke today's second entry -> counts & cost drop immediately, matching summarize('all')
+    const del = deleteLedgerEntry(s, t2.entry.id)!;
+    s = del.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 60_000);
+    const allSummary = summarize(s.ledger, 'all', 0, TUE_10_00_CN + 60_000);
+    const statsCount = allSummary.entries.filter((e) => e.title.trim() === '晚睡').length;
+    expect(derived.byId.get(1)?.totalCount).toBe(statsCount);
+    expect(derived.byId.get(1)?.todayCount).toBe(1);
+    expect(derived.todayCost).toBe(50);
+
+    // Manual deduction with same title is counted in both views
+    const manual = addLedgerEntry(s, { title: '晚睡', amount: -80 }, { nowMs: TUE_10_00_CN + 120_000 });
+    s = manual.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    expect(derived.byId.get(1)?.totalCount).toBe(3);
+    expect(derived.byId.get(1)?.todayCount).toBe(2);
+    expect(derived.todayCost).toBe(130);
+
+    // Editing a ledger entry's title detaches it from the mistake count
+    const relabeled = editLedgerEntry(s, manual.entry.id, { title: '大违纪', amount: -3000 })!;
+    s = relabeled.state;
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    expect(derived.byId.get(1)?.totalCount).toBe(2);
+    expect(derived.byId.get(1)?.todayCount).toBe(1);
+
+    // Renaming the mistake keeps historical ledger entries unified under the new title
+    s = editMistake(s, 1, { title: '熬夜', cost: 100 });
+    derived = deriveMistakeLedgerStats(s.mistakes, s.ledger, TUE_10_00_CN + 120_000);
+    const renamedSummary = summarize(s.ledger, 'all', 0, TUE_10_00_CN + 120_000);
+    expect(derived.byId.get(1)?.totalCount).toBe(2);
+    expect(renamedSummary.entries.filter((e) => e.title.trim() === '熬夜')).toHaveLength(2);
+    expect(renamedSummary.entries.filter((e) => e.title.trim() === '晚睡')).toHaveLength(0);
+  });
+
+  it('derives task today/total counts from ledger and stays in sync on revoke and rename', () => {
+    const t1 = makeTask({ id: 101, title: '站桩', repeatMode: 'multi', minIntervalMinutes: 0, completedCount: 50 });
+    let s = makeState({ tasks: [t1], currentTaskId: 101, ledger: [] });
+
+    const c1 = completeCurrentDirective(s, { nowMs: MON_10_00_CN })!;
+    s = { ...c1.state, currentTaskId: 101 };
+    const c2 = completeCurrentDirective(s, { nowMs: MON_10_00_CN + 60_000 })!;
+    s = c2.state;
+
+    let derived = deriveTaskLedgerStats(s.tasks, s.ledger, MON_10_00_CN + 60_000);
+    expect(derived.get(101)).toEqual({ todayCount: 2, totalCount: 2 });
+
+    // Revoke one ledger entry
+    s = deleteLedgerEntry(s, c2.entry.id)!.state;
+    derived = deriveTaskLedgerStats(s.tasks, s.ledger, MON_10_00_CN + 60_000);
+    expect(derived.get(101)).toEqual({ todayCount: 1, totalCount: 1 });
+
+    // Rename task -> historical ledger stays aligned
+    s = editTask(s, 101, {
+      title: '站桩 20 分钟',
+      desc: t1.desc,
+      minutes: t1.minutes,
+      ratePerMin: t1.ratePerMin,
+      startTime: t1.startTime,
+      endTime: t1.endTime,
+      timeWindows: [{ startTime: t1.startTime, endTime: t1.endTime }],
+      weekdays: t1.weekdays,
+      repeatMode: 'multi',
+      minIntervalMinutes: 0
+    });
+    derived = deriveTaskLedgerStats(s.tasks, s.ledger, MON_10_00_CN + 60_000);
+    expect(derived.get(101)).toEqual({ todayCount: 1, totalCount: 1 });
+    expect(s.ledger.filter((e) => e.title === '站桩 20 分钟')).toHaveLength(1);
+  });
+
+  it('returns ledger-derived mistake counts from triggerMistakeOnRecord even when stored counters are stale', () => {
+    const raw: Record<string, unknown> = {
+      coins: 500,
+      streak: 0,
+      ledger: [{ id: 1, title: '晚睡', amount: -50, at: '2026-12-13 23:00' }],
+      mistakes: [{ id: 1, title: '晚睡', cost: 100, todayDate: '2026-12-14', todayCount: 8, totalCount: 88 }]
+    };
+    const res = triggerMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.mistake.todayCount).toBe(1);
+    expect(res.mistake.totalCount).toBe(2);
   });
 });
