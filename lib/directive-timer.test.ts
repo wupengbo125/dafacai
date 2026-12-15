@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PREP_COUNTDOWN_SECONDS,
   completeDirectiveTimer,
   computeTimerView,
   formatCountdownSeconds,
@@ -23,6 +24,32 @@ describe('directive-timer pure transitions', () => {
     expect(resolveTaskTimer(timer, 10, 600)).toEqual(timer);
     expect(resolveTaskTimer(timer, 11, 600)).toBeNull();
     expect(resolveTaskTimer(timer, 10, 900)).toBeNull();
+  });
+
+  it('locks completion until timed countdown reaches zero, while allowing untimed tasks', () => {
+    expect(PREP_COUNTDOWN_SECONDS).toBe(10);
+
+    // Untimed task (totalSec = 0) can be completed immediately
+    const untimed = computeTimerView(null, 0, T0);
+    expect(untimed.canComplete).toBe(true);
+
+    // Idle timed task cannot be completed
+    const idle = computeTimerView(null, 600, T0);
+    expect(idle.canComplete).toBe(false);
+    expect(idle.canReset).toBe(false);
+
+    // Running timed task cannot be completed before reaching 00:00
+    const started = toggleDirectiveTimer(null, 10, 600, T0)!;
+    expect(computeTimerView(started, 600, T0 + 120_000).canComplete).toBe(false);
+
+    // Paused timed task with remaining time cannot be completed
+    const paused = pauseDirectiveTimer(started, T0 + 120_000);
+    expect(computeTimerView(paused, 600, T0 + 200_000).canComplete).toBe(false);
+
+    // Finished timed task (00:00) unlocks completion
+    const doneView = computeTimerView(started, 600, T0 + 600_000);
+    expect(doneView.isDone).toBe(true);
+    expect(doneView.canComplete).toBe(true);
   });
 
   it('transitions start -> pause -> resume -> complete -> restart cleanly', () => {
@@ -50,6 +77,7 @@ describe('directive-timer pure transitions', () => {
     const finished = completeDirectiveTimer(resumed);
     expect(finished).toEqual({ taskId: 10, totalSec: 600, remaining: 0, endsAt: null });
     expect(computeTimerView(finished, 600, T0 + 999_000).buttonLabel).toBe('重来');
+    expect(computeTimerView(finished, 600, T0 + 999_000).canComplete).toBe(true);
 
     const restarted = toggleDirectiveTimer(finished, 10, 600, T0 + 999_000)!;
     expect(restarted.remaining).toBe(600);

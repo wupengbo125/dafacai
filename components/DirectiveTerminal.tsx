@@ -15,6 +15,7 @@ import {
   type TimerState
 } from '@/lib/host-data';
 import {
+  PREP_COUNTDOWN_SECONDS,
   completeDirectiveTimer,
   computeTimerView,
   formatCountdownSeconds,
@@ -82,15 +83,34 @@ export function DirectiveTerminal({
   const timer = resolveTaskTimer(rawTimer, task?.id ?? null, totalSec);
 
   const [now, setNow] = useState(() => Date.now());
+  const [prepEndsAt, setPrepEndsAt] = useState<number | null>(null);
   const [haloBurst, setHaloBurst] = useState(false);
   const timerView = computeTimerView(timer, totalSec, now);
 
+  const isPrepping = Boolean(task && totalSec > 0 && !timer && prepEndsAt !== null);
+  const prepSecondsLeft =
+    isPrepping && prepEndsAt !== null ? Math.max(0, Math.ceil((prepEndsAt - now) / 1000)) : 0;
+
+  useEffect(() => {
+    setPrepEndsAt(null);
+  }, [task?.id, directiveSeq]);
+
+  useEffect(() => {
+    if (timer) setPrepEndsAt(null);
+  }, [timer]);
+
   useEffect(() => {
     setNow(Date.now());
-    if (!timerView.running) return;
-    const id = window.setInterval(() => setNow(Date.now()), 500);
+    if (!timerView.running && !isPrepping) return;
+    const id = window.setInterval(() => setNow(Date.now()), isPrepping ? 250 : 500);
     return () => window.clearInterval(id);
-  }, [timerView.running]);
+  }, [timerView.running, isPrepping]);
+
+  useEffect(() => {
+    if (!isPrepping || prepSecondsLeft > 0 || !task) return;
+    setPrepEndsAt(null);
+    onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, Date.now()));
+  }, [isPrepping, prepSecondsLeft, task, totalSec, onTimerChange]);
 
   const doneRef = useRef(false);
   useEffect(() => {
@@ -110,12 +130,24 @@ export function DirectiveTerminal({
   };
 
   const handleStartFresh = () => {
-    if (!task) return;
+    if (!task || totalSec <= 0) return;
+    const ts = Date.now();
+    setNow(ts);
+    setPrepEndsAt(ts + PREP_COUNTDOWN_SECONDS * 1000);
+  };
+
+  const handleSkipPrep = () => {
+    if (!task || totalSec <= 0) return;
+    setPrepEndsAt(null);
     onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, Date.now()));
   };
 
+  const handleCancelPrep = () => {
+    setPrepEndsAt(null);
+  };
+
   const handleCelebratedComplete = () => {
-    if (haloBurst) return;
+    if (haloBurst || !timerView.canComplete) return;
     const visualStyle = getSkinVisualKey(activeStyle);
     if (spirit || visualStyle === 'lab_halo') {
       setHaloBurst(true);
@@ -134,17 +166,88 @@ export function DirectiveTerminal({
   const renderTimerBar = (variant: 'compact' | 'classic', extraClass = '') => {
     if (!task || task.minutes <= 0) return null;
 
+    if (isPrepping) {
+      const prepRatio = Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS));
+      if (variant === 'classic') {
+        return (
+          <div className="rounded-xl bg-panel-sub border border-primary/40 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+            <div>
+              <div className="text-xs text-glow mb-0.5">准备开始 · 即将计时</div>
+              <div className="font-hud tabular-hud text-2xl font-bold leading-none text-glow">
+                {formatCountdownSeconds(prepSecondsLeft)}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSkipPrep}
+                className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
+              >
+                跳过
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelPrep}
+                className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className={`world-timer-box ${extraClass}`}>
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="font-hud tabular-hud text-xl font-bold leading-none shrink-0 text-glow">
+              {formatCountdownSeconds(prepSecondsLeft)}
+            </span>
+            <div className="h-1.5 flex-1 rounded-full bg-border-subtle overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-200"
+                style={{
+                  width: `${Math.round(prepRatio * 100)}%`,
+                  background: 'linear-gradient(90deg, var(--primary), var(--primary-bright))'
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleSkipPrep}
+              className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
+            >
+              跳过
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelPrep}
+              className="btn-hud-ghost min-h-[34px] px-2 py-1 text-xs"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const showTimerControls = Boolean(timer);
+
     if (variant === 'classic') {
       return (
         <div className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5">
           <div>
             <div className="text-xs text-text-muted mb-0.5">
               计时
-              {timerView.running
-                ? ' · 进行中'
-                : timerView.secondsLeft > 0 && timerView.secondsLeft < totalSec
-                  ? ' · 已暂停'
-                  : ''}
+              {!timer
+                ? ' · 待开始'
+                : timerView.running
+                  ? ' · 进行中'
+                  : timerView.secondsLeft === 0
+                    ? ' · 已完成'
+                    : ' · 已暂停'}
             </div>
             <div
               className={`font-hud tabular-hud text-2xl font-bold leading-none ${
@@ -155,24 +258,26 @@ export function DirectiveTerminal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleTimerToggle}
-              className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
-            >
-              {timerView.buttonLabel}
-            </button>
-            {timerView.canReset && (
+          {showTimerControls && (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => onTimerChange(null)}
-                className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
+                onClick={handleTimerToggle}
+                className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
               >
-                重置
+                {timerView.buttonLabel}
               </button>
-            )}
-          </div>
+              {timerView.canReset && (
+                <button
+                  type="button"
+                  onClick={() => onTimerChange(null)}
+                  className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
+                >
+                  重置
+                </button>
+              )}
+            </div>
+          )}
         </div>
       );
     }
@@ -197,38 +302,53 @@ export function DirectiveTerminal({
             />
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleTimerToggle}
-            className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
-          >
-            {timerView.buttonLabel}
-          </button>
-          {timerView.canReset && (
+        {showTimerControls && (
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => onTimerChange(null)}
-              className="btn-hud-ghost min-h-[34px] px-2 py-1 text-xs"
+              onClick={handleTimerToggle}
+              className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
             >
-              重置
+              {timerView.buttonLabel}
             </button>
-          )}
-        </div>
+            {timerView.canReset && (
+              <button
+                type="button"
+                onClick={() => onTimerChange(null)}
+                className="btn-hud-ghost min-h-[34px] px-2 py-1 text-xs"
+              >
+                重置
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   };
 
-  const renderActions = (ctaText: string) => (
+  const renderActions = (ctaText: string) => {
+    const primaryDisabled =
+      haloBurst || isPrepping || (!needsStartFirst && !timerView.canComplete);
+    const primaryText = needsStartFirst
+      ? isPrepping
+        ? `准备中 · ${prepSecondsLeft} 秒后开始计时`
+        : `开始任务 · 完成后入账 ¥${reward}`
+      : timerView.canComplete
+        ? ctaText
+        : timerView.running
+          ? `计时中 · ${formatCountdownSeconds(timerView.secondsLeft)} 后可确认`
+          : `已暂停 · 剩余 ${formatCountdownSeconds(timerView.secondsLeft)}`;
+
+    return (
     <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
-        disabled={haloBurst}
+        disabled={primaryDisabled}
         onClick={needsStartFirst ? handleStartFresh : handleCelebratedComplete}
         className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
       >
-        {needsStartFirst ? <IconClock className="w-4 h-4" /> : <IconBolt className="w-4 h-4" />}
-        <span>{needsStartFirst ? `开始任务 · 完成后入账 ¥${reward}` : ctaText}</span>
+        {timerView.canComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
+        <span>{primaryText}</span>
       </button>
 
       <button
@@ -251,7 +371,8 @@ export function DirectiveTerminal({
         </span>
       </button>
     </div>
-  );
+    );
+  };
 
   if (!task) {
     return (

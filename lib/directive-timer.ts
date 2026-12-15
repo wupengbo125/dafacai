@@ -1,5 +1,7 @@
 import type { TimerState } from './host-domain';
 
+export const PREP_COUNTDOWN_SECONDS = 10;
+
 export interface TimerViewModel {
   running: boolean;
   secondsLeft: number;
@@ -7,6 +9,7 @@ export interface TimerViewModel {
   buttonLabel: '暂停' | '重来' | '继续' | '开始计时';
   canReset: boolean;
   isDone: boolean;
+  canComplete: boolean;
 }
 
 export function formatCountdownSeconds(sec: number): string {
@@ -52,8 +55,9 @@ export function computeTimerView(
     secondsLeft,
     progressRatio,
     buttonLabel,
-    canReset: secondsLeft < safeTotal || running,
-    isDone: running && secondsLeft === 0
+    canReset: Boolean(timer),
+    isDone: running && secondsLeft === 0,
+    canComplete: safeTotal === 0 || secondsLeft === 0
   };
 }
 

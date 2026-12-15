@@ -297,8 +297,18 @@ body {
 .btn-hud-primary:hover {
   background: var(--primary-bright);
 }
-.btn-hud-primary:active {
+.btn-hud-primary:active:not(:disabled) {
   transform: translateY(1px) scale(0.99);
+}
+.btn-hud-primary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none !important;
+  filter: saturate(0.65);
+}
+.btn-hud-primary:disabled::after {
+  animation: none !important;
+  opacity: 0;
 }
 
 .btn-hud-ghost {
