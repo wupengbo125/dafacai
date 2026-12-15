@@ -198,6 +198,7 @@ function SpriteRunnerPet({
   // 60fps 物理与行为状态机（高帧率 16~17fps 动作切帧）
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRenderState({ x: 14, y: 0, tilt: 0, facing: 1, action: 'sit', frame: 0 });
       return;
     }
 
