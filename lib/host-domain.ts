@@ -195,7 +195,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '21:00',
     endTime: '23:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   },
   {
@@ -208,7 +209,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '06:00',
     endTime: '12:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   },
   {
@@ -221,7 +223,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '06:00',
     endTime: '12:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   },
   {
@@ -235,6 +238,7 @@ export const DEFAULT_TASKS: TaskItem[] = [
     endTime: '23:00',
     weekdays: [...ALL_WEEKDAYS],
     repeatMode: 'multi',
+    minIntervalMinutes: 0,
     completedCount: 0
   },
   {
@@ -247,7 +251,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '06:00',
     endTime: '21:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   },
   {
@@ -260,7 +265,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '21:30',
     endTime: '22:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   },
   {
@@ -273,7 +279,8 @@ export const DEFAULT_TASKS: TaskItem[] = [
     startTime: '06:00',
     endTime: '21:00',
     weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'once',
+    repeatMode: 'multi',
+    minIntervalMinutes: 1200,
     completedCount: 0
   }
 ];
