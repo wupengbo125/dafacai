@@ -237,7 +237,7 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
   return (
     <div
       className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2"
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 66px)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)' }}
     >
       {toasts.map((t) => {
         const borderColor =
@@ -255,7 +255,7 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
         return (
           <div
             key={t.id}
-            className="w-full text-center text-[13px] px-4 py-2.5 rounded-xl border shadow-lg animate-modal-pop"
+            className="w-fit max-w-full text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float"
             style={{
               borderColor,
               background: 'var(--toast-bg)',

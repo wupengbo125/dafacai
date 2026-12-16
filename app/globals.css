@@ -402,13 +402,37 @@ body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled)
   animation: dispatchPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes toastFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.94);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  74% {
+    opacity: 1;
+    transform: translate3d(0, -34px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -52px, 0) scale(0.98);
+  }
+}
+.animate-toast-float {
+  animation: toastFloatUp 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
   .animate-modal-pop,
   .animate-directive-in,
   .hud-float-stage,
   .hud-float-shadow,
-  .animate-dispatch-pop {
+  .animate-dispatch-pop,
+  .animate-toast-float {
     animation: none !important;
   }
   * {
