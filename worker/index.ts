@@ -5,6 +5,7 @@ import {
   enforceEligibilityOnRecord,
   entryDateKey,
   normalizeLedgerList,
+  resolveRecordLedger,
   normalizeMistakeList,
   nowStamp,
   periodStartKeyCN,
@@ -248,7 +249,7 @@ export default {
         }
 
         const { state, updatedAt } = loaded.account;
-        const ledger = normalizeLedgerList(state.ledger);
+        const ledger = resolveRecordLedger(state);
         const mistakes = normalizeMistakeList(state.mistakes);
         const coins = Number.isFinite(Number(state.coins)) ? round2(Number(state.coins)) : 0;
         const limit = parseLimit(url.searchParams.get('limit'), 10, 50);
@@ -286,7 +287,7 @@ export default {
         }
 
         const { state, updatedAt } = loaded.account;
-        const ledger = normalizeLedgerList(state.ledger);
+        const ledger = resolveRecordLedger(state);
         const coins = Number.isFinite(Number(state.coins)) ? round2(Number(state.coins)) : 0;
         const periodRaw = url.searchParams.get('period') || 'all';
         const period =

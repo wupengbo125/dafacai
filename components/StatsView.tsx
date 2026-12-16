@@ -236,7 +236,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   </div>
                 </div>
                 <span className="text-xs text-text-muted font-hud tabular-hud">
-                  {s.entries.length - s.incomeCount} 笔
+                  {s.entries.filter((e) => e.amount < 0).length} 笔
                 </span>
               </div>
             </div>
@@ -463,10 +463,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                             </div>
                             <span
                               className={`text-sm font-hud tabular-hud font-semibold shrink-0 ${
-                                e.amount > 0 ? 'text-positive' : 'text-negative'
+                                e.amount >= 0 ? 'text-positive' : 'text-negative'
                               }`}
                             >
-                              {e.amount > 0 ? '+' : '−'}¥{Math.abs(e.amount)}
+                              {e.amount >= 0 ? '+' : '−'}¥{Math.abs(e.amount)}
                             </span>
                           </div>
                         </SwipeRow>

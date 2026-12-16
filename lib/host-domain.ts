@@ -890,6 +890,24 @@ export function backfillLedger(state: HostState): HostState {
   };
 }
 
+export function resolveRecordLedger(
+  rawState: Record<string, unknown>,
+  nowMs: number = Date.now()
+): LedgerEntry[] {
+  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  if (ledger.length > 0) return ledger;
+  if (!Array.isArray(rawState.demerits) || rawState.demerits.length === 0) return ledger;
+  const legacyEntries = rawState.demerits
+    .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      amount: -Math.abs(Number(d.cost) || 0),
+      at: d.at
+    }));
+  return normalizeLedgerList(legacyEntries, nowMs);
+}
+
 export type ReportPeriod = 'day' | 'week' | 'month' | 'year' | 'all';
 
 export interface ReportBucket {
@@ -1234,9 +1252,10 @@ export function deriveMistakeLedgerStats(
   let todayCost = 0;
   for (const e of ledger) {
     let matchedId: number | undefined;
+    if (e.amount >= 0) continue;
     if (e.mistakeId !== undefined && validIds.has(e.mistakeId)) {
       matchedId = e.mistakeId;
-    } else if (e.mistakeId === undefined && e.taskId === undefined && e.amount < 0) {
+    } else if (e.mistakeId === undefined && e.taskId === undefined) {
       const key = e.title.trim();
       if (key) matchedId = uniqueByTitle.get(key);
     }
@@ -1278,6 +1297,7 @@ export function deriveTaskLedgerStats(
 
   for (const e of ledger) {
     let matchedId: number | undefined;
+    if (e.amount < 0) continue;
     if (e.taskId !== undefined && validIds.has(e.taskId)) {
       matchedId = e.taskId;
     } else if (e.taskId === undefined && e.mistakeId === undefined && e.amount > 0) {
@@ -1764,7 +1784,12 @@ export function rerollDirective(
 }
 
 export function addTask(state: HostState, payload: TaskInput): HostState {
-  const newId = Math.max(100, state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
+  const maxActiveTaskId = state.tasks.reduce((m, t) => Math.max(m, t.id), 0);
+  const maxLedgerTaskId = state.ledger.reduce(
+    (m, e) => (typeof e.taskId === 'number' && Number.isFinite(e.taskId) ? Math.max(m, e.taskId) : m),
+    0
+  );
+  const newId = Math.max(100, maxActiveTaskId, maxLedgerTaskId) + 1;
   const minIntervalMinutes = Math.max(0, payload.minIntervalMinutes);
   const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
   const newTask: TaskItem = {
@@ -1906,13 +1931,15 @@ export function editLedgerEntry(
   const diff = amount - target.amount;
   const resolvedCurrentTitle = resolveLedgerEntryTitle(target, state.tasks, state.mistakes);
   const titleChanged = patch.title !== resolvedCurrentTitle;
+  const signChanged = Math.sign(amount) !== Math.sign(target.amount);
+  const shouldRelink = titleChanged || signChanged;
   const trimmedNextTitle = patch.title.trim();
   const relinkedTaskId =
-    titleChanged && amount > 0 && trimmedNextTitle
+    shouldRelink && amount > 0 && trimmedNextTitle
       ? buildUniqueTitleIdMap(state.tasks).get(trimmedNextTitle)
       : undefined;
   const relinkedMistakeId =
-    titleChanged && amount < 0 && trimmedNextTitle
+    shouldRelink && amount < 0 && trimmedNextTitle
       ? buildUniqueTitleIdMap(state.mistakes).get(trimmedNextTitle)
       : undefined;
   const nextRaw: HostState = {
@@ -1920,7 +1947,7 @@ export function editLedgerEntry(
     coins: round2(state.coins + diff),
     ledger: state.ledger.map((e) => {
       if (e.id !== id) return e;
-      if (titleChanged) {
+      if (shouldRelink) {
         const { taskId: _taskId, mistakeId: _mistakeId, ...rest } = e;
         const updated: LedgerEntry = { ...rest, title: patch.title, amount };
         if (relinkedTaskId !== undefined) updated.taskId = relinkedTaskId;
@@ -1954,7 +1981,12 @@ export function addMistake(
   clock: DomainClock = {}
 ): HostState {
   const nowMs = clock.nowMs ?? Date.now();
-  const newId = Math.max(1, state.mistakes.reduce((m, item) => Math.max(m, item.id), 0)) + 1;
+  const maxActiveMistakeId = state.mistakes.reduce((m, item) => Math.max(m, item.id), 0);
+  const maxLedgerMistakeId = state.ledger.reduce(
+    (m, e) => (typeof e.mistakeId === 'number' && Number.isFinite(e.mistakeId) ? Math.max(m, e.mistakeId) : m),
+    0
+  );
+  const newId = Math.max(1, maxActiveMistakeId, maxLedgerMistakeId) + 1;
   return {
     ...state,
     mistakesTouched: true,
@@ -2180,7 +2212,7 @@ export function triggerMistakeOnRecord(
 
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
-  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
+  const ledger = resolveRecordLedger(rawState, nowMs);
   const entry: LedgerEntry = {
     id: nextLedgerId(ledger, nowMs),
     title: target.title,

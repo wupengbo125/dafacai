@@ -16,6 +16,8 @@ import {
   deriveMistakeLedgerStats,
   deriveTaskLedgerStats,
   editLedgerEntry,
+  addMistake,
+  deleteMistake,
   editMistake,
   editTask,
   enforceEligibility,
@@ -35,6 +37,7 @@ import {
   todayStr,
   triggerMistake,
   triggerMistakeOnRecord,
+  resolveRecordLedger,
   type HostState,
   type LedgerEntry,
   type TaskItem
@@ -743,5 +746,111 @@ describe('single-source-of-truth ledger-derived counts for mistakes & tasks', ()
     if ('error' in res) return;
     expect(res.mistake.todayCount).toBe(1);
     expect(res.mistake.totalCount).toBe(2);
+  });
+
+  it('never reuses deleted mistakeId or taskId still referenced in ledger', () => {
+    let state = makeState({
+      mistakes: [{ id: 3, title: '吃夜宵', cost: 25, todayDate: '2026-12-14', todayCount: 0, totalCount: 0 }],
+      tasks: [
+        makeTask({ id: 100, title: '站桩' }),
+        makeTask({ id: 101, title: '背单词', minutes: 0 })
+      ],
+      currentTaskId: 101,
+      ledger: []
+    });
+    const mRes = triggerMistake(state, { id: 3 }, { nowMs: MON_10_00_CN });
+    expect(mRes.ok).toBe(true);
+    if (!mRes.ok) return;
+    state = deleteMistake(mRes.state, 3);
+    state = addMistake(state, { title: '迟到', cost: 100 }, { nowMs: MON_10_00_CN });
+    const newMistake = state.mistakes.find((m) => m.title === '迟到')!;
+    expect(newMistake.id).toBeGreaterThan(3);
+    expect(deriveMistakeLedgerStats(state.mistakes, state.ledger, MON_10_00_CN).byId.get(newMistake.id)).toEqual({
+      todayCount: 0,
+      todayCost: 0,
+      totalCount: 0,
+      totalCost: 0
+    });
+
+    const cRes = completeCurrentDirective(state, { nowMs: MON_10_00_CN });
+    expect(cRes).not.toBeNull();
+    if (!cRes) return;
+    const dRes = deleteTask(cRes.state, 101, { nowMs: MON_10_00_CN });
+    expect(dRes.ok).toBe(true);
+    if (!dRes.ok) return;
+    state = addTask(dRes.state, {
+      title: '跑步',
+      desc: '',
+      minutes: 15,
+      ratePerMin: 5,
+      startTime: '08:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200
+    });
+    const newTask = state.tasks.find((t) => t.title === '跑步')!;
+    expect(newTask.id).toBeGreaterThan(101);
+    expect(deriveTaskLedgerStats(state.tasks, state.ledger, MON_10_00_CN).get(newTask.id)).toEqual({
+      todayCount: 0,
+      totalCount: 0
+    });
+  });
+
+  it('detaches mistakeId and taskId when editLedgerEntry flips amount sign without changing title', () => {
+    let state = makeState({
+      mistakes: [{ id: 1, title: '晚睡', cost: 50, todayDate: '2026-12-14', todayCount: 0, totalCount: 0 }],
+      tasks: [makeTask({ id: 1, title: '正念冥想 10 分钟', minutes: 0 })],
+      currentTaskId: 1,
+      ledger: []
+    });
+    const mRes = triggerMistake(state, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(mRes.ok).toBe(true);
+    if (!mRes.ok) return;
+    const mistakeEntryId = mRes.entry.id;
+    const editedMistake = editLedgerEntry(mRes.state, mistakeEntryId, { title: '晚睡', amount: 50 });
+    expect(editedMistake).not.toBeNull();
+    const flippedMistakeEntry = editedMistake!.state.ledger.find((e) => e.id === mistakeEntryId)!;
+    expect(flippedMistakeEntry.mistakeId).toBeUndefined();
+    expect(deriveMistakeLedgerStats(editedMistake!.state.mistakes, editedMistake!.state.ledger, MON_10_00_CN).byId.get(1)).toEqual({
+      todayCount: 0,
+      todayCost: 0,
+      totalCount: 0,
+      totalCost: 0
+    });
+
+    const cRes = completeCurrentDirective(editedMistake!.state, { nowMs: MON_10_00_CN + 60_000 });
+    expect(cRes).not.toBeNull();
+    if (!cRes) return;
+    const taskEntryId = cRes.entry.id;
+    const editedTask = editLedgerEntry(cRes.state, taskEntryId, { title: '正念冥想 10 分钟', amount: -100 });
+    expect(editedTask).not.toBeNull();
+    const flippedTaskEntry = editedTask!.state.ledger.find((e) => e.id === taskEntryId)!;
+    expect(flippedTaskEntry.taskId).toBeUndefined();
+    expect(deriveTaskLedgerStats(editedTask!.state.tasks, editedTask!.state.ledger, MON_10_00_CN).get(1)).toEqual({
+      todayCount: 0,
+      totalCount: 0
+    });
+  });
+
+  it('backfills legacy demerits in resolveRecordLedger and triggerMistakeOnRecord', () => {
+    const raw: Record<string, unknown> = {
+      coins: 500,
+      streak: 0,
+      ledger: [],
+      demerits: [{ id: 11, title: '晚睡', cost: 50, at: '2026-12-14 09:00' }],
+      mistakes: [{ id: 1, title: '晚睡', cost: 50, todayDate: '2026-12-14', todayCount: 1, totalCount: 1 }]
+    };
+    const resolved = resolveRecordLedger(raw, MON_10_00_CN);
+    expect(resolved).toHaveLength(1);
+    expect(resolved[0].amount).toBe(-50);
+
+    const res = triggerMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.mistake.todayCount).toBe(2);
+    expect(res.mistake.totalCount).toBe(2);
+    expect((res.state.ledger as unknown[]).length).toBe(2);
   });
 });

@@ -236,7 +236,7 @@ export function ManualEntryModal({
 export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] flex flex-col items-center gap-2"
+      className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[92%] max-w-[390px] h-0"
       style={{ top: 'calc(env(safe-area-inset-top, 0px) + 128px)' }}
     >
       {toasts.map((t) => {
@@ -253,16 +253,17 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
               ? 'var(--primary-bright)'
               : 'var(--text-main)';
         return (
-          <div
-            key={t.id}
-            className="w-fit max-w-full text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float"
-            style={{
-              borderColor,
-              background: 'var(--toast-bg)',
-              color
-            }}
-          >
-            {t.msg}
+          <div key={t.id} className="absolute top-0 inset-x-0 flex justify-center">
+            <div
+              className="w-fit max-w-full text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float"
+              style={{
+                borderColor,
+                background: 'var(--toast-bg)',
+                color
+              }}
+            >
+              {t.msg}
+            </div>
           </div>
         );
       })}
