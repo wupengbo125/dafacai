@@ -3,6 +3,8 @@ import type { TimerState } from './host-domain';
 export const PREP_COUNTDOWN_SECONDS = 10;
 
 export interface TimerViewModel {
+  isPrepping: boolean;
+  prepSecondsLeft: number;
   running: boolean;
   secondsLeft: number;
   progressRatio: number;
@@ -35,11 +37,20 @@ export function computeTimerView(
   nowMs: number
 ): TimerViewModel {
   const safeTotal = Math.max(0, totalSec);
-  const running = Boolean(timer && timer.endsAt);
+  const prepEndsAt =
+    timer && timer.endsAt && typeof timer.prepEndsAt === 'number' && Number.isFinite(timer.prepEndsAt)
+      ? timer.prepEndsAt
+      : null;
+  const isPrepping = Boolean(prepEndsAt !== null && nowMs < prepEndsAt);
+  const prepSecondsLeft =
+    isPrepping && prepEndsAt !== null ? Math.max(0, Math.ceil((prepEndsAt - nowMs) / 1000)) : 0;
+  const running = Boolean(timer && timer.endsAt && !isPrepping);
   const secondsLeft = timer
-    ? timer.endsAt
-      ? Math.max(0, Math.ceil((timer.endsAt - nowMs) / 1000))
-      : Math.max(0, timer.remaining)
+    ? isPrepping
+      ? safeTotal
+      : timer.endsAt
+        ? Math.max(0, Math.min(safeTotal, Math.ceil((timer.endsAt - nowMs) / 1000)))
+        : Math.max(0, timer.remaining)
     : safeTotal;
   const progressRatio = safeTotal > 0 ? Math.max(0, Math.min(1, secondsLeft / safeTotal)) : 1;
   const buttonLabel: TimerViewModel['buttonLabel'] = running
@@ -51,13 +62,15 @@ export function computeTimerView(
         : '开始计时';
 
   return {
+    isPrepping,
+    prepSecondsLeft,
     running,
     secondsLeft,
     progressRatio,
     buttonLabel,
     canReset: Boolean(timer),
     isDone: running && secondsLeft === 0,
-    canComplete: safeTotal === 0 || secondsLeft === 0
+    canComplete: safeTotal === 0 || (!isPrepping && secondsLeft === 0)
   };
 }
 
@@ -76,10 +89,32 @@ export function startDirectiveTimer(
   };
 }
 
+export function startDirectiveTimerWithPrep(
+  taskId: number,
+  totalSec: number,
+  nowMs: number,
+  prepSeconds: number = PREP_COUNTDOWN_SECONDS
+): TimerState | null {
+  if (totalSec <= 0) return null;
+  const safePrep = Math.max(0, prepSeconds);
+  if (safePrep === 0) {
+    return startDirectiveTimer(taskId, totalSec, totalSec, nowMs);
+  }
+  const prepEndsAt = nowMs + safePrep * 1000;
+  return {
+    taskId,
+    totalSec,
+    remaining: totalSec,
+    prepEndsAt,
+    endsAt: prepEndsAt + totalSec * 1000
+  };
+}
+
 export function pauseDirectiveTimer(timer: TimerState, nowMs: number): TimerState {
   const view = computeTimerView(timer, timer.totalSec, nowMs);
   return {
-    ...timer,
+    taskId: timer.taskId,
+    totalSec: timer.totalSec,
     remaining: view.secondsLeft,
     endsAt: null
   };
@@ -87,7 +122,8 @@ export function pauseDirectiveTimer(timer: TimerState, nowMs: number): TimerStat
 
 export function completeDirectiveTimer(timer: TimerState): TimerState {
   return {
-    ...timer,
+    taskId: timer.taskId,
+    totalSec: timer.totalSec,
     remaining: 0,
     endsAt: null
   };

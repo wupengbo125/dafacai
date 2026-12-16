@@ -134,6 +134,7 @@ export interface TimerState {
   totalSec: number;
   remaining: number;
   endsAt: number | null;
+  prepEndsAt?: number | null;
 }
 
 export interface HostState {
@@ -1534,6 +1535,13 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
   merged.deferredTaskIds = deferredTaskIds;
 
   const rawTimer = rawV2.timer as Partial<TimerState> | null | undefined;
+  const normalizedPrepEndsAt =
+    rawTimer &&
+    rawTimer.prepEndsAt !== null &&
+    rawTimer.prepEndsAt !== undefined &&
+    Number.isFinite(Number(rawTimer.prepEndsAt))
+      ? Number(rawTimer.prepEndsAt)
+      : undefined;
   merged.timer =
     rawTimer &&
     Number.isFinite(Number(rawTimer.taskId)) &&
@@ -1548,7 +1556,8 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
             rawTimer.endsAt !== undefined &&
             Number.isFinite(Number(rawTimer.endsAt))
               ? Number(rawTimer.endsAt)
-              : null
+              : null,
+          ...(normalizedPrepEndsAt !== undefined ? { prepEndsAt: normalizedPrepEndsAt } : {})
         }
       : null;
 

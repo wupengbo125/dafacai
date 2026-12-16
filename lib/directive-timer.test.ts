@@ -7,6 +7,7 @@ import {
   pauseDirectiveTimer,
   resolveTaskTimer,
   startDirectiveTimer,
+  startDirectiveTimerWithPrep,
   toggleDirectiveTimer
 } from './directive-timer';
 
@@ -82,5 +83,35 @@ describe('directive-timer pure transitions', () => {
     const restarted = toggleDirectiveTimer(finished, 10, 600, T0 + 999_000)!;
     expect(restarted.remaining).toBe(600);
     expect(restarted.endsAt).toBe(T0 + 999_000 + 600_000);
+  });
+
+  it('persists prepEndsAt + endsAt so backgrounding during 10s prep never loses elapsed time', () => {
+    const timer = startDirectiveTimerWithPrep(10, 600, T0)!;
+    expect(timer.prepEndsAt).toBe(T0 + 10_000);
+    expect(timer.endsAt).toBe(T0 + 610_000);
+
+    // 4s into prep: still prepping, main timer locked at full duration
+    const prepView = computeTimerView(timer, 600, T0 + 4_000);
+    expect(prepView.isPrepping).toBe(true);
+    expect(prepView.prepSecondsLeft).toBe(6);
+    expect(prepView.running).toBe(false);
+    expect(prepView.secondsLeft).toBe(600);
+    expect(prepView.canComplete).toBe(false);
+
+    // User switches away during prep and returns 5 minutes later (300s after start = 290s into task)
+    const returnedMid = computeTimerView(timer, 600, T0 + 300_000);
+    expect(returnedMid.isPrepping).toBe(false);
+    expect(returnedMid.prepSecondsLeft).toBe(0);
+    expect(returnedMid.running).toBe(true);
+    expect(returnedMid.secondsLeft).toBe(310);
+    expect(returnedMid.isDone).toBe(false);
+
+    // User returns after full prep + task duration elapsed
+    const returnedDone = computeTimerView(timer, 600, T0 + 620_000);
+    expect(returnedDone.isPrepping).toBe(false);
+    expect(returnedDone.running).toBe(true);
+    expect(returnedDone.secondsLeft).toBe(0);
+    expect(returnedDone.isDone).toBe(true);
+    expect(returnedDone.canComplete).toBe(true);
   });
 });

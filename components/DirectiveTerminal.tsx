@@ -21,6 +21,7 @@ import {
   formatCountdownSeconds,
   resolveTaskTimer,
   startDirectiveTimer,
+  startDirectiveTimerWithPrep,
   toggleDirectiveTimer
 } from '@/lib/directive-timer';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
@@ -83,34 +84,28 @@ export function DirectiveTerminal({
   const timer = resolveTaskTimer(rawTimer, task?.id ?? null, totalSec);
 
   const [now, setNow] = useState(() => Date.now());
-  const [prepEndsAt, setPrepEndsAt] = useState<number | null>(null);
   const [haloBurst, setHaloBurst] = useState(false);
   const timerView = computeTimerView(timer, totalSec, now);
 
-  const isPrepping = Boolean(task && totalSec > 0 && !timer && prepEndsAt !== null);
-  const prepSecondsLeft =
-    isPrepping && prepEndsAt !== null ? Math.max(0, Math.ceil((prepEndsAt - now) / 1000)) : 0;
+  const isPrepping = timerView.isPrepping;
+  const prepSecondsLeft = timerView.prepSecondsLeft;
 
   useEffect(() => {
-    setPrepEndsAt(null);
-  }, [task?.id, directiveSeq]);
-
-  useEffect(() => {
-    if (timer) setPrepEndsAt(null);
-  }, [timer]);
-
-  useEffect(() => {
-    setNow(Date.now());
+    const syncNow = () => setNow(Date.now());
+    syncNow();
     if (!timerView.running && !isPrepping) return;
-    const id = window.setInterval(() => setNow(Date.now()), isPrepping ? 250 : 500);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(syncNow, isPrepping ? 250 : 500);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncNow();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', syncNow);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', syncNow);
+    };
   }, [timerView.running, isPrepping]);
-
-  useEffect(() => {
-    if (!isPrepping || prepSecondsLeft > 0 || !task) return;
-    setPrepEndsAt(null);
-    onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, Date.now()));
-  }, [isPrepping, prepSecondsLeft, task, totalSec, onTimerChange]);
 
   const doneRef = useRef(false);
   useEffect(() => {
@@ -133,17 +128,18 @@ export function DirectiveTerminal({
     if (!task || totalSec <= 0) return;
     const ts = Date.now();
     setNow(ts);
-    setPrepEndsAt(ts + PREP_COUNTDOWN_SECONDS * 1000);
+    onTimerChange(startDirectiveTimerWithPrep(task.id, totalSec, ts));
   };
 
   const handleSkipPrep = () => {
     if (!task || totalSec <= 0) return;
-    setPrepEndsAt(null);
-    onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, Date.now()));
+    const ts = Date.now();
+    setNow(ts);
+    onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, ts));
   };
 
   const handleCancelPrep = () => {
-    setPrepEndsAt(null);
+    onTimerChange(null);
   };
 
   const handleCelebratedComplete = () => {
@@ -327,18 +323,18 @@ export function DirectiveTerminal({
   };
 
   const renderActions = (ctaText: string) => {
-    const isReadyToComplete = !needsStartFirst && timerView.canComplete;
+    const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
     const primaryDisabled =
       haloBurst || isPrepping || (!needsStartFirst && !timerView.canComplete);
-    const primaryText = needsStartFirst
-      ? isPrepping
-        ? `准备中 · ${prepSecondsLeft} 秒后开始计时`
-        : `开始任务 · 完成后入账 ¥${reward}`
-      : timerView.canComplete
-        ? ctaText
-        : timerView.running
-          ? `计时中 · ${formatCountdownSeconds(timerView.secondsLeft)} 后可确认`
-          : `已暂停 · 剩余 ${formatCountdownSeconds(timerView.secondsLeft)}`;
+    const primaryText = isPrepping
+      ? `准备中 · ${prepSecondsLeft} 秒后开始计时`
+      : needsStartFirst
+        ? `开始任务 · 完成后入账 ¥${reward}`
+        : timerView.canComplete
+          ? ctaText
+          : timerView.running
+            ? `计时中 · ${formatCountdownSeconds(timerView.secondsLeft)} 后可确认`
+            : `已暂停 · 剩余 ${formatCountdownSeconds(timerView.secondsLeft)}`;
 
     return (
     <div className="pt-0.5 space-y-1.5">
