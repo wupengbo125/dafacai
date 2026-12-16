@@ -28,10 +28,11 @@ Preconditions:
 - **Submit registration.** Choose `注册并绑定`. Run `node "$CTL" browser click --text "注册并绑定" --run-id "$DAFACAI_VERIFY_RUN_ID"` and `browser wait --text "【叮！宿主系统已绑定！】" --run-id "$DAFACAI_VERIFY_RUN_ID"`. The initialization modal `宿主系统初始化` appears.
 - **Enter directive terminal.** Choose `立即接入指令终端`. Run `node "$CTL" browser click --text "立即接入指令终端" --within '[role="dialog"]' --run-id "$DAFACAI_VERIFY_RUN_ID"` and `browser wait --text "指令终端" --run-id "$DAFACAI_VERIFY_RUN_ID"`. The top bar displays `宿主系统`, `初入江湖`, and `¥0`, and the bottom dock displays `指令终端` and `系统档案`.
 - **Verify server record.** Query `/api/state`. Run `node "$CTL" api GET /api/state --token "VerifyToken2026Host0001A" --run-id "$DAFACAI_VERIFY_RUN_ID"`. Status is `200` and `body.ok` is `true`.
+- **Verify duplicate registration & logout/relogin.** Run `node "$CTL" api POST /api/auth/register --body '{"token":"VerifyToken2026Host0001A","state":null}' --run-id "$DAFACAI_VERIFY_RUN_ID"` (status `409`). Open `设置` (`--aria "设置"`), choose `账号与数据` -> `切换账号` inside `[role="dialog"]`, wait for `【宿主密钥绑定】`, fill `--placeholder "输入已绑定的 20–60 位数字+字母密钥"` with `VerifyToken2026Host0001A`, and click `登录接入` to return to `指令终端`.
 - **Proof.** Capture the bound terminal state. Run `node "$CTL" browser snapshot --path "/tmp/dafacai-verify-evidence/$DAFACAI_VERIFY_RUN_ID/auth-binding/terminal.txt" --run-id "$DAFACAI_VERIFY_RUN_ID"` and `node "$CTL" browser screenshot --path "/tmp/dafacai-verify-evidence/$DAFACAI_VERIFY_RUN_ID/auth-binding/terminal.png" --run-id "$DAFACAI_VERIFY_RUN_ID"`. Both files show `宿主系统` and the active terminal.
 
 ## Gotchas
 
 - Keys must match `/^[A-Za-z0-9]{20,60}$/`. Hyphens or underscores keep `注册并绑定` disabled.
-- The initialization modal only appears on a brand-new account where `booted` is false; reloading an already-booted account goes straight to the terminal.
-- Switching accounts or testing `登录接入` requires clearing `localStorage` or logging out via `设置` -> 账号管理 first.
+- The initialization modal is gated on `bootDate !== todayStr(...)` (once per calendar day in UTC+8); same-day reloads go straight to the terminal, while a new calendar day prompts again.
+- Token persistence writes both `localStorage` (`host_system_auth_token_v1`) and the `host_sys_token` cookie, so clearing only `localStorage` does not sign out. Switch accounts via `设置` -> `账号与数据` -> `切换账号` (or clear both `localStorage` and cookies).
