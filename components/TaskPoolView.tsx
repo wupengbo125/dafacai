@@ -101,7 +101,7 @@ function createInitialDraft(): TaskDraft {
     ratePerMin: '5',
     timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
     weekdays: [...ALL_WEEKDAYS],
-    intervalValue: '24',
+    intervalValue: '20',
     intervalUnit: 'hour'
   };
 }
