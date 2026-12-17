@@ -71,6 +71,12 @@ export interface TimeWindow {
   endTime: string;
 }
 
+export const LUNCH_BREAK_WINDOW = {
+  startMinutes: 13 * 60,
+  endMinutes: 14 * 60,
+  label: '13:00–14:00'
+} as const;
+
 export interface TaskItem {
   id: number;
   title: string;
@@ -84,6 +90,7 @@ export interface TaskItem {
   weekdays: number[];
   repeatMode: RepeatMode;
   minIntervalMinutes?: number;
+  skipLunchBreak?: boolean;
   lastDoneAt?: number;
   doneDate?: string;
   todayDate?: string;
@@ -102,6 +109,7 @@ export interface TaskInput {
   weekdays: number[];
   repeatMode: RepeatMode;
   minIntervalMinutes: number;
+  skipLunchBreak?: boolean;
 }
 
 export interface LedgerEntry {
@@ -864,10 +872,32 @@ function isWindowScheduledNow(win: TimeWindow, days: number[], nowMs: number): b
   return false;
 }
 
+export function isLunchBreakNow(now: Date | number = Date.now()): boolean {
+  const cn = getCNDate(toTimestamp(now));
+  const nowMins = cn.getUTCHours() * 60 + cn.getUTCMinutes();
+  return nowMins >= LUNCH_BREAK_WINDOW.startMinutes && nowMins < LUNCH_BREAK_WINDOW.endMinutes;
+}
+
+export function hasActiveWindowOutsideLunch(
+  windows: TimeWindow[],
+  skipLunchBreak?: boolean
+): boolean {
+  if (!skipLunchBreak) return windows.length > 0;
+  return windows.some((w) => {
+    const s = timeToMinutes(normalizeTimeStr(w.startTime, '00:00'));
+    const e = timeToMinutes(normalizeTimeStr(w.endTime, '23:59'));
+    // 全天（起止相同）或跨午夜一定包含午休外时间
+    if (s === e || s > e) return true;
+    const endInclusive = e === 1439 ? 1440 : e;
+    return s < LUNCH_BREAK_WINDOW.startMinutes || endInclusive > LUNCH_BREAK_WINDOW.endMinutes;
+  });
+}
+
 export function isTaskScheduledNow(task: TaskItem, now: Date | number = Date.now()): boolean {
+  const nowMs = toTimestamp(now);
+  if (task.skipLunchBreak && isLunchBreakNow(nowMs)) return false;
   const days = normalizeWeekdays(task.weekdays);
   const windows = getTaskTimeWindows(task);
-  const nowMs = toTimestamp(now);
   return windows.some((w) => isWindowScheduledNow(w, days, nowMs));
 }
 
@@ -1577,6 +1607,7 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     weekdays,
     repeatMode,
     minIntervalMinutes,
+    skipLunchBreak: Boolean(t.skipLunchBreak),
     completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
   };
   const rawLastDoneAt = Number(t.lastDoneAt);
@@ -1989,6 +2020,7 @@ export function addTask(state: HostState, payload: TaskInput): HostState {
     weekdays: payload.weekdays,
     repeatMode,
     minIntervalMinutes,
+    skipLunchBreak: Boolean(payload.skipLunchBreak),
     completedCount: 0
   };
   return {
@@ -2032,7 +2064,19 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
         ? null
         : state.timer,
     tasks: state.tasks.map((t) =>
-      t.id === id ? { ...t, ...patch, minIntervalMinutes, repeatMode, coins } : t
+      t.id === id
+        ? {
+            ...t,
+            ...patch,
+            minIntervalMinutes,
+            repeatMode,
+            coins,
+            skipLunchBreak:
+              patch.skipLunchBreak === undefined
+                ? Boolean(t.skipLunchBreak)
+                : Boolean(patch.skipLunchBreak)
+          }
+        : t
     ),
     ledger: nextLedger
   };

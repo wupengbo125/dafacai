@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ALL_WEEKDAYS,
+  LUNCH_BREAK_WINDOW,
   WEEKDAY_OPTIONS,
   calcTaskReward,
   deriveTaskLedgerStats,
@@ -11,6 +12,7 @@ import {
   getTaskCooldownRemainingMs,
   getTaskMinIntervalMinutes,
   getTaskTimeWindows,
+  hasActiveWindowOutsideLunch,
   round2,
   taskTimeWindowsLabel,
   weekdaysLabel,
@@ -34,6 +36,7 @@ export interface TaskFormPayload {
   weekdays: number[];
   repeatMode: RepeatMode;
   minIntervalMinutes: number;
+  skipLunchBreak: boolean;
 }
 
 interface TaskPoolViewProps {
@@ -57,6 +60,7 @@ interface TaskDraft {
   weekdays: number[];
   intervalValue: string;
   intervalUnit: IntervalUnit;
+  skipLunchBreak: boolean;
 }
 
 function minutesToDraftInterval(minutes: number): { intervalValue: string; intervalUnit: IntervalUnit } {
@@ -102,7 +106,8 @@ function createInitialDraft(): TaskDraft {
     timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
     weekdays: [...ALL_WEEKDAYS],
     intervalValue: '20',
-    intervalUnit: 'hour'
+    intervalUnit: 'hour',
+    skipLunchBreak: false
   };
 }
 
@@ -328,6 +333,42 @@ function TaskFormFields({
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-sub px-3 py-2">
+        <div className="min-w-0 flex items-baseline gap-1.5">
+          <span className="text-xs font-medium text-text-main">不在午休的时候做</span>
+          <span className="text-[11px] font-hud tabular-hud text-text-muted">
+            {LUNCH_BREAK_WINDOW.label}
+          </span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.skipLunchBreak}
+          aria-label="不在午休的时候做"
+          onClick={() => onChange({ ...draft, skipLunchBreak: !draft.skipLunchBreak })}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+            draft.skipLunchBreak
+              ? 'border-primary bg-primary/15'
+              : 'border-line-strong bg-panel'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 rounded-full transition-transform ${
+              draft.skipLunchBreak
+                ? 'translate-x-5 bg-primary shadow-sm'
+                : 'translate-x-1 bg-text-muted/60'
+            }`}
+          />
+        </button>
+      </div>
+      {draft.skipLunchBreak &&
+        draft.timeWindows.every((w) => Boolean(w.startTime && w.endTime)) &&
+        !hasActiveWindowOutsideLunch(draft.timeWindows, true) && (
+          <p className="text-[11px] text-negative">
+            当前时段全部落在午休（{LUNCH_BREAK_WINDOW.label}）内，任务将无法触发
+          </p>
+        )}
+
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-text-muted">适用星期</span>
@@ -506,7 +547,8 @@ export function TaskPoolView({
       ratePerMin: String(task.ratePerMin),
       timeWindows: windows.map((w) => ({ ...w })),
       weekdays: task.weekdays && task.weekdays.length ? [...task.weekdays] : [...ALL_WEEKDAYS],
-      ...minutesToDraftInterval(getTaskMinIntervalMinutes(task))
+      ...minutesToDraftInterval(getTaskMinIntervalMinutes(task)),
+      skipLunchBreak: Boolean(task.skipLunchBreak)
     });
     setModalMode('edit');
   };
@@ -529,7 +571,8 @@ export function TaskPoolView({
       ratePerMin <= 0 ||
       minIntervalMinutes === null ||
       validWindows.length === 0 ||
-      validWindows.length !== draft.timeWindows.length
+      validWindows.length !== draft.timeWindows.length ||
+      !hasActiveWindowOutsideLunch(validWindows, draft.skipLunchBreak)
     ) {
       return null;
     }
@@ -543,7 +586,8 @@ export function TaskPoolView({
       timeWindows: validWindows,
       weekdays: WEEKDAY_OPTIONS.map((w) => w.day).filter((d) => draft.weekdays.includes(d)),
       minIntervalMinutes,
-      repeatMode: minIntervalMinutes < 1440 ? 'multi' : 'once'
+      repeatMode: minIntervalMinutes < 1440 ? 'multi' : 'once',
+      skipLunchBreak: draft.skipLunchBreak
     };
   };
 
@@ -645,6 +689,11 @@ export function TaskPoolView({
                           <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud">
                             {minInterval > 0 ? `间隔≥${formatIntervalLabel(minInterval)}` : '不限间隔'}
                           </span>
+                          {task.skipLunchBreak && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                              避开午休
+                            </span>
+                          )}
                           {cooldownMs > 0 && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted font-hud tabular-hud">
                               冷却中 · 剩 {formatCooldownRemaining(cooldownMs)}

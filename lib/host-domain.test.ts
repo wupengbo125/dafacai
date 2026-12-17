@@ -25,6 +25,7 @@ import {
   getTaskCooldownRemainingMs,
   groupLedgerEntries,
   isTaskEligible,
+  hasActiveWindowOutsideLunch,
   isTaskScheduledNow,
   nextLedgerId,
   normalizeHostState,
@@ -852,5 +853,210 @@ describe('single-source-of-truth ledger-derived counts for mistakes & tasks', ()
     expect(res.mistake.todayCount).toBe(2);
     expect(res.mistake.totalCount).toBe(2);
     expect((res.state.ledger as unknown[]).length).toBe(2);
+  });
+});
+
+describe('skipLunchBreak scheduling, persistence & directive deferral', () => {
+  // 2026-12-14 UTC+8 boundary timestamps around 13:00-14:00
+  const MON_12_59_CN = Date.UTC(2026, 11, 14, 4, 59, 0);
+  const MON_13_00_CN = Date.UTC(2026, 11, 14, 5, 0, 0);
+  const MON_13_05_CN = Date.UTC(2026, 11, 14, 5, 5, 0);
+  const MON_13_30_CN = Date.UTC(2026, 11, 14, 5, 30, 0);
+  const MON_13_59_CN = Date.UTC(2026, 11, 14, 5, 59, 0);
+  const MON_14_00_CN = Date.UTC(2026, 11, 14, 6, 0, 0);
+
+  it('blocks skipLunchBreak tasks during [13:00, 14:00) UTC+8 for both 08:00-22:00 and all-day windows', () => {
+    const dayTask = makeTask({
+      id: 301,
+      startTime: '08:00',
+      endTime: '22:00',
+      skipLunchBreak: true
+    });
+    const allDayTask = makeTask({
+      id: 302,
+      startTime: '00:00',
+      endTime: '00:00',
+      skipLunchBreak: true
+    });
+
+    for (const task of [dayTask, allDayTask]) {
+      expect(isTaskScheduledNow(task, MON_12_59_CN)).toBe(true);
+      expect(isTaskEligible(task, MON_12_59_CN)).toBe(true);
+
+      expect(isTaskScheduledNow(task, MON_13_00_CN)).toBe(false);
+      expect(isTaskEligible(task, MON_13_00_CN)).toBe(false);
+
+      expect(isTaskScheduledNow(task, MON_13_30_CN)).toBe(false);
+      expect(isTaskEligible(task, MON_13_30_CN)).toBe(false);
+
+      expect(isTaskScheduledNow(task, MON_13_59_CN)).toBe(false);
+      expect(isTaskEligible(task, MON_13_59_CN)).toBe(false);
+
+      expect(isTaskScheduledNow(task, MON_14_00_CN)).toBe(true);
+      expect(isTaskEligible(task, MON_14_00_CN)).toBe(true);
+    }
+  });
+
+  it('keeps tasks eligible at 13:30 UTC+8 when skipLunchBreak is false or omitted', () => {
+    const omittedTask = makeTask({ id: 303, startTime: '08:00', endTime: '22:00' });
+    const falseTask = makeTask({
+      id: 304,
+      startTime: '00:00',
+      endTime: '00:00',
+      skipLunchBreak: false
+    });
+
+    expect(isTaskScheduledNow(omittedTask, MON_13_30_CN)).toBe(true);
+    expect(isTaskEligible(omittedTask, MON_13_30_CN)).toBe(true);
+    expect(isTaskScheduledNow(falseTask, MON_13_30_CN)).toBe(true);
+    expect(isTaskEligible(falseTask, MON_13_30_CN)).toBe(true);
+  });
+
+  it('persists skipLunchBreak across addTask, editTask toggling, and normalizeHostState', () => {
+    const base = makeState({ tasks: [makeTask({ id: 101, skipLunchBreak: false })] });
+    const added = addTask(base, {
+      title: '午休避让任务',
+      desc: '避开午睡时段',
+      minutes: 15,
+      ratePerMin: 5,
+      startTime: '08:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi',
+      minIntervalMinutes: 60,
+      skipLunchBreak: true
+    });
+    const created = added.tasks.find((t) => t.title === '午休避让任务')!;
+    expect(created.skipLunchBreak).toBe(true);
+
+    const normalizedOn = normalizeHostState(added, { nowMs: MON_10_00_CN, rng: () => 0 });
+    expect(normalizedOn.tasks.find((t) => t.id === created.id)?.skipLunchBreak).toBe(true);
+    expect(normalizedOn.tasks.find((t) => t.id === 101)?.skipLunchBreak).toBe(false);
+
+    const toggledOff = editTask(normalizedOn, created.id, {
+      title: created.title,
+      desc: created.desc,
+      minutes: created.minutes,
+      ratePerMin: created.ratePerMin,
+      startTime: created.startTime,
+      endTime: created.endTime,
+      timeWindows: created.timeWindows ?? [{ startTime: created.startTime, endTime: created.endTime }],
+      weekdays: created.weekdays,
+      repeatMode: created.repeatMode,
+      minIntervalMinutes: created.minIntervalMinutes ?? 60,
+      skipLunchBreak: false
+    });
+    expect(toggledOff.tasks.find((t) => t.id === created.id)?.skipLunchBreak).toBe(false);
+
+    const normalizedOff = normalizeHostState(toggledOff, { nowMs: MON_10_00_CN, rng: () => 0 });
+    expect(normalizedOff.tasks.find((t) => t.id === created.id)?.skipLunchBreak).toBe(false);
+
+    const toggledBackOn = editTask(normalizedOff, created.id, {
+      title: created.title,
+      desc: created.desc,
+      minutes: created.minutes,
+      ratePerMin: created.ratePerMin,
+      startTime: created.startTime,
+      endTime: created.endTime,
+      timeWindows: created.timeWindows ?? [{ startTime: created.startTime, endTime: created.endTime }],
+      weekdays: created.weekdays,
+      repeatMode: created.repeatMode,
+      minIntervalMinutes: created.minIntervalMinutes ?? 60,
+      skipLunchBreak: true
+    });
+    expect(toggledBackOn.tasks.find((t) => t.id === created.id)?.skipLunchBreak).toBe(true);
+  });
+
+  it('defers skipLunchBreak current directive at 13:05, switches to eligible fallback or 0, and restores at 14:00', () => {
+    const lunchSkipped = makeTask({
+      id: 401,
+      title: '避开午休任务',
+      startTime: '08:00',
+      endTime: '22:00',
+      skipLunchBreak: true
+    });
+    const lunchAllowed = makeTask({
+      id: 402,
+      title: '午休可做任务',
+      startTime: '08:00',
+      endTime: '22:00',
+      skipLunchBreak: false
+    });
+
+    // With an eligible alternative, switches to it and defers 401
+    const withAlternative = makeState({
+      tasks: [lunchSkipped, lunchAllowed],
+      currentTaskId: 401,
+      deferredTaskIds: [],
+      timer: null
+    });
+    const atLunchWithAlt = ensureCurrentDirective(withAlternative, {
+      nowMs: MON_13_05_CN,
+      rng: () => 0
+    });
+    expect(atLunchWithAlt.currentTaskId).toBe(402);
+    expect(atLunchWithAlt.deferredTaskIds).toContain(401);
+
+    // Without any eligible alternative, defers 401 and sets currentTaskId to 0, then restores 401 at 14:00
+    const onlySkipped = makeState({
+      tasks: [lunchSkipped],
+      currentTaskId: 401,
+      deferredTaskIds: [],
+      timer: null
+    });
+    const atLunchSolo = ensureCurrentDirective(onlySkipped, {
+      nowMs: MON_13_05_CN,
+      rng: () => 0
+    });
+    expect(atLunchSolo.currentTaskId).toBe(0);
+    expect(atLunchSolo.deferredTaskIds).toContain(401);
+
+    const afterLunch = ensureCurrentDirective(atLunchSolo, {
+      nowMs: MON_14_00_CN,
+      rng: () => 0
+    });
+    expect(afterLunch.currentTaskId).toBe(401);
+    expect(afterLunch.deferredTaskIds).not.toContain(401);
+  });
+
+  it('preserves skipLunchBreak in editTask when optional field is omitted', () => {
+    const base = makeState();
+    const added = addTask(base, {
+      title: '午休避开保留测试',
+      desc: '',
+      minutes: 10,
+      ratePerMin: 5,
+      startTime: '08:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
+      weekdays: [1, 2, 3, 4, 5],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true
+    });
+    const created = added.tasks[0];
+    const edited = editTask(added, created.id, {
+      title: '午休避开保留测试-改名',
+      desc: '',
+      minutes: 10,
+      ratePerMin: 5,
+      startTime: '08:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
+      weekdays: [1, 2, 3, 4, 5],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200
+    });
+    expect(edited.tasks.find((t) => t.id === created.id)?.skipLunchBreak).toBe(true);
+  });
+
+  it('detects when all time windows fall wholly inside lunch break', () => {
+    expect(hasActiveWindowOutsideLunch([{ startTime: '13:00', endTime: '14:00' }], true)).toBe(false);
+    expect(hasActiveWindowOutsideLunch([{ startTime: '13:15', endTime: '13:45' }], true)).toBe(false);
+    expect(hasActiveWindowOutsideLunch([{ startTime: '13:00', endTime: '14:00' }], false)).toBe(true);
+    expect(hasActiveWindowOutsideLunch([{ startTime: '08:00', endTime: '22:00' }], true)).toBe(true);
+    expect(hasActiveWindowOutsideLunch([{ startTime: '00:00', endTime: '00:00' }], true)).toBe(true);
+    expect(hasActiveWindowOutsideLunch([{ startTime: '22:00', endTime: '14:00' }], true)).toBe(true);
   });
 });
