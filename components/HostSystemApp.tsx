@@ -429,7 +429,7 @@ export function HostSystemApp() {
     const result = completeCurrentDirective(latestStateRef.current);
     if (!result) return;
     updateState((prev) => completeCurrentDirective(prev)?.state ?? prev);
-    SoundFX.levelUp();
+    SoundFX.claimReward();
     setCompletedTask(result.completedTask);
   };
 
@@ -445,7 +445,11 @@ export function HostSystemApp() {
     const hadStreak = isDeduction && state.streak > 0;
     updateState((prev) => addLedgerEntry(prev, { title, amount }).state);
     setDemeritOpen(false);
-    SoundFX.ding();
+    if (amount > 0) {
+      SoundFX.claimReward();
+    } else {
+      SoundFX.ding();
+    }
     pushToast(
       amount > 0
         ? `已记账，增加 ¥${amount}`

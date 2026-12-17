@@ -206,6 +206,94 @@ class SoundEngine {
     });
   }
 
+  private scheduleHarmonicTone(
+    ac: AudioContext,
+    startTime: number,
+    durSec: number,
+    freq: number,
+    peak: number,
+    attackSec: number,
+    harmonics: Array<[number, number]> = [[1, 1]]
+  ): void {
+    harmonics.forEach(([mult, hAmp]) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * mult, startTime);
+      const amp = Math.max(0.0002, peak * hAmp);
+      const decayDur = mult > 1 ? durSec / (1 + 0.35 * (mult - 1)) : durSec;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(amp, startTime + attackSec);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + decayDur);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(startTime);
+      osc.stop(startTime + decayDur + 0.03);
+    });
+  }
+
+  // 开始任务 · 方案一（能量启动：C5 -> G5 温暖双音上扬）
+  startTask(): void {
+    if (!this.enabled) return;
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      this.scheduleHarmonicTone(ac, now, 0.34, 523.25, 0.28, 0.008, [
+        [1, 1],
+        [2, 0.25],
+        [3, 0.08]
+      ]);
+      this.scheduleHarmonicTone(ac, now + 0.1, 0.65, 783.99, 0.32, 0.008, [
+        [1, 1],
+        [2, 0.3],
+        [3, 0.06]
+      ]);
+      this.scheduleHarmonicTone(ac, now + 0.1, 0.52, 1567.98, 0.09, 0.012, [[1, 1]]);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
+  // 倒计时读秒 · 方案一（机械表轻滴答）
+  tick(): void {
+    if (!this.enabled) return;
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      this.scheduleHarmonicTone(ac, now, 0.085, 1200, 0.22, 0.002, [
+        [1, 1],
+        [2.4, 0.32]
+      ]);
+      this.scheduleHarmonicTone(ac, now, 0.045, 2400, 0.09, 0.001, [[1, 1]]);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
+  // 领取收益 · 方案一（清脆金币入袋：B5 -> E6 金属双连叮当）
+  claimReward(): void {
+    if (!this.enabled) return;
+    try {
+      const ac = this.prepareAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      this.scheduleHarmonicTone(ac, now, 0.28, 987.77, 0.3, 0.003, [
+        [1, 1],
+        [2, 0.38],
+        [3, 0.14]
+      ]);
+      this.scheduleHarmonicTone(ac, now + 0.09, 0.85, 1318.51, 0.34, 0.003, [
+        [1, 1],
+        [2, 0.4],
+        [3, 0.16]
+      ]);
+      this.scheduleHarmonicTone(ac, now + 0.09, 0.62, 2637.02, 0.11, 0.004, [[1, 1]]);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
   ding(): void {
     if (!this.enabled) return;
     try {

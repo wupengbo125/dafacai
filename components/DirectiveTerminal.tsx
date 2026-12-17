@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SoundFX } from '@/lib/sound';
 import {
   calcStreakMultiplier,
   calcTaskRewardWithStreak,
@@ -119,9 +120,55 @@ export function DirectiveTerminal({
     onTimerDone();
   }, [timerView.isDone, timerView.running, timer, onTimerChange, onTimerDone]);
 
+  // 10秒准备倒计时读秒 + 准备结束自动进入正式计时提示音
+  const prevPrepSecRef = useRef<number | null>(null);
+  const wasPreppingRef = useRef(false);
+  useEffect(() => {
+    if (isPrepping) {
+      if (
+        prevPrepSecRef.current !== null &&
+        prepSecondsLeft !== prevPrepSecRef.current &&
+        prepSecondsLeft > 0
+      ) {
+        SoundFX.tick();
+      }
+      prevPrepSecRef.current = prepSecondsLeft;
+      wasPreppingRef.current = true;
+      return;
+    }
+    if (wasPreppingRef.current && timerView.running) {
+      SoundFX.startTask();
+    }
+    wasPreppingRef.current = false;
+    prevPrepSecRef.current = null;
+  }, [isPrepping, prepSecondsLeft, timerView.running]);
+
+  // 正式倒计时最后 3 秒读秒（3、2、1）
+  const prevMainSecRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!timerView.running || isPrepping) {
+      prevMainSecRef.current = null;
+      return;
+    }
+    const sec = timerView.secondsLeft;
+    if (
+      prevMainSecRef.current !== null &&
+      sec !== prevMainSecRef.current &&
+      sec >= 1 &&
+      sec <= 3
+    ) {
+      SoundFX.tick();
+    }
+    prevMainSecRef.current = sec;
+  }, [timerView.running, timerView.secondsLeft, isPrepping]);
+
   const handleTimerToggle = () => {
     if (!task) return;
+    const wasRunning = timerView.running;
     onTimerChange(toggleDirectiveTimer(timer, task.id, totalSec, Date.now()));
+    if (!wasRunning) {
+      SoundFX.startTask();
+    }
   };
 
   const handleStartFresh = () => {
@@ -129,13 +176,16 @@ export function DirectiveTerminal({
     const ts = Date.now();
     setNow(ts);
     onTimerChange(startDirectiveTimerWithPrep(task.id, totalSec, ts));
+    SoundFX.startTask();
   };
 
   const handleSkipPrep = () => {
     if (!task || totalSec <= 0) return;
     const ts = Date.now();
+    wasPreppingRef.current = false;
     setNow(ts);
     onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, ts));
+    SoundFX.startTask();
   };
 
   const handleCancelPrep = () => {
