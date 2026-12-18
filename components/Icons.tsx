@@ -41,41 +41,11 @@ export function IconClock({ className = 'w-4 h-4', ...props }: IconProps) {
   );
 }
 
-export function IconPlusMinus({ className = 'w-4 h-4', ...props }: IconProps) {
-  return (
-    <svg {...baseProps} className={className} {...props}>
-      <path d="M12 5v8" />
-      <path d="M8 9h8" />
-      <path d="M8 18h8" />
-    </svg>
-  );
-}
-
 export function IconSettings({ className = 'w-4 h-4', ...props }: IconProps) {
   return (
     <svg {...baseProps} className={className} {...props}>
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z" />
-    </svg>
-  );
-}
-
-export function IconVolumeOn({ className = 'w-4 h-4', ...props }: IconProps) {
-  return (
-    <svg {...baseProps} className={className} {...props}>
-      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-      <path d="M18.5 6a9 9 0 0 1 0 12" />
-    </svg>
-  );
-}
-
-export function IconVolumeOff({ className = 'w-4 h-4', ...props }: IconProps) {
-  return (
-    <svg {...baseProps} className={className} {...props}>
-      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-      <path d="m16 9 5 6" />
-      <path d="m21 9-5 6" />
     </svg>
   );
 }
@@ -94,14 +64,6 @@ export function IconPlus({ className = 'w-4 h-4', ...props }: IconProps) {
     <svg {...baseProps} className={className} {...props}>
       <path d="M12 5v14" />
       <path d="M5 12h14" />
-    </svg>
-  );
-}
-
-export function IconCheck({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
-  return (
-    <svg {...baseProps} className={className} {...props}>
-      <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
   );
 }

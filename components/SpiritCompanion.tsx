@@ -13,25 +13,6 @@ interface SpiritAvatarProps {
   animated?: boolean;
 }
 
-const SPIRIT_GLOW_COLOR: Record<SpiritKey, string> = {
-  mycat: 'rgba(130, 198, 242, 0.58)',
-  fox: 'rgba(182, 224, 240, 0.55)',
-  crane: 'rgba(218, 226, 205, 0.55)',
-  phoenix: 'rgba(116, 214, 194, 0.55)',
-  dragon: 'rgba(148, 188, 246, 0.62)',
-  orb: 'rgba(246, 218, 152, 0.62)',
-  scroll: 'rgba(132, 212, 186, 0.58)',
-  lantern: 'rgba(245, 196, 112, 0.62)',
-  sword: 'rgba(154, 214, 242, 0.60)',
-  mech: 'rgba(112, 226, 248, 0.60)',
-  cloud: 'rgba(214, 232, 248, 0.58)',
-  tea: 'rgba(148, 214, 188, 0.56)',
-  coin: 'rgba(244, 206, 114, 0.64)',
-  butterfly: 'rgba(196, 174, 242, 0.60)',
-  butterfly_dress: 'rgba(218, 178, 246, 0.64)',
-  clock: 'rgba(232, 196, 124, 0.60)'
-};
-
 /**
  * 真实多动作序列帧灵兽引擎（4 只灵兽独立 4x3 精灵图 + 16~17fps 高帧率 + 陆行奔跑 / 空中飞降双物理状态机）
  */

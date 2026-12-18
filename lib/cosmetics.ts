@@ -230,7 +230,6 @@ export const ACCENT_OPTIONS: ThemeOption[] = [
   ...TIERED_SKIN_OPTIONS
 ];
 
-export const THEME_OPTIONS = ACCENT_OPTIONS;
 
 export const SOUND_OPTIONS: SoundOption[] = (
   [

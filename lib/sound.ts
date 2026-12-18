@@ -66,10 +66,6 @@ class SoundEngine {
     }
   }
 
-  init(): void {
-    this.getAudioContext();
-  }
-
   unlock(): void {
     if (!this.enabled) return;
     this.unlockIosAudioOnce();
