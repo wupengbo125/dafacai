@@ -392,6 +392,9 @@ export default {
           if (result.error === 'not_found') {
             return json({ error: '未找到对应违纪项', available: result.available ?? [] }, 404);
           }
+          if (result.error === 'system_readonly') {
+            return json({ error: '该违纪项为系统自动判定，不允许手动触发' }, 400);
+          }
           return json({ error: '违纪项扣款金额无效' }, 400);
         }
 

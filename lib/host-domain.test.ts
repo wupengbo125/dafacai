@@ -30,9 +30,13 @@ import {
   nextLedgerId,
   normalizeHostState,
   normalizeLedgerList,
+  SYSTEM_INACTIVE_MISTAKE,
+  ensureSystemMistakes,
+  isSystemMistake,
   nowStamp,
   rerollDirective,
   resolveLedgerEntryTitle,
+  settleInactiveDays,
   summarize,
   summarizeLedgerSimple,
   todayStr,
@@ -1058,5 +1062,245 @@ describe('skipLunchBreak scheduling, persistence & directive deferral', () => {
     expect(hasActiveWindowOutsideLunch([{ startTime: '08:00', endTime: '22:00' }], true)).toBe(true);
     expect(hasActiveWindowOutsideLunch([{ startTime: '00:00', endTime: '00:00' }], true)).toBe(true);
     expect(hasActiveWindowOutsideLunch([{ startTime: '22:00', endTime: '14:00' }], true)).toBe(true);
+  });
+});
+
+
+describe('system inactive-day mistake & automatic settlement', () => {
+  // 2026-01-05 10:00:00 UTC+8 (tests single-digit month and day zero-padding)
+  const JAN_05_10_00_CN = Date.UTC(2026, 0, 5, 2, 0, 0);
+  // 2026-12-17 10:00:00 UTC+8
+  const THU_10_00_CN = Date.UTC(2026, 11, 17, 2, 0, 0);
+
+  it('always includes canonical system mistake in createDefaultState and normalizeHostState', () => {
+    const def = createDefaultState({ nowMs: JAN_05_10_00_CN, rng: () => 0 });
+    expect(def.lastActivityCheckDate).toBe('2026-01-05');
+    const sysDef = def.mistakes.find((m) => m.id === SYSTEM_INACTIVE_MISTAKE.id);
+    expect(sysDef).toMatchObject({
+      id: 9001,
+      title: '当天未做任务',
+      cost: 100,
+      system: true
+    });
+    expect(def.mistakes[def.mistakes.length - 1].id).toBe(9001);
+
+    // Existing user with mistakesTouched: true and empty mistakes still gets system mistake
+    const emptyUser = normalizeHostState(
+      {
+        poolVer: 5,
+        mistakesTouched: true,
+        mistakes: []
+      },
+      { nowMs: MON_10_00_CN, rng: () => 0 }
+    );
+    expect(emptyUser.mistakes).toHaveLength(1);
+    expect(emptyUser.mistakes[0]).toMatchObject({
+      id: 9001,
+      title: '当天未做任务',
+      cost: 100,
+      system: true
+    });
+    // Legacy state without lastActivityCheckDate leaves it undefined for safe first-run init
+    expect(emptyUser.lastActivityCheckDate).toBeUndefined();
+
+    // Tampered or duplicated raw JSON is restored to a single canonical item
+    const tampered = normalizeHostState(
+      {
+        poolVer: 5,
+        mistakesTouched: true,
+        mistakes: [
+          { id: 9001, title: '被篡改', cost: 1, system: false, totalCount: 2 },
+          { id: 1, title: '晚睡', cost: 50 },
+          { id: 9001, title: '重复项', cost: 999 }
+        ]
+      },
+      { nowMs: MON_10_00_CN, rng: () => 0 }
+    );
+    expect(tampered.mistakes.filter((m) => m.id === 9001)).toHaveLength(1);
+    expect(tampered.mistakes[tampered.mistakes.length - 1]).toMatchObject({
+      id: 9001,
+      title: '当天未做任务',
+      cost: 100,
+      system: true,
+      totalCount: 2
+    });
+  });
+
+  it('refuses to edit, delete, or manually trigger the system mistake and keeps user IDs separate', () => {
+    const base = makeState({
+      coins: 500,
+      streak: 4,
+      mistakes: ensureSystemMistakes([
+        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 }
+      ])
+    });
+
+    expect(isSystemMistake({ id: 9001 })).toBe(true);
+    expect(isSystemMistake({ id: 1, system: true })).toBe(true);
+    expect(isSystemMistake({ id: 1 })).toBe(false);
+
+    // editMistake & deleteMistake are no-ops on system mistake
+    expect(editMistake(base, 9001, { title: '改名', cost: 1 })).toBe(base);
+    expect(deleteMistake(base, 9001)).toBe(base);
+
+    // triggerMistake refuses by id and by title
+    expect(triggerMistake(base, { id: 9001 }, { nowMs: MON_10_00_CN })).toEqual({
+      ok: false,
+      reason: 'system_readonly'
+    });
+    expect(triggerMistake(base, { title: '当天未做任务' }, { nowMs: MON_10_00_CN })).toEqual({
+      ok: false,
+      reason: 'system_readonly'
+    });
+
+    // triggerMistakeOnRecord refuses by id and by title
+    const raw: Record<string, unknown> = {
+      coins: 500,
+      streak: 4,
+      ledger: [],
+      mistakes: base.mistakes
+    };
+    expect(triggerMistakeOnRecord(raw, { id: 9001 }, { nowMs: MON_10_00_CN })).toEqual({
+      error: 'system_readonly'
+    });
+    expect(triggerMistakeOnRecord(raw, { title: '当天未做任务' }, { nowMs: MON_10_00_CN })).toEqual({
+      error: 'system_readonly'
+    });
+
+    // addMistake skips system mistake id 9001
+    const added = addMistake(base, { title: '拖延', cost: 20 }, { nowMs: MON_10_00_CN });
+    expect(added.mistakes[0].id).toBe(2);
+
+    // If a user mistake already had id 9000, next id jumps over 9001 to 9002
+    const nearSystem = makeState({
+      mistakes: ensureSystemMistakes([
+        { id: 9000, title: '大号违纪', cost: 10, todayDate: '', todayCount: 0, totalCount: 0 }
+      ])
+    });
+    const jumped = addMistake(nearSystem, { title: '跳过系统ID', cost: 15 }, { nowMs: MON_10_00_CN });
+    expect(jumped.mistakes[0].id).toBe(9002);
+  });
+
+  it('does not penalize a day that had positive income even if net is zero or negative', () => {
+    const state = makeState({
+      coins: 100,
+      streak: 3,
+      lastActivityCheckDate: '2026-12-13',
+      ledger: [
+        { id: 1, title: '早起喝温水', amount: 10, at: '2026-12-13 08:00' },
+        { id: 2, title: '扣款', amount: -10, at: '2026-12-13 20:00' }
+      ]
+    });
+
+    const res = settleInactiveDays(state, { nowMs: MON_10_00_CN });
+    expect(res.penalizedDays).toEqual([]);
+    expect(res.totalPenalty).toBe(0);
+    expect(res.state.coins).toBe(100);
+    expect(res.state.streak).toBe(3);
+    expect(res.state.ledger).toHaveLength(2);
+    expect(res.state.lastActivityCheckDate).toBe('2026-12-14');
+  });
+
+  it('penalizes a past day with only deductions (zero positive income) and resets streak', () => {
+    const state = makeState({
+      coins: 350,
+      streak: 5,
+      style: 'lab_canola', // requires 300 -> drops to 250 so downgrades to mist
+      lastActivityCheckDate: '2026-12-13',
+      ledger: [{ id: 1, title: '刷短视频', amount: -30, at: '2026-12-13 21:00', mistakeId: 2 }]
+    });
+
+    const res = settleInactiveDays(state, { nowMs: MON_10_00_CN });
+    expect(res.penalizedDays).toEqual(['2026-12-13']);
+    expect(res.totalPenalty).toBe(100);
+    expect(res.state.coins).toBe(250);
+    expect(res.state.streak).toBe(0);
+    expect(res.state.style).toBe('mist');
+    expect(res.eligibility.styleDowngradedFrom).toBe('lab_canola');
+    expect(res.state.lastActivityCheckDate).toBe('2026-12-14');
+
+    const penaltyEntry = res.state.ledger.find((e) => e.mistakeId === 9001);
+    expect(penaltyEntry).toMatchObject({
+      title: '当天未做任务',
+      amount: -100,
+      at: '2026-12-13 23:59:59',
+      mistakeId: 9001
+    });
+    const sysMistake = res.state.mistakes.find((m) => m.id === 9001)!;
+    expect(sysMistake.totalCount).toBe(1);
+    expect(sysMistake.todayCount).toBe(0);
+  });
+
+  it('settles multi-day absence across all missed days and skips active days', () => {
+    // Checked on 12-13, now 12-17: 12-13 missed, 12-14 active, 12-15 missed, 12-16 missed, 12-17 today (not settled)
+    const state = makeState({
+      coins: 500,
+      streak: 2,
+      lastActivityCheckDate: '2026-12-13',
+      ledger: [{ id: 1, title: '正念冥想', amount: 100, at: '2026-12-14 21:15', taskId: 1 }]
+    });
+
+    const res = settleInactiveDays(state, { nowMs: THU_10_00_CN });
+    expect(res.penalizedDays).toEqual(['2026-12-13', '2026-12-15', '2026-12-16']);
+    expect(res.totalPenalty).toBe(300);
+    expect(res.state.coins).toBe(200);
+    expect(res.state.streak).toBe(0);
+    expect(res.state.lastActivityCheckDate).toBe('2026-12-17');
+
+    const penalties = res.state.ledger.filter((e) => e.mistakeId === 9001);
+    expect(penalties).toHaveLength(3);
+    expect(penalties.map((e) => e.at)).toEqual([
+      '2026-12-13 23:59:59',
+      '2026-12-15 23:59:59',
+      '2026-12-16 23:59:59'
+    ]);
+    expect(res.state.mistakes.find((m) => m.id === 9001)?.totalCount).toBe(3);
+  });
+
+  it('is idempotent on repeated calls and when lastActivityCheckDate is rewound', () => {
+    const state = makeState({
+      coins: 300,
+      lastActivityCheckDate: '2026-12-13',
+      ledger: []
+    });
+
+    const first = settleInactiveDays(state, { nowMs: MON_10_00_CN });
+    expect(first.penalizedDays).toEqual(['2026-12-13']);
+    expect(first.state.coins).toBe(200);
+
+    // Calling again on the same day returns the exact same state reference
+    const second = settleInactiveDays(first.state, { nowMs: MON_10_00_CN });
+    expect(second.state).toBe(first.state);
+    expect(second.penalizedDays).toEqual([]);
+    expect(second.totalPenalty).toBe(0);
+
+    // Rewinding lastActivityCheckDate does not double-charge an already penalized day
+    const rewound: HostState = { ...first.state, lastActivityCheckDate: '2026-12-13' };
+    const third = settleInactiveDays(rewound, { nowMs: MON_10_00_CN });
+    expect(third.penalizedDays).toEqual([]);
+    expect(third.totalPenalty).toBe(0);
+    expect(third.state.coins).toBe(200);
+    expect(third.state.ledger.filter((e) => e.mistakeId === 9001)).toHaveLength(1);
+  });
+
+  it('initializes first-time upgrade without retroactive penalties and never penalizes today', () => {
+    const legacy = makeState({
+      coins: 200,
+      streak: 4,
+      lastActivityCheckDate: undefined,
+      ledger: []
+    });
+
+    const upgraded = settleInactiveDays(legacy, { nowMs: MON_10_00_CN });
+    expect(upgraded.penalizedDays).toEqual([]);
+    expect(upgraded.totalPenalty).toBe(0);
+    expect(upgraded.state.coins).toBe(200);
+    expect(upgraded.state.streak).toBe(4);
+    expect(upgraded.state.lastActivityCheckDate).toBe('2026-12-14');
+
+    // In-progress today with zero income is never penalized
+    const sameDay = settleInactiveDays(upgraded.state, { nowMs: MON_10_00_CN + 6 * 3600_000 });
+    expect(sameDay.state).toBe(upgraded.state);
+    expect(sameDay.penalizedDays).toEqual([]);
   });
 });

@@ -1,7 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { deriveMistakeLedgerStats, type LedgerEntry, type MistakeItem } from '@/lib/host-data';
+import {
+  deriveMistakeLedgerStats,
+  isSystemMistake,
+  type LedgerEntry,
+  type MistakeItem
+} from '@/lib/host-data';
 import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { useModalEffects } from '@/components/useModalEffects';
@@ -46,6 +51,7 @@ export function MistakeView({
   };
 
   const openEditModal = (item: MistakeItem) => {
+    if (isSystemMistake(item)) return;
     setOpenSwipeId(null);
     setEditingId(item.id);
     setFormTitle(item.title);
@@ -111,6 +117,33 @@ export function MistakeView({
                 const itemStats = statsById.get(item.id);
                 const countToday = itemStats?.todayCount ?? 0;
                 const total = itemStats?.totalCount ?? 0;
+                if (isSystemMistake(item)) {
+                  return (
+                    <div key={item.id} className="py-1 first:pt-0 last:pb-0">
+                      <div className="py-2 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-sm font-semibold text-text-main truncate">
+                              {item.title}
+                            </span>
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-[10px] font-medium text-text-muted leading-none">
+                              系统自动
+                            </span>
+                          </div>
+                          <div className="text-xs text-text-muted font-hud tabular-hud mt-0.5">
+                            今日 {countToday} 次 · 累计 {total} 次 · 仅查看
+                          </div>
+                        </div>
+                        <span
+                          aria-label={`系统自动扣除 ¥${item.cost}`}
+                          className="shrink-0 min-h-[38px] px-3.5 rounded-xl bg-negative-soft/50 border border-negative-line/50 text-negative/80 inline-flex items-center justify-center font-hud tabular-hud text-sm font-bold cursor-default select-none"
+                        >
+                          −¥{item.cost}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
                 const swipeActions: SwipeAction[] = [
                   {
                     key: 'edit',

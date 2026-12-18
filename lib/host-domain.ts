@@ -128,10 +128,17 @@ export interface DemeritItem {
   at: string;
 }
 
+export const SYSTEM_INACTIVE_MISTAKE = {
+  id: 9001,
+  title: '当天未做任务',
+  cost: 100
+} as const;
+
 export interface MistakeItem {
   id: number;
   title: string;
   cost: number;
+  system?: boolean;
   todayDate?: string;
   todayCount?: number;
   totalCount?: number;
@@ -170,6 +177,7 @@ export interface HostState {
   companion: CompanionState;
   booted: boolean;
   bootDate: string;
+  lastActivityCheckDate?: string;
 }
 
 export interface DomainClock {
@@ -465,6 +473,52 @@ export const DEFAULT_MISTAKES: MistakeItem[] = [
   { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
   { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
 ];
+
+export function isSystemMistake(m: Pick<MistakeItem, 'id' | 'system'>): boolean {
+  return Boolean(m.system) || m.id === SYSTEM_INACTIVE_MISTAKE.id;
+}
+
+function hasCanonicalSystemMistake(mistakes: MistakeItem[]): boolean {
+  let sysIndex = -1;
+  for (let i = 0; i < mistakes.length; i++) {
+    if (mistakes[i].id === SYSTEM_INACTIVE_MISTAKE.id) {
+      if (sysIndex !== -1) return false;
+      sysIndex = i;
+    }
+  }
+  if (sysIndex !== mistakes.length - 1) return false;
+  const item = mistakes[sysIndex];
+  return (
+    item.title === SYSTEM_INACTIVE_MISTAKE.title &&
+    item.cost === SYSTEM_INACTIVE_MISTAKE.cost &&
+    item.system === true &&
+    typeof item.todayDate === 'string' &&
+    typeof item.todayCount === 'number' &&
+    typeof item.totalCount === 'number'
+  );
+}
+
+export function ensureSystemMistakes(mistakes: MistakeItem[]): MistakeItem[] {
+  let existing: MistakeItem | undefined;
+  const userMistakes: MistakeItem[] = [];
+  for (const m of mistakes) {
+    if (m.id === SYSTEM_INACTIVE_MISTAKE.id) {
+      if (!existing) existing = m;
+    } else {
+      userMistakes.push(m);
+    }
+  }
+  const canonical: MistakeItem = {
+    id: SYSTEM_INACTIVE_MISTAKE.id,
+    title: SYSTEM_INACTIVE_MISTAKE.title,
+    cost: SYSTEM_INACTIVE_MISTAKE.cost,
+    system: true,
+    todayDate: existing?.todayDate ?? '',
+    todayCount: existing?.todayCount ?? 0,
+    totalCount: existing?.totalCount ?? 0
+  };
+  return [...userMistakes, canonical];
+}
 
 // ── 基础数值与 UTC+8 时间基准 ──────────────────────────────────────
 
@@ -1053,6 +1107,7 @@ export function normalizeMistakeList(raw: unknown): MistakeItem[] {
       id: Number.isFinite(Number(m.id)) ? Number(m.id) : idx + 1,
       title: String(m.title ?? ''),
       cost: round2(Math.abs(Number.isFinite(Number(m.cost)) ? Number(m.cost) : 0)),
+      ...(m.system ? { system: true } : {}),
       todayDate: typeof m.todayDate === 'string' ? m.todayDate : undefined,
       todayCount: Number.isFinite(Number(m.todayCount)) ? Number(m.todayCount) : 0,
       totalCount: Number.isFinite(Number(m.totalCount)) ? Number(m.totalCount) : 0
@@ -1148,6 +1203,26 @@ function calcLedgerTotals(entries: LedgerEntry[]) {
     outcome,
     net: round2(income - outcome)
   };
+}
+
+const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function parseDateKeyUTC(dateKey: string): number | null {
+  const m = DATE_KEY_RE.exec(dateKey);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const utcMs = Date.UTC(year, month - 1, day);
+  const d = new Date(utcMs);
+  if (
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return utcMs;
 }
 
 function toUTCDateKey(d: Date): string {
@@ -1642,13 +1717,14 @@ export function createDefaultState(clock: DomainClock = {}): HostState {
     rerollLockedId: null,
     tasks,
     demerits: [],
-    mistakes: DEFAULT_MISTAKES.map((m) => ({ ...m })),
+    mistakes: ensureSystemMistakes(DEFAULT_MISTAKES.map((m) => ({ ...m }))),
     mistakesTouched: false,
     ledger: [],
     timer: null,
     companion: createDefaultCompanion(),
     booted: false,
-    bootDate: ''
+    bootDate: '',
+    lastActivityCheckDate: dateKeyCN(nowMs)
   };
 }
 
@@ -1661,10 +1737,16 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
   const legacyHolidayDays = normalizeWeekdays(rawV2.holidayDays, [6, 0]);
   const rawMistakes = Array.isArray(rawV2.mistakes) ? normalizeMistakeList(rawV2.mistakes) : null;
   const mistakesTouched = Boolean(rawV2.mistakesTouched);
-  const mistakes =
+  const resolvedMistakes =
     rawMistakes && (rawMistakes.length > 0 || mistakesTouched)
       ? rawMistakes
       : DEFAULT_MISTAKES.map((m) => ({ ...m }));
+  const mistakes = ensureSystemMistakes(resolvedMistakes);
+  const lastActivityCheckDate =
+    typeof rawV2.lastActivityCheckDate === 'string' &&
+    parseDateKeyUTC(rawV2.lastActivityCheckDate) !== null
+      ? rawV2.lastActivityCheckDate
+      : undefined;
 
   const rawTasks = Array.isArray(rawV2.tasks) && rawV2.tasks.length > 0 ? rawV2.tasks : base.tasks;
   const normalizedTasks = rawTasks.map((t) => normalizeTask(t, legacyHolidayDays));
@@ -1690,6 +1772,7 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
     mistakesTouched,
     companion: normalizeCompanionState(rawV2.companion, safeCoins),
     bootDate: typeof rawV2.bootDate === 'string' ? rawV2.bootDate : '',
+    lastActivityCheckDate,
     deferredTaskIds: [],
     ledger: normalizeLedgerList(rawV2.ledger, nowMs)
   };
@@ -2209,12 +2292,21 @@ export function addMistake(
   clock: DomainClock = {}
 ): HostState {
   const nowMs = clock.nowMs ?? Date.now();
-  const maxActiveMistakeId = state.mistakes.reduce((m, item) => Math.max(m, item.id), 0);
-  const maxLedgerMistakeId = state.ledger.reduce(
-    (m, e) => (typeof e.mistakeId === 'number' && Number.isFinite(e.mistakeId) ? Math.max(m, e.mistakeId) : m),
+  const maxActiveMistakeId = state.mistakes.reduce(
+    (m, item) => (isSystemMistake(item) ? m : Math.max(m, item.id)),
     0
   );
-  const newId = Math.max(1, maxActiveMistakeId, maxLedgerMistakeId) + 1;
+  const maxLedgerMistakeId = state.ledger.reduce(
+    (m, e) =>
+      typeof e.mistakeId === 'number' &&
+      Number.isFinite(e.mistakeId) &&
+      e.mistakeId !== SYSTEM_INACTIVE_MISTAKE.id
+        ? Math.max(m, e.mistakeId)
+        : m,
+    0
+  );
+  let newId = Math.max(1, maxActiveMistakeId, maxLedgerMistakeId) + 1;
+  if (newId === SYSTEM_INACTIVE_MISTAKE.id) newId += 1;
   return {
     ...state,
     mistakesTouched: true,
@@ -2238,6 +2330,9 @@ export function editMistake(
   patch: { title: string; cost: number }
 ): HostState {
   const prevMistake = state.mistakes.find((m) => m.id === id);
+  if (id === SYSTEM_INACTIVE_MISTAKE.id || (prevMistake && isSystemMistake(prevMistake))) {
+    return state;
+  }
   const prevTitleKey = prevMistake?.title.trim() ?? '';
   const isPrevTitleUnique =
     Boolean(prevTitleKey) &&
@@ -2271,6 +2366,10 @@ export function editMistake(
 }
 
 export function deleteMistake(state: HostState, id: number): HostState {
+  const target = state.mistakes.find((m) => m.id === id);
+  if (id === SYSTEM_INACTIVE_MISTAKE.id || (target && isSystemMistake(target))) {
+    return state;
+  }
   return {
     ...state,
     mistakesTouched: true,
@@ -2293,7 +2392,7 @@ export function triggerMistake(
     }
   | {
       ok: false;
-      reason: 'not_found' | 'invalid_cost';
+      reason: 'not_found' | 'invalid_cost' | 'system_readonly';
       available?: { id: number; title: string; cost: number }[];
     } {
   const target =
@@ -2303,11 +2402,21 @@ export function triggerMistake(
         ? state.mistakes.find((m) => m.title.trim() === selector.title!.trim())
         : undefined;
 
+  if (
+    (target && isSystemMistake(target)) ||
+    selector.id === SYSTEM_INACTIVE_MISTAKE.id ||
+    selector.title?.trim() === SYSTEM_INACTIVE_MISTAKE.title
+  ) {
+    return { ok: false, reason: 'system_readonly' };
+  }
+
   if (!target) {
     return {
       ok: false,
       reason: 'not_found',
-      available: state.mistakes.map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+      available: state.mistakes
+        .filter((m) => !isSystemMistake(m))
+        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
     };
   }
 
@@ -2357,6 +2466,123 @@ export function triggerMistake(
     mistake: updatedMistake,
     entry,
     hadStreak,
+    eligibility: checked.eligibility
+  };
+}
+
+export function settleInactiveDays(
+  state: HostState,
+  clock: DomainClock = {}
+): {
+  state: HostState;
+  penalizedDays: string[];
+  totalPenalty: number;
+  eligibility: EligibilityChanges;
+} {
+  const nowMs = clock.nowMs ?? Date.now();
+  const today = dateKeyCN(nowMs);
+  const todayUtcMs = parseDateKeyUTC(today)!;
+  const mistakesChanged = !hasCanonicalSystemMistake(state.mistakes);
+  const mistakes = mistakesChanged ? ensureSystemMistakes(state.mistakes) : state.mistakes;
+
+  const lastCheckDate = state.lastActivityCheckDate;
+  const lastCheckMs = typeof lastCheckDate === 'string' ? parseDateKeyUTC(lastCheckDate) : null;
+  if (lastCheckMs === null || lastCheckDate! > today) {
+    return {
+      state: {
+        ...state,
+        mistakes,
+        lastActivityCheckDate: today
+      },
+      penalizedDays: [],
+      totalPenalty: 0,
+      eligibility: {}
+    };
+  }
+
+  if (lastCheckDate === today) {
+    if (!mistakesChanged) {
+      return { state, penalizedDays: [], totalPenalty: 0, eligibility: {} };
+    }
+    return {
+      state: { ...state, mistakes },
+      penalizedDays: [],
+      totalPenalty: 0,
+      eligibility: {}
+    };
+  }
+
+  const DAY_MS = 24 * 3600_000;
+  const earliestUtcMs = todayUtcMs - 365 * DAY_MS;
+  const startUtcMs = Math.max(lastCheckMs, earliestUtcMs);
+
+  let nextLedger = state.ledger;
+  const penalizedDays: string[] = [];
+
+  for (let dayUtcMs = startUtcMs; dayUtcMs < todayUtcMs; dayUtcMs += DAY_MS) {
+    const dayKey = toUTCDateKey(new Date(dayUtcMs));
+    const hasIncome = nextLedger.some((e) => entryDateKey(e.at) === dayKey && e.amount > 0);
+    const alreadyPenalized = nextLedger.some(
+      (e) => e.mistakeId === SYSTEM_INACTIVE_MISTAKE.id && entryDateKey(e.at) === dayKey
+    );
+    if (!hasIncome && !alreadyPenalized) {
+      if (nextLedger === state.ledger) {
+        nextLedger = [...state.ledger];
+      }
+      const dayEndMs = dayUtcMs + DAY_MS - 1000 - CN_OFFSET_MS;
+      nextLedger.push({
+        id: nextLedgerId(nextLedger, dayEndMs),
+        title: SYSTEM_INACTIVE_MISTAKE.title,
+        amount: -SYSTEM_INACTIVE_MISTAKE.cost,
+        at: `${dayKey} 23:59:59`,
+        mistakeId: SYSTEM_INACTIVE_MISTAKE.id
+      });
+      penalizedDays.push(dayKey);
+    }
+  }
+
+  if (penalizedDays.length === 0) {
+    return {
+      state: {
+        ...state,
+        mistakes,
+        lastActivityCheckDate: today
+      },
+      penalizedDays: [],
+      totalPenalty: 0,
+      eligibility: {}
+    };
+  }
+
+  const totalPenalty = round2(penalizedDays.length * SYSTEM_INACTIVE_MISTAKE.cost);
+  const nextCoins = round2(state.coins - totalPenalty);
+  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(
+    SYSTEM_INACTIVE_MISTAKE.id
+  );
+  const updatedMistakes = mistakes.map((m) =>
+    m.id === SYSTEM_INACTIVE_MISTAKE.id
+      ? {
+          ...m,
+          todayDate: todayStr(nowMs),
+          todayCount: derived?.todayCount ?? 0,
+          totalCount: derived?.totalCount ?? penalizedDays.length
+        }
+      : m
+  );
+
+  const nextRaw: HostState = {
+    ...state,
+    coins: nextCoins,
+    streak: 0,
+    mistakes: updatedMistakes,
+    ledger: nextLedger,
+    lastActivityCheckDate: today
+  };
+  const checked = enforceEligibility(nextRaw);
+  return {
+    state: checked.state,
+    penalizedDays,
+    totalPenalty,
     eligibility: checked.eligibility
   };
 }
@@ -2414,7 +2640,7 @@ export function triggerMistakeOnRecord(
 ):
   | { state: Record<string, unknown>; mistake: MistakeItem; entry: LedgerEntry; coins: number }
   | {
-      error: 'not_found' | 'invalid_cost';
+      error: 'not_found' | 'invalid_cost' | 'system_readonly';
       available?: { id: number; title: string; cost: number }[];
     } {
   const nowMs = clock.nowMs ?? Date.now();
@@ -2426,10 +2652,20 @@ export function triggerMistakeOnRecord(
         ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
         : undefined;
 
+  if (
+    (target && isSystemMistake(target)) ||
+    selector.id === SYSTEM_INACTIVE_MISTAKE.id ||
+    selector.title?.trim() === SYSTEM_INACTIVE_MISTAKE.title
+  ) {
+    return { error: 'system_readonly' };
+  }
+
   if (!target) {
     return {
       error: 'not_found',
-      available: mistakes.map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+      available: mistakes
+        .filter((m) => !isSystemMistake(m))
+        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
     };
   }
 

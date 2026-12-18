@@ -25,9 +25,11 @@ import {
   getThemeOption,
   isSoundUnlocked,
   isSpiritUnlocked,
+  isSystemMistake,
   isThemeUnlocked,
   mergeUnlockRewards,
   rerollDirective,
+  settleInactiveDays,
   todayStr,
   triggerMistake,
   type HostState,
@@ -231,12 +233,33 @@ export function HostSystemApp() {
     [pushToast]
   );
 
-  // 校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
+  // 校验未做任务自动扣款，并校验当前指令是否仍在预设时间与星期内：仍在则保留；过点未完成则暂存并抽新指令，优先恢复到期老任务
   const ensureCurrent = useCallback(() => {
-    updateState((prev) =>
-      ensureCurrentDirective(prev, { holdEmpty: Boolean(completedTaskRef.current) })
-    );
-  }, [updateState]);
+    let settledInfo: { penalizedDays: string[]; totalPenalty: number } | null = null;
+    updateState((prev) => {
+      const settled = settleInactiveDays(prev);
+      if (settled.penalizedDays.length > 0) {
+        settledInfo = {
+          penalizedDays: settled.penalizedDays,
+          totalPenalty: settled.totalPenalty
+        };
+      }
+      return ensureCurrentDirective(settled.state, {
+        holdEmpty: Boolean(completedTaskRef.current)
+      });
+    });
+    window.setTimeout(() => {
+      if (!settledInfo) return;
+      const { penalizedDays, totalPenalty } = settledInfo;
+      SoundFX.ding();
+      pushToast(
+        penalizedDays.length === 1
+          ? `检测到 ${penalizedDays[0]} 未做任务，已自动扣除 ¥${totalPenalty}`
+          : `检测到 ${penalizedDays.length} 天未做任务，已自动扣除 ¥${totalPenalty}`,
+        'warn'
+      );
+    }, 0);
+  }, [updateState, pushToast]);
 
   useEffect(() => {
     const onHide = () => {
@@ -519,19 +542,23 @@ export function HostSystemApp() {
   };
 
   const handleEditMistake = (id: number, title: string, cost: number) => {
+    const target = state.mistakes.find((m) => m.id === id);
+    if (!target || isSystemMistake(target)) return;
     updateState((prev) => editMistake(prev, id, { title, cost }));
     SoundFX.ding();
     pushToast('已更新', 'ok');
   };
 
   const handleDeleteMistake = (id: number) => {
+    const target = state.mistakes.find((m) => m.id === id);
+    if (!target || isSystemMistake(target)) return;
     updateState((prev) => deleteMistake(prev, id));
     pushToast('已删除', 'info');
   };
 
   const handleTriggerMistake = (id: number) => {
     const target = state.mistakes.find((m) => m.id === id);
-    if (!target) return;
+    if (!target || isSystemMistake(target)) return;
     const hadStreak = state.streak > 0;
     updateState((prev) => {
       const res = triggerMistake(prev, { id });
