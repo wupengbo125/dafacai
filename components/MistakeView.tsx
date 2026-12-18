@@ -131,7 +131,7 @@ export function MistakeView({
                             </span>
                           </div>
                           <div className="text-xs text-text-muted font-hud tabular-hud mt-0.5">
-                            今日 {countToday} 次 · 累计 {total} 次 · 仅查看
+                            今日 {countToday} 次 · 累计 {total} 次
                           </div>
                         </div>
                         <span
