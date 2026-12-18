@@ -231,12 +231,18 @@ class SoundEngine {
     });
   }
 
-  // 开始任务 · 方案一（能量启动：C5 -> G5 温暖双音上扬）
-  startTask(): void {
+  private withAudio(fn: (ac: AudioContext) => void): void {
     if (!this.enabled) return;
     try {
       const ac = this.prepareAudio();
-      if (!ac) return;
+      if (ac) fn(ac);
+    } catch {
+      // Never block UI actions
+    }
+  }
+
+  startTask(): void {
+    this.withAudio((ac) => {
       const now = ac.currentTime;
       this.scheduleHarmonicTone(ac, now, 0.34, 523.25, 0.28, 0.008, [
         [1, 1],
@@ -249,34 +255,22 @@ class SoundEngine {
         [3, 0.06]
       ]);
       this.scheduleHarmonicTone(ac, now + 0.1, 0.52, 1567.98, 0.09, 0.012, [[1, 1]]);
-    } catch {
-      // Never block UI actions
-    }
+    });
   }
 
-  // 倒计时读秒 · 方案一（机械表轻滴答）
   tick(): void {
-    if (!this.enabled) return;
-    try {
-      const ac = this.prepareAudio();
-      if (!ac) return;
+    this.withAudio((ac) => {
       const now = ac.currentTime;
       this.scheduleHarmonicTone(ac, now, 0.085, 1200, 0.22, 0.002, [
         [1, 1],
         [2.4, 0.32]
       ]);
       this.scheduleHarmonicTone(ac, now, 0.045, 2400, 0.09, 0.001, [[1, 1]]);
-    } catch {
-      // Never block UI actions
-    }
+    });
   }
 
-  // 领取收益 · 方案一（清脆金币入袋：B5 -> E6 金属双连叮当）
   claimReward(): void {
-    if (!this.enabled) return;
-    try {
-      const ac = this.prepareAudio();
-      if (!ac) return;
+    this.withAudio((ac) => {
       const now = ac.currentTime;
       this.scheduleHarmonicTone(ac, now, 0.28, 987.77, 0.3, 0.003, [
         [1, 1],
@@ -289,31 +283,15 @@ class SoundEngine {
         [3, 0.16]
       ]);
       this.scheduleHarmonicTone(ac, now + 0.09, 0.62, 2637.02, 0.11, 0.004, [[1, 1]]);
-    } catch {
-      // Never block UI actions
-    }
+    });
   }
 
   ding(): void {
-    if (!this.enabled) return;
-    try {
-      const ac = this.prepareAudio();
-      if (!ac) return;
-      this.playDingForTheme(ac, this.theme);
-    } catch {
-      // Never block UI actions
-    }
+    this.withAudio((ac) => this.playDingForTheme(ac, this.theme));
   }
 
   levelUp(): void {
-    if (!this.enabled) return;
-    try {
-      const ac = this.prepareAudio();
-      if (!ac) return;
-      this.playLevelUpForTheme(ac, this.theme);
-    } catch {
-      // Never block UI actions
-    }
+    this.withAudio((ac) => this.playLevelUpForTheme(ac, this.theme));
   }
 
   preview(theme: SoundTheme): void {

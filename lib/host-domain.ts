@@ -478,27 +478,20 @@ export function isSystemMistake(m: Pick<MistakeItem, 'id' | 'system'>): boolean 
   return Boolean(m.system) || m.id === SYSTEM_INACTIVE_MISTAKE.id;
 }
 
-function hasCanonicalSystemMistake(mistakes: MistakeItem[]): boolean {
-  let sysIndex = -1;
-  for (let i = 0; i < mistakes.length; i++) {
-    if (mistakes[i].id === SYSTEM_INACTIVE_MISTAKE.id) {
-      if (sysIndex !== -1) return false;
-      sysIndex = i;
-    }
-  }
-  if (sysIndex !== mistakes.length - 1) return false;
-  const item = mistakes[sysIndex];
-  return (
-    item.title === SYSTEM_INACTIVE_MISTAKE.title &&
-    item.cost === SYSTEM_INACTIVE_MISTAKE.cost &&
-    item.system === true &&
-    typeof item.todayDate === 'string' &&
-    typeof item.todayCount === 'number' &&
-    typeof item.totalCount === 'number'
-  );
-}
-
 export function ensureSystemMistakes(mistakes: MistakeItem[]): MistakeItem[] {
+  const last = mistakes[mistakes.length - 1];
+  const alreadyCanonical =
+    last !== undefined &&
+    last.id === SYSTEM_INACTIVE_MISTAKE.id &&
+    last.title === SYSTEM_INACTIVE_MISTAKE.title &&
+    last.cost === SYSTEM_INACTIVE_MISTAKE.cost &&
+    last.system === true &&
+    typeof last.todayDate === 'string' &&
+    typeof last.todayCount === 'number' &&
+    typeof last.totalCount === 'number' &&
+    mistakes.findIndex((m) => m.id === SYSTEM_INACTIVE_MISTAKE.id) === mistakes.length - 1;
+  if (alreadyCanonical) return mistakes;
+
   let existing: MistakeItem | undefined;
   const userMistakes: MistakeItem[] = [];
   for (const m of mistakes) {
@@ -508,16 +501,29 @@ export function ensureSystemMistakes(mistakes: MistakeItem[]): MistakeItem[] {
       userMistakes.push(m);
     }
   }
-  const canonical: MistakeItem = {
-    id: SYSTEM_INACTIVE_MISTAKE.id,
-    title: SYSTEM_INACTIVE_MISTAKE.title,
-    cost: SYSTEM_INACTIVE_MISTAKE.cost,
-    system: true,
-    todayDate: existing?.todayDate ?? '',
-    todayCount: existing?.todayCount ?? 0,
-    totalCount: existing?.totalCount ?? 0
-  };
-  return [...userMistakes, canonical];
+  return [
+    ...userMistakes,
+    {
+      id: SYSTEM_INACTIVE_MISTAKE.id,
+      title: SYSTEM_INACTIVE_MISTAKE.title,
+      cost: SYSTEM_INACTIVE_MISTAKE.cost,
+      system: true,
+      todayDate: existing?.todayDate ?? '',
+      todayCount: existing?.todayCount ?? 0,
+      totalCount: existing?.totalCount ?? 0
+    }
+  ];
+}
+
+function isSystemMistakeSelector(
+  target: MistakeItem | undefined,
+  selector: { id?: number; title?: string }
+): boolean {
+  return (
+    (target !== undefined && isSystemMistake(target)) ||
+    selector.id === SYSTEM_INACTIVE_MISTAKE.id ||
+    selector.title?.trim() === SYSTEM_INACTIVE_MISTAKE.title
+  );
 }
 
 // ── 基础数值与 UTC+8 时间基准 ──────────────────────────────────────
@@ -2402,11 +2408,7 @@ export function triggerMistake(
         ? state.mistakes.find((m) => m.title.trim() === selector.title!.trim())
         : undefined;
 
-  if (
-    (target && isSystemMistake(target)) ||
-    selector.id === SYSTEM_INACTIVE_MISTAKE.id ||
-    selector.title?.trim() === SYSTEM_INACTIVE_MISTAKE.title
-  ) {
+  if (isSystemMistakeSelector(target, selector)) {
     return { ok: false, reason: 'system_readonly' };
   }
 
@@ -2482,8 +2484,8 @@ export function settleInactiveDays(
   const nowMs = clock.nowMs ?? Date.now();
   const today = dateKeyCN(nowMs);
   const todayUtcMs = parseDateKeyUTC(today)!;
-  const mistakesChanged = !hasCanonicalSystemMistake(state.mistakes);
-  const mistakes = mistakesChanged ? ensureSystemMistakes(state.mistakes) : state.mistakes;
+  const mistakes = ensureSystemMistakes(state.mistakes);
+  const mistakesChanged = mistakes !== state.mistakes;
 
   const lastCheckDate = state.lastActivityCheckDate;
   const lastCheckMs = typeof lastCheckDate === 'string' ? parseDateKeyUTC(lastCheckDate) : null;
@@ -2516,29 +2518,31 @@ export function settleInactiveDays(
   const earliestUtcMs = todayUtcMs - 365 * DAY_MS;
   const startUtcMs = Math.max(lastCheckMs, earliestUtcMs);
 
+  const incomeDays = new Set<string>();
+  const penalizedDateKeys = new Set<string>();
+  for (const e of state.ledger) {
+    const key = entryDateKey(e.at);
+    if (!key) continue;
+    if (e.amount > 0) incomeDays.add(key);
+    if (e.mistakeId === SYSTEM_INACTIVE_MISTAKE.id) penalizedDateKeys.add(key);
+  }
+
   let nextLedger = state.ledger;
   const penalizedDays: string[] = [];
 
   for (let dayUtcMs = startUtcMs; dayUtcMs < todayUtcMs; dayUtcMs += DAY_MS) {
     const dayKey = toUTCDateKey(new Date(dayUtcMs));
-    const hasIncome = nextLedger.some((e) => entryDateKey(e.at) === dayKey && e.amount > 0);
-    const alreadyPenalized = nextLedger.some(
-      (e) => e.mistakeId === SYSTEM_INACTIVE_MISTAKE.id && entryDateKey(e.at) === dayKey
-    );
-    if (!hasIncome && !alreadyPenalized) {
-      if (nextLedger === state.ledger) {
-        nextLedger = [...state.ledger];
-      }
-      const dayEndMs = dayUtcMs + DAY_MS - 1000 - CN_OFFSET_MS;
-      nextLedger.push({
-        id: nextLedgerId(nextLedger, dayEndMs),
-        title: SYSTEM_INACTIVE_MISTAKE.title,
-        amount: -SYSTEM_INACTIVE_MISTAKE.cost,
-        at: `${dayKey} 23:59:59`,
-        mistakeId: SYSTEM_INACTIVE_MISTAKE.id
-      });
-      penalizedDays.push(dayKey);
-    }
+    if (incomeDays.has(dayKey) || penalizedDateKeys.has(dayKey)) continue;
+    if (nextLedger === state.ledger) nextLedger = [...state.ledger];
+    const dayEndMs = dayUtcMs + DAY_MS - 1000 - CN_OFFSET_MS;
+    nextLedger.push({
+      id: nextLedgerId(nextLedger, dayEndMs),
+      title: SYSTEM_INACTIVE_MISTAKE.title,
+      amount: -SYSTEM_INACTIVE_MISTAKE.cost,
+      at: `${dayKey} 23:59:59`,
+      mistakeId: SYSTEM_INACTIVE_MISTAKE.id
+    });
+    penalizedDays.push(dayKey);
   }
 
   if (penalizedDays.length === 0) {
@@ -2652,11 +2656,7 @@ export function triggerMistakeOnRecord(
         ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
         : undefined;
 
-  if (
-    (target && isSystemMistake(target)) ||
-    selector.id === SYSTEM_INACTIVE_MISTAKE.id ||
-    selector.title?.trim() === SYSTEM_INACTIVE_MISTAKE.title
-  ) {
+  if (isSystemMistakeSelector(target, selector)) {
     return { error: 'system_readonly' };
   }
 
