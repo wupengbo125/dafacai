@@ -42,6 +42,7 @@ import {
   todayStr,
   triggerMistake,
   triggerMistakeOnRecord,
+  undoLatestMistakeOnRecord,
   resolveRecordLedger,
   type HostState,
   type LedgerEntry,
@@ -1302,5 +1303,119 @@ describe('system inactive-day mistake & automatic settlement', () => {
     const sameDay = settleInactiveDays(upgraded.state, { nowMs: MON_10_00_CN + 6 * 3600_000 });
     expect(sameDay.state).toBe(upgraded.state);
     expect(sameDay.penalizedDays).toEqual([]);
+  });
+});
+
+describe('undoLatestMistakeOnRecord', () => {
+  it('undoes the most recent matching mistake entry, refunds coins, updates counts, and preserves unrelated entries', () => {
+    const raw: Record<string, unknown> = {
+      coins: 500,
+      streak: 0,
+      mistakes: [
+        { id: 1, title: '晚睡', cost: 50, todayDate: '2026-12-14', todayCount: 2, totalCount: 2 },
+        { id: 2, title: '刷短视频', cost: 30, todayDate: '2026-12-14', todayCount: 1, totalCount: 1 }
+      ],
+      ledger: [
+        { id: 100, title: '晚睡', amount: -50, at: '2026-12-14 08:00', mistakeId: 1 },
+        { id: 101, title: '早间任务', amount: 100, at: '2026-12-14 09:00', taskId: 10 },
+        { id: 102, title: '刷短视频', amount: -30, at: '2026-12-14 09:30', mistakeId: 2 },
+        { id: 103, title: '晚睡', amount: -50, at: '2026-12-14 10:00', mistakeId: 1 }
+      ]
+    };
+
+    const res = undoLatestMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.undone.id).toBe(103);
+    expect(res.coins).toBe(550);
+    expect(res.mistake.todayDate).toBe(todayStr(MON_10_00_CN));
+    expect(res.mistake.todayCount).toBe(1);
+    expect(res.mistake.totalCount).toBe(1);
+    const nextLedger = res.state.ledger as LedgerEntry[];
+    expect(nextLedger.map((e) => e.id)).toEqual([100, 101, 102]);
+    const nextMistakes = res.state.mistakes as { id: number; todayCount: number; totalCount: number }[];
+    expect(nextMistakes.find((m) => m.id === 1)).toMatchObject({ todayCount: 1, totalCount: 1 });
+    expect(nextMistakes.find((m) => m.id === 2)).toMatchObject({ todayCount: 1, totalCount: 1 });
+  });
+
+  it('undoes twice in reverse order and returns no_record on the third call', () => {
+    const raw: Record<string, unknown> = {
+      coins: 200,
+      mistakes: [{ id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 }],
+      ledger: [
+        { id: 1, title: '晚睡', amount: -50, at: '2026-12-13 23:30' }, // legacy unlinked entry
+        { id: 2, title: '晚睡', amount: -50, at: '2026-12-14 09:00', mistakeId: 1 }
+      ]
+    };
+
+    const u1 = undoLatestMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in u1).toBe(false);
+    if ('error' in u1) return;
+    expect(u1.undone.id).toBe(2);
+    expect(u1.coins).toBe(250);
+    expect(u1.mistake.todayCount).toBe(0);
+    expect(u1.mistake.totalCount).toBe(1);
+
+    const u2 = undoLatestMistakeOnRecord(u1.state, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect('error' in u2).toBe(false);
+    if ('error' in u2) return;
+    expect(u2.undone.id).toBe(1);
+    expect(u2.coins).toBe(300);
+    expect(u2.mistake.todayCount).toBe(0);
+    expect(u2.mistake.totalCount).toBe(0);
+
+    const u3 = undoLatestMistakeOnRecord(u2.state, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(u3).toEqual({ error: 'no_record' });
+  });
+
+  it('rejects SYSTEM_INACTIVE_MISTAKE with system_readonly', () => {
+    const raw: Record<string, unknown> = {
+      coins: 100,
+      mistakes: ensureSystemMistakes([
+        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 }
+      ]),
+      ledger: [
+        {
+          id: 99,
+          title: SYSTEM_INACTIVE_MISTAKE.title,
+          amount: -SYSTEM_INACTIVE_MISTAKE.cost,
+          at: '2026-12-13 23:59:59',
+          mistakeId: SYSTEM_INACTIVE_MISTAKE.id
+        }
+      ]
+    };
+
+    expect(
+      undoLatestMistakeOnRecord(raw, { id: SYSTEM_INACTIVE_MISTAKE.id }, { nowMs: MON_10_00_CN })
+    ).toEqual({ error: 'system_readonly' });
+    expect(
+      undoLatestMistakeOnRecord(raw, { title: SYSTEM_INACTIVE_MISTAKE.title }, { nowMs: MON_10_00_CN })
+    ).toEqual({ error: 'system_readonly' });
+  });
+
+  it('supports lookup by title and returns not_found with available user mistakes for unknown selectors', () => {
+    const raw: Record<string, unknown> = {
+      coins: 300,
+      mistakes: ensureSystemMistakes([
+        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
+        { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
+      ]),
+      ledger: [{ id: 10, title: '刷短视频', amount: -30, at: '2026-12-14 09:00', mistakeId: 2 }]
+    };
+
+    const byTitle = undoLatestMistakeOnRecord(raw, { title: '  刷短视频 ' }, { nowMs: MON_10_00_CN });
+    expect('error' in byTitle).toBe(false);
+    if ('error' in byTitle) return;
+    expect(byTitle.undone.id).toBe(10);
+    expect(byTitle.coins).toBe(330);
+
+    const missing = undoLatestMistakeOnRecord(raw, { title: '不存在的违纪' }, { nowMs: MON_10_00_CN });
+    expect(missing).toEqual({
+      error: 'not_found',
+      available: [
+        { id: 1, title: '晚睡', cost: 50 },
+        { id: 2, title: '刷短视频', cost: 30 }
+      ]
+    });
   });
 });

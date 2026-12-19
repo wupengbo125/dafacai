@@ -2621,9 +2621,10 @@ export function addLedgerEntryOnRecord(
 
 export function deleteLedgerEntryOnRecord(
   rawState: Record<string, unknown>,
-  targetId: number
+  targetId: number,
+  clock: DomainClock = {}
 ): { state: Record<string, unknown>; deleted: LedgerEntry; coins: number } | null {
-  const ledger = normalizeLedgerList(rawState.ledger);
+  const ledger = normalizeLedgerList(rawState.ledger, clock.nowMs);
   const target = ledger.find((e) => Number(e.id) === targetId);
   if (!target) return null;
   const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
@@ -2725,4 +2726,110 @@ export function triggerMistakeOnRecord(
   };
   const enforced = enforceEligibilityOnRecord(nextRaw);
   return { state: enforced, mistake: updatedMistake, entry, coins: nextCoins };
+}
+
+export function undoLatestMistakeOnRecord(
+  rawState: Record<string, unknown>,
+  selector: { id?: number; title?: string },
+  clock: DomainClock = {}
+):
+  | { state: Record<string, unknown>; mistake: MistakeItem; undone: LedgerEntry; coins: number }
+  | {
+      error: 'not_found' | 'system_readonly' | 'no_record';
+      available?: { id: number; title: string; cost: number }[];
+    } {
+  const nowMs = clock.nowMs ?? Date.now();
+  const normalizedMistakes = normalizeMistakeList(rawState.mistakes);
+  const mistakes = normalizedMistakes.length > 0 ? normalizedMistakes : DEFAULT_MISTAKES;
+  const target =
+    selector.id !== undefined && Number.isFinite(selector.id)
+      ? mistakes.find((m) => m.id === selector.id)
+      : selector.title
+        ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
+        : undefined;
+
+  if (isSystemMistakeSelector(target, selector)) {
+    return { error: 'system_readonly' };
+  }
+
+  if (!target) {
+    return {
+      error: 'not_found',
+      available: mistakes
+        .filter((m) => !isSystemMistake(m))
+        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+    };
+  }
+
+  const ledger = resolveRecordLedger(rawState, nowMs);
+  const targetTitle = target.title.trim();
+  let latestEntry: LedgerEntry | undefined;
+  for (let i = ledger.length - 1; i >= 0; i--) {
+    const e = ledger[i];
+    if (
+      e.mistakeId === target.id ||
+      (e.mistakeId === undefined &&
+        e.taskId === undefined &&
+        e.amount < 0 &&
+        e.title.trim() === targetTitle)
+    ) {
+      latestEntry = e;
+      break;
+    }
+  }
+
+  if (!latestEntry) {
+    return { error: 'no_record' };
+  }
+
+  const stateForDelete =
+    Array.isArray(rawState.ledger) && rawState.ledger.length > 0
+      ? rawState
+      : { ...rawState, ledger };
+  const delResult = deleteLedgerEntryOnRecord(stateForDelete, latestEntry.id, clock);
+  if (!delResult) {
+    return { error: 'no_record' };
+  }
+
+  const today = todayStr(nowMs);
+  const nextLedger = normalizeLedgerList(delResult.state.ledger, nowMs);
+  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(target.id);
+  const rawMistakes = Array.isArray(rawState.mistakes)
+    ? (rawState.mistakes as Record<string, unknown>[])
+    : [];
+  let updatedMistake: MistakeItem = target;
+  const nextMistakes = mistakes.map((m, idx) => {
+    const rawBase =
+      rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
+    if (m.id !== target.id) return rawBase;
+    const nextTodayCount = derived?.todayCount ?? 0;
+    const nextTotalCount = derived?.totalCount ?? 0;
+    updatedMistake = {
+      ...m,
+      todayDate: today,
+      todayCount: nextTodayCount,
+      totalCount: nextTotalCount
+    };
+    return {
+      ...rawBase,
+      id: m.id,
+      title: m.title,
+      cost: m.cost,
+      todayDate: today,
+      todayCount: nextTodayCount,
+      totalCount: nextTotalCount
+    };
+  });
+
+  const updatedState: Record<string, unknown> = {
+    ...delResult.state,
+    mistakes: nextMistakes
+  };
+
+  return {
+    state: updatedState,
+    mistake: updatedMistake,
+    undone: delResult.deleted,
+    coins: delResult.coins
+  };
 }

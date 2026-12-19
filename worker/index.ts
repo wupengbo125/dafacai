@@ -12,7 +12,8 @@ import {
   round2,
   sortLedgerDesc,
   summarizeLedgerSimple,
-  triggerMistakeOnRecord
+  triggerMistakeOnRecord,
+  undoLatestMistakeOnRecord
 } from '../lib/host-domain';
 import {
   createD1AccountStore,
@@ -405,6 +406,48 @@ export default {
           ok: true,
           mistake: result.mistake,
           entry: result.entry,
+          coins: result.coins,
+          updatedAt: saved.updatedAt
+        });
+      }
+
+      if (url.pathname === '/api/mistakes/undo' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+
+        const body = await readJsonBody(request);
+        const hasId = body?.id !== undefined && body?.id !== null && body?.id !== '';
+        const targetId = hasId ? Number(body?.id) : undefined;
+        const targetTitle = typeof body?.title === 'string' ? body.title.trim() : '';
+        if (!hasId && !targetTitle) {
+          return json({ error: '请提供违纪项 id 或 title' }, 400);
+        }
+
+        const { hash, state } = loaded.account;
+        const result = undoLatestMistakeOnRecord(state, {
+          id: hasId ? targetId : undefined,
+          title: targetTitle || undefined
+        });
+
+        if ('error' in result) {
+          if (result.error === 'not_found') {
+            return json({ error: '未找到对应违纪项', available: result.available ?? [] }, 404);
+          }
+          if (result.error === 'system_readonly') {
+            return json({ error: '该违纪项为系统自动判定，不允许手动撤回' }, 400);
+          }
+          return json({ error: '没有可撤回的该违纪记录' }, 404);
+        }
+
+        const saved = await saveAuthedState(store, hash, result.state);
+        if (saved.response) return saved.response;
+
+        return json({
+          ok: true,
+          mistake: result.mistake,
+          undone: result.undone,
           coins: result.coins,
           updatedAt: saved.updatedAt
         });

@@ -665,10 +665,13 @@ export function HostSystemApp() {
       '2) 触发预设违纪项扣款:',
       `curl -X POST "${base}/api/mistakes/trigger" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"title":"晚睡"}'`,
       '',
-      '3) 查询余额、汇总与近期账单:',
+      '3) 撤回最近一次指定违纪记录:',
+      `curl -X POST "${base}/api/mistakes/undo" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"id":3}'`,
+      '',
+      '4) 查询余额、汇总与近期账单:',
       `curl -H "Authorization: Bearer ${authToken}" "${base}/api/summary"`,
       '',
-      '4) 撤销指定账目:',
+      '5) 撤销指定账目:',
       `curl -X DELETE -H "Authorization: Bearer ${authToken}" "${base}/api/ledger/<ID>"`
     ].join('\n');
     try {
