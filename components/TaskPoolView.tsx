@@ -335,7 +335,7 @@ function TaskFormFields({
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-sub px-3 py-2">
         <div className="min-w-0 flex items-baseline gap-1.5">
-          <span className="text-xs font-medium text-text-main">不在午休的时候做</span>
+          <span className="text-xs font-medium text-text-main">避开午休</span>
           <span className="text-[11px] font-hud tabular-hud text-text-muted">
             {LUNCH_BREAK_WINDOW.label}
           </span>
@@ -344,7 +344,7 @@ function TaskFormFields({
           type="button"
           role="switch"
           aria-checked={draft.skipLunchBreak}
-          aria-label="不在午休的时候做"
+          aria-label="避开午休"
           onClick={() => onChange({ ...draft, skipLunchBreak: !draft.skipLunchBreak })}
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             draft.skipLunchBreak
