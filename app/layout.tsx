@@ -25,12 +25,17 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0B0C0F'
+  themeColor: '#0b0c0f'
 };
+
+const PRE_PAINT_THEME_SCRIPT = `(function(){try{var raw=localStorage.getItem('host_system_state_v2');var mode='dark';if(raw){var s=JSON.parse(raw);if(s&&(s.themeMode==='light'||s.themeMode==='dark'||s.themeMode==='system')){mode=s.themeMode;}}if(mode==='system'){mode=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var bg=mode==='light'?'#f6f6f7':'#0b0c0f';var r=document.documentElement;r.setAttribute('data-mode',mode);r.style.backgroundColor=bg;}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN" data-mode="dark" data-accent="mist" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
+      </head>
       <body
         data-mode="dark"
         data-accent="mist"

@@ -148,6 +148,28 @@ export function HostSystemApp() {
     };
   }, [pushToast]);
 
+  useEffect(() => {
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+    let registration: ServiceWorkerRegistration | null = null;
+    let lastUpdateCheck = Date.now();
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        registration = reg;
+      })
+      .catch(() => {});
+
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible' || !registration) return;
+      const now = Date.now();
+      if (now - lastUpdateCheck < 5 * 60 * 1000) return;
+      lastUpdateCheck = now;
+      registration.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
   const updateState = useCallback(
     (updater: (prev: HostState) => HostState) => {
       setState((prev) => {
