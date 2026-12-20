@@ -6,7 +6,6 @@ import {
   didCrossMidpoint,
   formatCountdownSeconds,
   overrideDirectiveTimer,
-  parseMinutesInput,
   pauseDirectiveTimer,
   resolveTaskTimer,
   startDirectiveTimer,
@@ -138,16 +137,9 @@ describe('directive-timer pure transitions', () => {
     expect(didCrossMidpoint(0, 0, 0)).toBe(false);
   });
 
-  it('parses decimal minutes and overrides timer duration without touching task default', () => {
-    expect(parseMinutesInput('5')).toBe(300);
-    expect(parseMinutesInput('1.5')).toBe(90);
-    expect(parseMinutesInput('0')).toBeNull();
-    expect(parseMinutesInput('-2')).toBeNull();
-    expect(parseMinutesInput('abc')).toBeNull();
-
-    // Idle override creates a paused custom timer ready to start
-    const idleCustom = overrideDirectiveTimer(null, 10, 300, T0)!;
-    expect(idleCustom).toEqual({ taskId: 10, totalSec: 300, remaining: 300, endsAt: null });
+  it('overrides active or prepping timer duration without starting an idle timer', () => {
+    // Idle timer stays null (UI holds local pre-start override so primary CTA stays Start)
+    expect(overrideDirectiveTimer(null, 10, 300, T0)).toBeNull();
 
     // Running override restarts countdown from the new duration
     const running = startDirectiveTimer(10, 600, 600, T0)!;

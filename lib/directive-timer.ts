@@ -155,16 +155,6 @@ export function didCrossMidpoint(
   return prevSec > midpointSec && currentSec <= midpointSec;
 }
 
-export function parseMinutesInput(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const num = Number(trimmed);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  const sec = Math.round(num * 60);
-  if (sec < 1 || sec > 24 * 60 * 60) return null;
-  return sec;
-}
-
 export function overrideDirectiveTimer(
   timer: TimerState | null,
   taskId: number,
@@ -172,15 +162,7 @@ export function overrideDirectiveTimer(
   nowMs: number
 ): TimerState | null {
   const safeTotal = Math.round(nextTotalSec);
-  if (safeTotal <= 0) return null;
-  if (!timer) {
-    return {
-      taskId,
-      totalSec: safeTotal,
-      remaining: safeTotal,
-      endsAt: null
-    };
-  }
+  if (safeTotal <= 0 || !timer) return null;
   const view = computeTimerView(timer, timer.totalSec, nowMs);
   if (view.isPrepping && timer.prepEndsAt) {
     return {
