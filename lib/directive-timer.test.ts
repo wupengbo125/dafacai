@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_DURATION_MINUTES,
+  MIN_DURATION_MINUTES,
   PREP_COUNTDOWN_SECONDS,
+  clampDurationMinutes,
   completeDirectiveTimer,
   computeTimerView,
   didCrossMidpoint,
@@ -157,5 +160,17 @@ describe('directive-timer pure transitions', () => {
     expect(prepCustom.prepEndsAt).toBe(prepping.prepEndsAt);
     expect(prepCustom.totalSec).toBe(120);
     expect(prepCustom.endsAt).toBe(prepping.prepEndsAt! + 120_000);
+  });
+
+  it('enforces integer minute bounds (1 to 120) with zero fractional minutes', () => {
+    expect(MIN_DURATION_MINUTES).toBe(1);
+    expect(MAX_DURATION_MINUTES).toBe(120);
+    expect(clampDurationMinutes(0)).toBe(1);
+    expect(clampDurationMinutes(-5)).toBe(1);
+    expect(clampDurationMinutes(0.5)).toBe(1);
+    expect(clampDurationMinutes(12.4)).toBe(12);
+    expect(clampDurationMinutes(12.6)).toBe(13);
+    expect(clampDurationMinutes(150)).toBe(120);
+    expect(clampDurationMinutes(Number.NaN)).toBe(1);
   });
 });

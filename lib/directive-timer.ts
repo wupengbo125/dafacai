@@ -1,6 +1,13 @@
 import type { TimerState } from './host-domain';
 
 export const PREP_COUNTDOWN_SECONDS = 10;
+export const MIN_DURATION_MINUTES = 1;
+export const MAX_DURATION_MINUTES = 120;
+
+export function clampDurationMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes)) return MIN_DURATION_MINUTES;
+  return Math.max(MIN_DURATION_MINUTES, Math.min(MAX_DURATION_MINUTES, Math.round(minutes)));
+}
 
 export interface TimerViewModel {
   isPrepping: boolean;

@@ -1532,3 +1532,29 @@ html[data-rarity="mythic"] .btn-hud-primary {
     animation: none !important;
   }
 }
+
+/* Precision Horizontal Duration Ruler */
+.duration-ruler-track {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.duration-ruler-track::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes dialPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
+.animate-dial-pop {
+  animation: dialPop 140ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dial-pop {
+    animation: none;
+  }
+}

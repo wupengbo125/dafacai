@@ -17,6 +17,7 @@ import {
 } from '@/lib/host-data';
 import {
   PREP_COUNTDOWN_SECONDS,
+  clampDurationMinutes,
   completeDirectiveTimer,
   computeTimerView,
   didCrossMidpoint,
@@ -30,6 +31,7 @@ import {
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
+import { DurationRulerSheet } from '@/components/DurationRulerSheet';
 
 export interface DirectiveTerminalProps {
   hostName: string;
@@ -94,7 +96,6 @@ export function DirectiveTerminal({
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
-  const [dragMin, setDragMin] = useState(1);
   const lastTapRef = useRef(0);
   const timerView = computeTimerView(timer, totalSec, now);
 
@@ -211,8 +212,7 @@ export function DirectiveTerminal({
 
   const openTimeEditor = () => {
     if (!task || defaultTotalSec <= 0 || isPrepping) return;
-    const curMin = Math.max(0.5, Math.min(60, Math.round((totalSec / 60) * 2) / 2));
-    setDragMin(curMin);
+    SoundFX.unlock();
     setEditingTime(true);
   };
 
@@ -234,18 +234,17 @@ export function DirectiveTerminal({
     openTimeEditor();
   };
 
-  const commitTimeEdit = () => {
+  const commitTimeEdit = (minutes: number) => {
     if (!task) {
       setEditingTime(false);
       return;
     }
-    const nextSec = Math.round(dragMin * 60);
+    const nextSec = clampDurationMinutes(minutes) * 60;
     setEditingTime(false);
-    if (nextSec <= 0) return;
 
     // Not started yet: only update local pre-start duration so CTA stays "开始任务"
     if (!timer) {
-      setCustomTotalOverride({ taskId: task.id, sec: nextSec });
+      setCustomTotalOverride(nextSec === defaultTotalSec ? null : { taskId: task.id, sec: nextSec });
       return;
     }
 
@@ -257,51 +256,6 @@ export function DirectiveTerminal({
 
   const cancelTimeEdit = () => {
     setEditingTime(false);
-  };
-
-  const renderSliderEditor = (variant: 'compact' | 'classic', extraClass = '') => {
-    const sliderMax = Math.max(30, Math.ceil((defaultTotalSec / 60) * 2));
-    const displayLabel = Number.isInteger(dragMin) ? `${dragMin} 分钟` : `${dragMin.toFixed(1)} 分钟`;
-    const boxClass =
-      variant === 'classic'
-        ? 'rounded-xl bg-panel-sub border border-primary/50 px-3.5 py-2.5 space-y-2'
-        : `world-timer-box flex-col items-stretch gap-2 ${extraClass}`;
-
-    return (
-      <div className={boxClass}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-hud tabular-hud text-lg font-bold leading-none text-glow">
-            {displayLabel}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={cancelTimeEdit}
-              className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={commitTimeEdit}
-              className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs font-semibold text-glow border-primary/50"
-            >
-              确定
-            </button>
-          </div>
-        </div>
-        <input
-          type="range"
-          min={0.5}
-          max={sliderMax}
-          step={0.5}
-          value={dragMin}
-          onChange={(e) => setDragMin(Number(e.target.value))}
-          aria-label="拖动调整本轮时长"
-          className="w-full h-2 accent-[var(--primary)] cursor-pointer"
-        />
-      </div>
-    );
   };
 
   const renderTimeReadout = (className: string) => (
@@ -397,10 +351,6 @@ export function DirectiveTerminal({
       );
     }
 
-    if (editingTime) {
-      return renderSliderEditor(variant, extraClass);
-    }
-
     const showTimerControls = Boolean(timer);
 
     if (variant === 'classic') {
@@ -409,7 +359,7 @@ export function DirectiveTerminal({
           title="双击临时调整本轮时长"
           onDoubleClick={handleTimerBoxDoubleClick}
           onTouchEnd={handleTimerBoxTouchEnd}
-          className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
+          className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none touch-manipulation"
         >
           <div>
             <div className="text-xs text-text-muted mb-0.5">
@@ -459,7 +409,7 @@ export function DirectiveTerminal({
         title="双击临时调整本轮时长"
         onDoubleClick={handleTimerBoxDoubleClick}
         onTouchEnd={handleTimerBoxTouchEnd}
-        className={`world-timer-box cursor-pointer select-none ${extraClass}`}
+        className={`world-timer-box cursor-pointer select-none touch-manipulation ${extraClass}`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {renderTimeReadout(
@@ -790,6 +740,14 @@ export function DirectiveTerminal({
         )}
       </div>
       <div className="hud-float-shadow" aria-hidden="true" />
+      {editingTime && task && defaultTotalSec > 0 && (
+        <DurationRulerSheet
+          initialMinutes={clampDurationMinutes(totalSec / 60)}
+          defaultMinutes={clampDurationMinutes(task.minutes)}
+          onConfirm={commitTimeEdit}
+          onClose={cancelTimeEdit}
+        />
+      )}
     </section>
   );
 }

@@ -6,6 +6,7 @@ const SILENT_WAV =
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private iosAudioUnlocked = false;
+  private lastDialTickMs = 0;
   public enabled = true;
   public theme: SoundTheme = 'jade';
 
@@ -251,6 +252,30 @@ class SoundEngine {
         [3, 0.06]
       ]);
       this.scheduleHarmonicTone(ac, now + 0.1, 0.52, 1567.98, 0.09, 0.012, [[1, 1]]);
+    });
+  }
+
+  /** 水平刻度尺划过整数分钟时的极轻机械棘轮滴答音（22ms 冷却防高速糊音） */
+  dialTick(major = false): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastDialTickMs < 22) return;
+    this.lastDialTickMs = nowMs;
+    this.withAudio((ac) => {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      const freq = major ? 920 : 1480;
+      const peak = major ? 0.095 : 0.055;
+      const dur = major ? 0.028 : 0.018;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.62, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.005);
     });
   }
 
