@@ -5,6 +5,8 @@ import {
   computeTimerView,
   didCrossMidpoint,
   formatCountdownSeconds,
+  overrideDirectiveTimer,
+  parseMinutesInput,
   pauseDirectiveTimer,
   resolveTaskTimer,
   startDirectiveTimer,
@@ -21,11 +23,12 @@ describe('directive-timer pure transitions', () => {
     expect(formatCountdownSeconds(1200)).toBe('20:00');
   });
 
-  it('ignores mismatched taskId or totalSec timers', () => {
+  it('preserves per-run custom totalSec while ignoring mismatched taskId or untimed tasks', () => {
     const timer = startDirectiveTimer(10, 600, 600, T0)!;
     expect(resolveTaskTimer(timer, 10, 600)).toEqual(timer);
     expect(resolveTaskTimer(timer, 11, 600)).toBeNull();
-    expect(resolveTaskTimer(timer, 10, 900)).toBeNull();
+    expect(resolveTaskTimer(timer, 10, 900)).toEqual(timer);
+    expect(resolveTaskTimer(timer, 10, 0)).toBeNull();
   });
 
   it('locks completion until timed countdown reaches zero, while allowing untimed tasks', () => {
@@ -133,5 +136,34 @@ describe('directive-timer pure transitions', () => {
     // Untimed or 1-second tasks have no midpoint
     expect(didCrossMidpoint(1, 0, 1)).toBe(false);
     expect(didCrossMidpoint(0, 0, 0)).toBe(false);
+  });
+
+  it('parses decimal minutes and overrides timer duration without touching task default', () => {
+    expect(parseMinutesInput('5')).toBe(300);
+    expect(parseMinutesInput('1.5')).toBe(90);
+    expect(parseMinutesInput('0')).toBeNull();
+    expect(parseMinutesInput('-2')).toBeNull();
+    expect(parseMinutesInput('abc')).toBeNull();
+
+    // Idle override creates a paused custom timer ready to start
+    const idleCustom = overrideDirectiveTimer(null, 10, 300, T0)!;
+    expect(idleCustom).toEqual({ taskId: 10, totalSec: 300, remaining: 300, endsAt: null });
+
+    // Running override restarts countdown from the new duration
+    const running = startDirectiveTimer(10, 600, 600, T0)!;
+    const runningCustom = overrideDirectiveTimer(running, 10, 180, T0 + 10_000)!;
+    expect(runningCustom).toEqual({
+      taskId: 10,
+      totalSec: 180,
+      remaining: 180,
+      endsAt: T0 + 190_000
+    });
+
+    // Prep override preserves prepEndsAt and shifts endsAt accordingly
+    const prepping = startDirectiveTimerWithPrep(10, 600, T0)!;
+    const prepCustom = overrideDirectiveTimer(prepping, 10, 120, T0 + 2_000)!;
+    expect(prepCustom.prepEndsAt).toBe(prepping.prepEndsAt);
+    expect(prepCustom.totalSec).toBe(120);
+    expect(prepCustom.endsAt).toBe(prepping.prepEndsAt! + 120_000);
   });
 });

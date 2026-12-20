@@ -21,6 +21,8 @@ import {
   computeTimerView,
   didCrossMidpoint,
   formatCountdownSeconds,
+  overrideDirectiveTimer,
+  parseMinutesInput,
   resolveTaskTimer,
   startDirectiveTimer,
   startDirectiveTimerWithPrep,
@@ -79,15 +81,33 @@ export function DirectiveTerminal({
 }: DirectiveTerminalProps) {
   const rerollExhausted = rerollCount >= rerollMax;
   const nextRerollCost = rerollExhausted ? 0 : rerollCost(rerollCount);
-  const totalSec = Math.max(0, (task?.minutes ?? 0) * 60);
+  const defaultTotalSec = Math.max(0, (task?.minutes ?? 0) * 60);
   const streakMult = calcStreakMultiplier(streak);
   const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, task.minutes, streak) : 0;
   const streakTag = streakMult > 1 ? `${streak} (×${streakMult})` : `${streak}`;
-  const timer = resolveTaskTimer(rawTimer, task?.id ?? null, totalSec);
+  const timer = resolveTaskTimer(rawTimer, task?.id ?? null, defaultTotalSec);
+  const totalSec = timer ? timer.totalSec : defaultTotalSec;
+  const isCustomDuration = Boolean(timer && timer.totalSec !== defaultTotalSec);
 
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
+  const [timeDraft, setTimeDraft] = useState('');
+  const lastTapRef = useRef(0);
+  const timeInputRef = useRef<HTMLInputElement | null>(null);
   const timerView = computeTimerView(timer, totalSec, now);
+
+  useEffect(() => {
+    setEditingTime(false);
+    setTimeDraft('');
+  }, [task?.id]);
+
+  useEffect(() => {
+    if (editingTime && timeInputRef.current) {
+      timeInputRef.current.focus();
+      timeInputRef.current.select();
+    }
+  }, [editingTime]);
 
   const isPrepping = timerView.isPrepping;
   const prepSecondsLeft = timerView.prepSecondsLeft;
@@ -195,6 +215,95 @@ export function DirectiveTerminal({
     onTimerChange(null);
   };
 
+  const openTimeEditor = () => {
+    if (!task || defaultTotalSec <= 0) return;
+    const curMin = Number((totalSec / 60).toFixed(2));
+    setTimeDraft(String(curMin));
+    setEditingTime(true);
+  };
+
+  const handleTimeTap = () => {
+    const ts = Date.now();
+    if (ts - lastTapRef.current < 340) {
+      lastTapRef.current = 0;
+      openTimeEditor();
+      return;
+    }
+    lastTapRef.current = ts;
+  };
+
+  const commitTimeEdit = () => {
+    if (!task) {
+      setEditingTime(false);
+      return;
+    }
+    const parsedSec = parseMinutesInput(timeDraft);
+    setEditingTime(false);
+    if (parsedSec === null) return;
+    const ts = Date.now();
+    setNow(ts);
+    const nextTimer = overrideDirectiveTimer(timer, task.id, parsedSec, ts);
+    if (nextTimer) onTimerChange(nextTimer);
+  };
+
+  const cancelTimeEdit = () => {
+    setEditingTime(false);
+    setTimeDraft('');
+  };
+
+  const renderTimeReadout = (className: string) => {
+    if (editingTime) {
+      return (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            commitTimeEdit();
+          }}
+          className="inline-flex items-center gap-1"
+        >
+          <input
+            ref={timeInputRef}
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="0.5"
+            value={timeDraft}
+            onChange={(e) => setTimeDraft(e.target.value)}
+            onBlur={commitTimeEdit}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelTimeEdit();
+              }
+            }}
+            aria-label="临时修改本轮分钟数"
+            className="w-16 rounded-lg bg-panel border border-primary px-2 py-0.5 text-center font-hud tabular-hud text-base font-bold text-glow focus:outline-none"
+          />
+          <span className="text-xs text-text-muted">分</span>
+        </form>
+      );
+    }
+
+    return (
+      <span
+        role="button"
+        tabIndex={0}
+        title="双击临时修改本轮时长"
+        onDoubleClick={openTimeEditor}
+        onTouchEnd={handleTimeTap}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openTimeEditor();
+          }
+        }}
+        className={`${className} cursor-pointer select-none`}
+      >
+        {formatCountdownSeconds(timerView.secondsLeft)}
+      </span>
+    );
+  };
+
   const handleCelebratedComplete = () => {
     if (haloBurst || !timerView.canComplete) return;
     const visualStyle = getSkinVisualKey(activeStyle);
@@ -297,14 +406,13 @@ export function DirectiveTerminal({
                   : timerView.secondsLeft === 0
                     ? ' · 已完成'
                     : ' · 已暂停'}
+              {isCustomDuration ? ' · 临时' : ''}
             </div>
-            <div
-              className={`font-hud tabular-hud text-2xl font-bold leading-none ${
+            {renderTimeReadout(
+              `font-hud tabular-hud text-2xl font-bold leading-none ${
                 timerView.secondsLeft === 0 ? 'text-positive' : 'text-glow'
-              }`}
-            >
-              {formatCountdownSeconds(timerView.secondsLeft)}
-            </div>
+              }`
+            )}
           </div>
 
           {showTimerControls && (
@@ -334,13 +442,11 @@ export function DirectiveTerminal({
     return (
       <div className={`world-timer-box ${extraClass}`}>
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <span
-            className={`font-hud tabular-hud text-xl font-bold leading-none shrink-0 ${
+          {renderTimeReadout(
+            `font-hud tabular-hud text-xl font-bold leading-none shrink-0 ${
               timerView.secondsLeft === 0 ? 'text-positive' : 'text-glow'
-            }`}
-          >
-            {formatCountdownSeconds(timerView.secondsLeft)}
-          </span>
+            }`
+          )}
           <div className="h-1.5 flex-1 rounded-full bg-border-subtle overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-300"

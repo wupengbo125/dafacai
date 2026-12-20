@@ -27,7 +27,9 @@ export function resolveTaskTimer(
   totalSec: number
 ): TimerState | null {
   if (!taskId || !timer) return null;
-  if (timer.taskId !== taskId || timer.totalSec !== totalSec) return null;
+  if (timer.taskId !== taskId) return null;
+  // Allow per-run custom durations (positive integer totalSec) when the task itself is timed
+  if (totalSec <= 0 || timer.totalSec <= 0) return null;
   return timer;
 }
 
@@ -151,4 +153,56 @@ export function didCrossMidpoint(
   if (prevSec === null || totalSec < 2 || currentSec <= 0) return false;
   const midpointSec = Math.floor(totalSec / 2);
   return prevSec > midpointSec && currentSec <= midpointSec;
+}
+
+export function parseMinutesInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const sec = Math.round(num * 60);
+  if (sec < 1 || sec > 24 * 60 * 60) return null;
+  return sec;
+}
+
+export function overrideDirectiveTimer(
+  timer: TimerState | null,
+  taskId: number,
+  nextTotalSec: number,
+  nowMs: number
+): TimerState | null {
+  const safeTotal = Math.round(nextTotalSec);
+  if (safeTotal <= 0) return null;
+  if (!timer) {
+    return {
+      taskId,
+      totalSec: safeTotal,
+      remaining: safeTotal,
+      endsAt: null
+    };
+  }
+  const view = computeTimerView(timer, timer.totalSec, nowMs);
+  if (view.isPrepping && timer.prepEndsAt) {
+    return {
+      taskId,
+      totalSec: safeTotal,
+      remaining: safeTotal,
+      prepEndsAt: timer.prepEndsAt,
+      endsAt: timer.prepEndsAt + safeTotal * 1000
+    };
+  }
+  if (view.running) {
+    return {
+      taskId,
+      totalSec: safeTotal,
+      remaining: safeTotal,
+      endsAt: nowMs + safeTotal * 1000
+    };
+  }
+  return {
+    taskId,
+    totalSec: safeTotal,
+    remaining: safeTotal,
+    endsAt: null
+  };
 }
