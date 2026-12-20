@@ -19,6 +19,7 @@ import {
   PREP_COUNTDOWN_SECONDS,
   completeDirectiveTimer,
   computeTimerView,
+  didCrossMidpoint,
   formatCountdownSeconds,
   resolveTaskTimer,
   startDirectiveTimer,
@@ -143,7 +144,7 @@ export function DirectiveTerminal({
     prevPrepSecRef.current = null;
   }, [isPrepping, prepSecondsLeft, timerView.running]);
 
-  // 正式倒计时最后 3 秒读秒（3、2、1）
+  // 正式倒计时：过半提示音（银霜微磬）+ 最后 3 秒读秒（3、2、1）
   const prevMainSecRef = useRef<number | null>(null);
   useEffect(() => {
     if (!timerView.running || isPrepping) {
@@ -151,7 +152,9 @@ export function DirectiveTerminal({
       return;
     }
     const sec = timerView.secondsLeft;
-    if (
+    if (didCrossMidpoint(prevMainSecRef.current, sec, totalSec)) {
+      SoundFX.midpoint();
+    } else if (
       prevMainSecRef.current !== null &&
       sec !== prevMainSecRef.current &&
       sec >= 1 &&
@@ -160,7 +163,7 @@ export function DirectiveTerminal({
       SoundFX.tick();
     }
     prevMainSecRef.current = sec;
-  }, [timerView.running, timerView.secondsLeft, isPrepping]);
+  }, [timerView.running, timerView.secondsLeft, isPrepping, totalSec]);
 
   const handleTimerToggle = () => {
     if (!task) return;

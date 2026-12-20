@@ -265,6 +265,59 @@ class SoundEngine {
     });
   }
 
+  /** 任务过半 / 换边提示音（银霜微磬）：G6 极清高音玻璃微磬 */
+  midpoint(): void {
+    this.withAudio((ac) => {
+      const now = ac.currentTime;
+      const master = ac.createGain();
+      master.gain.setValueAtTime(0.8, now);
+
+      const hp = ac.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(600, now);
+      hp.Q.setValueAtTime(0.5, now);
+
+      const shelf = ac.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.setValueAtTime(10500, now);
+      shelf.gain.setValueAtTime(2.0, now);
+
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(13800, now);
+      lp.Q.setValueAtTime(0.5, now);
+
+      hp.connect(shelf);
+      shelf.connect(lp);
+      lp.connect(master);
+      master.connect(ac.destination);
+
+      const base = 1567.98;
+      const partials = [
+        { ratio: 1, gain: 0.24, atk: 0.0025, dur: 0.56 },
+        { ratio: 2, gain: 0.095, atk: 0.002, dur: 0.36 },
+        { ratio: 3, gain: 0.048, atk: 0.002, dur: 0.21 },
+        { ratio: 4, gain: 0.022, atk: 0.002, dur: 0.12 },
+        { ratio: 7, gain: 0.011, atk: 0.002, dur: 0.065 },
+        { ratio: 8, gain: 0.006, atk: 0.002, dur: 0.045 }
+      ];
+
+      partials.forEach((p) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * p.ratio, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(p.gain, now + p.atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+        osc.connect(g);
+        g.connect(hp);
+        osc.start(now);
+        osc.stop(now + p.dur + 0.02);
+      });
+    });
+  }
+
   claimReward(): void {
     this.withAudio((ac) => {
       const now = ac.currentTime;

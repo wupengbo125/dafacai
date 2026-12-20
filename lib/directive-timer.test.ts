@@ -3,6 +3,7 @@ import {
   PREP_COUNTDOWN_SECONDS,
   completeDirectiveTimer,
   computeTimerView,
+  didCrossMidpoint,
   formatCountdownSeconds,
   pauseDirectiveTimer,
   resolveTaskTimer,
@@ -113,5 +114,24 @@ describe('directive-timer pure transitions', () => {
     expect(returnedDone.secondsLeft).toBe(0);
     expect(returnedDone.isDone).toBe(true);
     expect(returnedDone.canComplete).toBe(true);
+  });
+
+  it('detects task midpoint crossing once without firing on start, pause-resume after half, or completion', () => {
+    // 2-minute task (120s): midpoint is 60s
+    expect(didCrossMidpoint(null, 60, 120)).toBe(false);
+    expect(didCrossMidpoint(62, 61, 120)).toBe(false);
+    expect(didCrossMidpoint(61, 60, 120)).toBe(true);
+    expect(didCrossMidpoint(60, 59, 120)).toBe(false);
+
+    // Tab backgrounded slightly across midpoint still triggers once when returning
+    expect(didCrossMidpoint(63, 57, 120)).toBe(true);
+    expect(didCrossMidpoint(57, 56, 120)).toBe(false);
+
+    // Already finished in background (currentSec = 0) does not fire midpoint alongside completion
+    expect(didCrossMidpoint(63, 0, 120)).toBe(false);
+
+    // Untimed or 1-second tasks have no midpoint
+    expect(didCrossMidpoint(1, 0, 1)).toBe(false);
+    expect(didCrossMidpoint(0, 0, 0)).toBe(false);
   });
 });

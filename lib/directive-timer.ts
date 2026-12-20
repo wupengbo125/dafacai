@@ -142,3 +142,13 @@ export function toggleDirectiveTimer(
   const fromSec = view.secondsLeft === 0 ? totalSec : view.secondsLeft;
   return startDirectiveTimer(taskId, totalSec, fromSec, nowMs);
 }
+
+export function didCrossMidpoint(
+  prevSec: number | null,
+  currentSec: number,
+  totalSec: number
+): boolean {
+  if (prevSec === null || totalSec < 2 || currentSec <= 0) return false;
+  const midpointSec = Math.floor(totalSec / 2);
+  return prevSec > midpointSec && currentSec <= midpointSec;
+}
