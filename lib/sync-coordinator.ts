@@ -351,7 +351,19 @@ export function createSyncCoordinator(
     const epoch = sessionEpoch;
     const run = (async () => {
       const res = await ports.remote.fetchState(pullToken);
-      if (disposed || epoch !== sessionEpoch || !res.ok || !res.state || dirty || inFlightPush) return;
+      if (disposed || epoch !== sessionEpoch || dirty || inFlightPush) return;
+      if (!res.ok) {
+        if (res.status === 401) {
+          invalidateSession('密钥已失效，请重新登录');
+        } else {
+          callbacks.onSyncStatus('offline');
+        }
+        return;
+      }
+      if (!res.state) {
+        callbacks.onSyncStatus('synced');
+        return;
+      }
 
       const today = todayStr(timers.now());
       const remote = normalizeHostState(res.state, { nowMs: timers.now() });

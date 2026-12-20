@@ -448,4 +448,34 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(h.getLocalState()?.coins).toBe(555);
     expect(h.events.unauthorized).toEqual([]);
   });
+
+  it('transitions to offline on pullIfStale network failure and recovers on next pull', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    initial.coins = 50;
+
+    const updated = { ...initial, coins: 80 };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, state: initial, updatedAt: NOW_MS })
+      .mockResolvedValueOnce({ ok: false, status: 0, error: '网络连接失败，请稍后重试' })
+      .mockResolvedValueOnce({ ok: true, state: updated, updatedAt: NOW_MS + 6_000 });
+
+    const h = makeHarness({
+      savedToken: 'T'.repeat(28),
+      remote: { fetchState: fetchMock }
+    });
+
+    await h.coordinator.hydrate();
+    expect(h.events.statuses.at(-1)).toBe('synced');
+
+    h.advanceNow(3_000);
+    await h.coordinator.pullIfStale();
+    expect(h.events.statuses.at(-1)).toBe('offline');
+
+    h.advanceNow(3_000);
+    await h.coordinator.pullIfStale();
+    expect(h.events.statuses.at(-1)).toBe('synced');
+    expect(h.coordinator.getLatestState().coins).toBe(80);
+  });
 });

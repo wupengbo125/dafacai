@@ -27,18 +27,27 @@ export interface AccountStore {
   updateState: (tokenHash: string, stateJson: string, now: number) => Promise<boolean>;
 }
 
-export function createD1AccountStore(db: D1Database): AccountStore {
-  let tableReady = false;
+let tableReady = false;
+let tableReadyPromise: Promise<void> | null = null;
 
+export function createD1AccountStore(db: D1Database): AccountStore {
   return {
     async ensureReady() {
       if (tableReady) return;
-      await db
-        .prepare(
-          'CREATE TABLE IF NOT EXISTS host_accounts (token_hash TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
-        )
-        .run();
-      tableReady = true;
+      if (!tableReadyPromise) {
+        tableReadyPromise = db
+          .prepare(
+            'CREATE TABLE IF NOT EXISTS host_accounts (token_hash TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
+          )
+          .run()
+          .then(() => {
+            tableReady = true;
+          })
+          .finally(() => {
+            tableReadyPromise = null;
+          });
+      }
+      await tableReadyPromise;
     },
 
     async exists(tokenHash: string) {

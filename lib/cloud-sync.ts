@@ -117,19 +117,35 @@ export interface PushApiResult {
   updatedAt?: number;
 }
 
+const REQUEST_TIMEOUT_MS = 8000;
+
 async function requestJson(
   url: string,
   init: RequestInit
 ): Promise<{ status: number; data: Record<string, unknown> }> {
-  const res = await fetch(url, init);
-  let data: Record<string, unknown> = {};
-  try {
-    const parsed = await res.json();
-    if (parsed && typeof parsed === 'object') data = parsed as Record<string, unknown>;
-  } catch {
-    // Ignore non-JSON bodies
+  let controller: AbortController | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const fetchInit: RequestInit = { ...init };
+
+  if (!init.keepalive && !init.signal && typeof AbortController !== 'undefined') {
+    controller = new AbortController();
+    fetchInit.signal = controller.signal;
+    timer = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
   }
-  return { status: res.status, data };
+
+  try {
+    const res = await fetch(url, fetchInit);
+    let data: Record<string, unknown> = {};
+    try {
+      const parsed = await res.json();
+      if (parsed && typeof parsed === 'object') data = parsed as Record<string, unknown>;
+    } catch {
+      // Ignore non-JSON bodies
+    }
+    return { status: res.status, data };
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 export async function apiRegister(token: string, state: HostState): Promise<StateApiResult> {
