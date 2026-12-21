@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BottomSheet } from '@/components/BottomSheet';
 import {
   MAX_DURATION_MINUTES,
   MIN_DURATION_MINUTES,
@@ -15,19 +14,23 @@ const MINUTES_LIST = Array.from(
   (_, idx) => MIN_DURATION_MINUTES + idx
 );
 
-export interface DurationRulerSheetProps {
+export interface InlineDurationRulerProps {
   initialMinutes: number;
   defaultMinutes: number;
+  variant: 'compact' | 'classic';
+  extraClass?: string;
   onConfirm: (minutes: number) => void;
-  onClose: () => void;
+  onCancel: () => void;
 }
 
-export function DurationRulerSheet({
+export function InlineDurationRuler({
   initialMinutes,
   defaultMinutes,
+  variant,
+  extraClass = '',
   onConfirm,
-  onClose
-}: DurationRulerSheetProps) {
+  onCancel
+}: InlineDurationRulerProps) {
   const safeInitial = clampDurationMinutes(initialMinutes);
   const safeDefault = clampDurationMinutes(defaultMinutes);
 
@@ -40,7 +43,6 @@ export function DurationRulerSheet({
   const selectedRef = useRef<number>(safeInitial);
   const readyRef = useRef(false);
 
-  // Desktop mouse drag-to-scroll state (touch uses native compositor scroll-snap)
   const mouseDragRef = useRef<{ active: boolean; startX: number; startScrollLeft: number }>({
     active: false,
     startX: 0,
@@ -52,7 +54,7 @@ export function DurationRulerSheet({
   const minuteFromScrollLeft = (scrollLeft: number) =>
     clampDurationMinutes(Math.round(scrollLeft / TICK_PITCH_PX) + MIN_DURATION_MINUTES);
 
-  // Position ruler instantly on mount without firing tick sound
+  // Instant initial alignment on mount without firing tick audio
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
@@ -67,6 +69,21 @@ export function DurationRulerSheet({
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     };
   }, [safeInitial]);
+
+  // Esc to cancel
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        onConfirm(selectedRef.current);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onCancel, onConfirm]);
 
   const syncFromScroll = useCallback(() => {
     const el = trackRef.current;
@@ -93,14 +110,13 @@ export function DurationRulerSheet({
         syncFromScroll();
       });
     }
-    // Fallback for older iOS Safari without scrollend
     if (settleTimerRef.current !== null) {
       window.clearTimeout(settleTimerRef.current);
     }
     settleTimerRef.current = window.setTimeout(() => {
       settleTimerRef.current = null;
       syncFromScroll();
-    }, 120);
+    }, 110);
   }, [syncFromScroll]);
 
   const scrollToMinute = useCallback((min: number) => {
@@ -148,50 +164,85 @@ export function DurationRulerSheet({
     const el = trackRef.current;
     if (!el) return;
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
       el.scrollLeft += e.deltaY;
     }
   };
 
   const isDiffFromDefault = selectedMin !== safeDefault;
+  const boxClass =
+    variant === 'classic'
+      ? 'rounded-xl bg-panel-sub border border-primary/45 px-3 py-2 space-y-1.5 select-none'
+      : `world-timer-box !flex-col !items-stretch !gap-1.5 !py-2 !px-2.5 border-primary/45 select-none ${extraClass}`;
 
   return (
-    <BottomSheet
-      title="本次时长"
-      subtitle="仅调整本轮，不改任务池默认"
-      desktopMaxWidth="md:max-w-[420px]"
-      onClose={onClose}
+    <div
+      data-no-dbltap="true"
+      className={boxClass}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
     >
-      <div className="pt-1 pb-2 space-y-5 select-none">
-        {/* Live Tabular Readout above ruler (zero thumb occlusion) */}
-        <div className="flex flex-col items-center justify-center gap-2 pt-1">
-          <div className="flex items-baseline justify-center gap-1.5">
+      {/* Top Row: Cancel | Live Integer Readout + Reset pill | Confirm */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="取消调整时长"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-panel-bg/60 transition-colors shrink-0"
+        >
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+
+        <div className="flex items-center justify-center gap-2 min-w-0">
+          <div className="flex items-baseline gap-1">
             <span
               key={pulseKey}
-              className="font-hud tabular-hud text-4xl font-bold leading-none text-glow animate-dial-pop"
+              className="font-hud tabular-hud text-xl font-bold leading-none text-glow animate-dial-pop"
             >
               {selectedMin}
             </span>
-            <span className="text-sm font-medium text-text-muted">分钟</span>
+            <span className="text-[11px] font-medium text-text-muted">分钟</span>
           </div>
 
-          <div className="min-h-[28px] flex items-center justify-center">
-            {isDiffFromDefault ? (
-              <button
-                type="button"
-                onClick={() => scrollToMinute(safeDefault)}
-                className="px-3 py-1 rounded-full text-xs font-medium bg-panel-sub border border-line text-text-sub hover:text-text-main hover:border-primary/40 transition-colors"
-              >
-                恢复默认（{safeDefault} 分）
-              </button>
-            ) : (
-              <span className="text-xs text-text-muted">默认时长</span>
-            )}
-          </div>
+          {isDiffFromDefault && (
+            <button
+              type="button"
+              onClick={() => scrollToMinute(safeDefault)}
+              className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-panel-bg/70 border border-line text-text-sub hover:text-text-main hover:border-primary/40 transition-colors shrink-0"
+            >
+              默认 {safeDefault}分
+            </button>
+          )}
         </div>
 
-        {/* Precision Horizontal Tick Ruler */}
+        <button
+          type="button"
+          onClick={() => onConfirm(selectedMin)}
+          aria-label="确认本轮时长"
+          className="h-7 px-2.5 rounded-lg flex items-center justify-center gap-1 text-xs font-semibold bg-primary text-[var(--btn-ink)] shadow-sm active:scale-95 transition-transform shrink-0"
+        >
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.5 8.5l3 3 6-6.5" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Bottom Row: [-] | Native Horizontal Precision Ruler | [+] */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => scrollToMinute(selectedMin - 1)}
+          disabled={selectedMin <= MIN_DURATION_MINUTES}
+          aria-label="减少 1 分钟"
+          className="w-7 h-8 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
+        >
+          −
+        </button>
+
         <div
-          className="relative -mx-4"
+          className="relative flex-1 min-w-0 h-9"
           onTouchStart={(e) => {
             SoundFX.unlock();
             e.stopPropagation();
@@ -202,17 +253,17 @@ export function DurationRulerSheet({
           {/* Fixed Center Reticle Needle */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-0 bottom-4 z-10 -translate-x-1/2 flex flex-col items-center"
+            className="pointer-events-none absolute left-1/2 top-0 bottom-2.5 z-10 -translate-x-1/2 flex flex-col items-center"
           >
-            <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary-rgb),0.75)]" />
-            <span className="w-[2px] flex-1 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary-rgb),0.6)]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_6px_rgba(var(--primary-rgb),0.75)]" />
+            <span className="w-[2px] flex-1 rounded-full bg-primary/95" />
           </div>
 
-          {/* Native Compositor Scroll-Snap Track with Dual-Edge Fade Mask */}
+          {/* Native Compositor Scroll-Snap Track */}
           <div
             ref={trackRef}
             role="slider"
-            aria-label="拖动调整本轮时长（分钟）"
+            aria-label="左右滑动调整本轮时长"
             aria-valuemin={MIN_DURATION_MINUTES}
             aria-valuemax={MAX_DURATION_MINUTES}
             aria-valuenow={selectedMin}
@@ -232,15 +283,14 @@ export function DurationRulerSheet({
                 scrollToMinute(selectedMin + 1);
               }
             }}
-            className="duration-ruler-track relative flex items-start overflow-x-auto py-3 cursor-grab active:cursor-grabbing focus:outline-none"
+            className="duration-ruler-track relative flex items-start overflow-x-auto h-full cursor-grab active:cursor-grabbing focus:outline-none"
             style={{
               maskImage:
-                'linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%)',
+                'linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%)'
+                'linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%)'
             }}
           >
-            {/* Left spacer centers tick 1 away from screen edge */}
             <div
               aria-hidden="true"
               className="shrink-0"
@@ -260,40 +310,36 @@ export function DurationRulerSheet({
                   tabIndex={-1}
                   onClick={() => scrollToMinute(min)}
                   style={{ width: `${TICK_PITCH_PX}px` }}
-                  className="shrink-0 snap-center flex flex-col items-center pt-2 focus:outline-none group"
+                  className="shrink-0 snap-center flex flex-col items-center pt-1.5 focus:outline-none"
                 >
                   <span
                     className={`block rounded-full transition-colors ${
                       isSelected
-                        ? 'w-[2px] h-8 bg-primary'
+                        ? 'w-[2px] h-5 bg-primary'
                         : isMajor
-                          ? 'w-[1.5px] h-7 bg-text-main/70 group-hover:bg-primary/80'
+                          ? 'w-[1.5px] h-4 bg-text-main/70'
                           : isMedium
-                            ? 'w-[1.5px] h-5 bg-text-sub/55'
-                            : 'w-[1px] h-3.5 bg-text-muted/35'
+                            ? 'w-[1.5px] h-3 bg-text-sub/55'
+                            : 'w-[1px] h-2 bg-text-muted/35'
                     }`}
                   />
-                  <span className="h-4 mt-1.5 flex items-center justify-center">
+                  <span className="h-3 mt-0.5 flex items-center justify-center">
                     {isMajor ? (
                       <span
-                        className={`font-hud tabular-hud text-[10px] leading-none whitespace-nowrap ${
+                        className={`font-hud tabular-hud text-[9px] leading-none whitespace-nowrap ${
                           isSelected ? 'text-glow font-bold' : 'text-text-muted'
                         }`}
                       >
                         {min}
                       </span>
                     ) : isDefault ? (
-                      <span
-                        aria-hidden="true"
-                        className="w-1 h-1 rounded-full bg-primary/65"
-                      />
+                      <span aria-hidden="true" className="w-1 h-1 rounded-full bg-primary/65" />
                     ) : null}
                   </span>
                 </button>
               );
             })}
 
-            {/* Right spacer centers tick 120 */}
             <div
               aria-hidden="true"
               className="shrink-0"
@@ -302,24 +348,16 @@ export function DurationRulerSheet({
           </div>
         </div>
 
-        {/* Confirm / Cancel Bar */}
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-hud-ghost min-h-[46px] text-sm font-medium"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(selectedMin)}
-            className="btn-hud-primary min-h-[46px] text-sm font-semibold tracking-wide"
-          >
-            确定
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => scrollToMinute(selectedMin + 1)}
+          disabled={selectedMin >= MAX_DURATION_MINUTES}
+          aria-label="增加 1 分钟"
+          className="w-7 h-8 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
+        >
+          +
+        </button>
       </div>
-    </BottomSheet>
+    </div>
   );
 }

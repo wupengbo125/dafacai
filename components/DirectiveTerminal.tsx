@@ -31,7 +31,7 @@ import {
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
-import { DurationRulerSheet } from '@/components/DurationRulerSheet';
+import { InlineDurationRuler } from '@/components/InlineDurationRuler';
 
 export interface DirectiveTerminalProps {
   hostName: string;
@@ -96,7 +96,8 @@ export function DirectiveTerminal({
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
-  const lastTapRef = useRef(0);
+  const lastTapRef = useRef<{ ts: number; x: number; y: number }>({ ts: 0, x: 0, y: 0 });
+  const lastOpenTsRef = useRef(0);
   const timerView = computeTimerView(timer, totalSec, now);
 
   useEffect(() => {
@@ -212,25 +213,34 @@ export function DirectiveTerminal({
 
   const openTimeEditor = () => {
     if (!task || defaultTotalSec <= 0 || isPrepping) return;
+    const nowTs = Date.now();
+    if (nowTs - lastOpenTsRef.current < 350) return;
+    lastOpenTsRef.current = nowTs;
     SoundFX.unlock();
     setEditingTime(true);
   };
 
-  const handleTimerBoxTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (editingTime) return;
-    if ((e.target as HTMLElement).closest('button, input')) return;
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    Boolean((target as HTMLElement | null)?.closest('button, input, a, [data-no-dbltap]'));
+
+  const handleCardTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (editingTime || isInteractiveTarget(e.target)) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
     const ts = Date.now();
-    if (ts - lastTapRef.current < 340) {
-      lastTapRef.current = 0;
+    const prev = lastTapRef.current;
+    const dx = touch.clientX - prev.x;
+    const dy = touch.clientY - prev.y;
+    if (ts - prev.ts < 420 && dx * dx + dy * dy < 64 * 64) {
+      lastTapRef.current = { ts: 0, x: 0, y: 0 };
       openTimeEditor();
       return;
     }
-    lastTapRef.current = ts;
+    lastTapRef.current = { ts, x: touch.clientX, y: touch.clientY };
   };
 
-  const handleTimerBoxDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (editingTime) return;
-    if ((e.target as HTMLElement).closest('button, input')) return;
+  const handleCardDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (editingTime || isInteractiveTarget(e.target)) return;
     openTimeEditor();
   };
 
@@ -351,15 +361,26 @@ export function DirectiveTerminal({
       );
     }
 
+    if (editingTime) {
+      return (
+        <InlineDurationRuler
+          initialMinutes={clampDurationMinutes(totalSec / 60)}
+          defaultMinutes={clampDurationMinutes(task.minutes)}
+          variant={variant}
+          extraClass={extraClass}
+          onConfirm={commitTimeEdit}
+          onCancel={cancelTimeEdit}
+        />
+      );
+    }
+
     const showTimerControls = Boolean(timer);
 
     if (variant === 'classic') {
       return (
         <div
-          title="双击临时调整本轮时长"
-          onDoubleClick={handleTimerBoxDoubleClick}
-          onTouchEnd={handleTimerBoxTouchEnd}
-          className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none touch-manipulation"
+          title="双击卡片或计时框临时调整本轮时长"
+          className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
         >
           <div>
             <div className="text-xs text-text-muted mb-0.5">
@@ -406,10 +427,8 @@ export function DirectiveTerminal({
 
     return (
       <div
-        title="双击临时调整本轮时长"
-        onDoubleClick={handleTimerBoxDoubleClick}
-        onTouchEnd={handleTimerBoxTouchEnd}
-        className={`world-timer-box cursor-pointer select-none touch-manipulation ${extraClass}`}
+        title="双击卡片或计时框临时调整本轮时长"
+        className={`world-timer-box cursor-pointer select-none ${extraClass}`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {renderTimeReadout(
@@ -555,7 +574,11 @@ export function DirectiveTerminal({
   ) : null;
 
   const renderCelestialLayout = () => (
-    <div className="hud-frame-body p-4 space-y-3 relative text-center">
+    <div
+      onDoubleClick={handleCardDoubleClick}
+      onTouchEnd={handleCardTouchEnd}
+      className="hud-frame-body p-4 space-y-3 relative text-center touch-manipulation"
+    >
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -596,7 +619,11 @@ export function DirectiveTerminal({
   );
 
   const renderClassicLayout = () => (
-    <div className="hud-frame-body p-4 space-y-3 relative">
+    <div
+      onDoubleClick={handleCardDoubleClick}
+      onTouchEnd={handleCardTouchEnd}
+      className="hud-frame-body p-4 space-y-3 relative touch-manipulation"
+    >
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
       <span className="hud-corner hud-corner-tr" aria-hidden="true" />
@@ -668,7 +695,11 @@ export function DirectiveTerminal({
     const badge = WORLD_CARD_BADGES[slug] || '世界实验室';
 
     return (
-      <div className={`world-card world-card-${slug} p-4 space-y-3 relative`}>
+      <div
+        onDoubleClick={handleCardDoubleClick}
+        onTouchEnd={handleCardTouchEnd}
+        className={`world-card world-card-${slug} p-4 space-y-3 relative touch-manipulation`}
+      >
         {mythicSparkles}
 
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-line relative z-[1]">
@@ -740,14 +771,6 @@ export function DirectiveTerminal({
         )}
       </div>
       <div className="hud-float-shadow" aria-hidden="true" />
-      {editingTime && task && defaultTotalSec > 0 && (
-        <DurationRulerSheet
-          initialMinutes={clampDurationMinutes(totalSec / 60)}
-          defaultMinutes={clampDurationMinutes(task.minutes)}
-          onConfirm={commitTimeEdit}
-          onClose={cancelTimeEdit}
-        />
-      )}
     </section>
   );
 }
