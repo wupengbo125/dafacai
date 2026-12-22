@@ -47,6 +47,7 @@ interface TaskPoolViewProps {
   onAddTask: (payload: TaskFormPayload) => void;
   onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
+  onJumpQueue: (id: number) => void;
 }
 
 type IntervalUnit = 'min' | 'hour' | 'day';
@@ -522,7 +523,8 @@ export function TaskPoolView({
   deferredTaskIds,
   onAddTask,
   onEditTask,
-  onDeleteTask
+  onDeleteTask,
+  onJumpQueue
 }: TaskPoolViewProps) {
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
@@ -711,9 +713,28 @@ export function TaskPoolView({
                         </div>
                       </div>
 
-                      <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
-                        +¥{reward}
-                      </span>
+                      <div className="shrink-0 flex items-center gap-2">
+                        <span className="font-hud tabular-hud text-sm font-bold text-positive">
+                          +¥{reward}
+                        </span>
+                        {!isCurrent && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenSwipeId(null);
+                              onJumpQueue(task.id);
+                            }}
+                            className={`min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors active:scale-95 ${
+                              isDeferred
+                                ? 'bg-panel-sub border border-line-strong text-text-main hover:border-primary/50'
+                                : 'bg-primary/14 border border-primary/35 text-glow hover:bg-primary/22'
+                            }`}
+                          >
+                            {isDeferred ? '切回' : '插队'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </SwipeRow>
                 </div>

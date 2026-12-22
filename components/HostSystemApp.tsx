@@ -28,6 +28,8 @@ import {
   isSystemMistake,
   isThemeUnlocked,
   mergeUnlockRewards,
+  cancelQueueJump,
+  jumpQueueTask,
   rerollDirective,
   settleInactiveDays,
   todayStr,
@@ -525,6 +527,33 @@ export function HostSystemApp() {
     setTimeout(ensureCurrent, 0);
   };
 
+  const handleJumpQueue = (id: number) => {
+    const cur = latestStateRef.current;
+    const target = cur.tasks.find((t) => t.id === id);
+    if (!target || target.id === cur.currentTaskId) return;
+    const wasDeferred = cur.deferredTaskIds.includes(id);
+    const hadCurrent = cur.currentTaskId > 0 && cur.manualTaskId !== cur.currentTaskId;
+    updateState((prev) => jumpQueueTask(prev, id));
+    setActiveTab('directive');
+    SoundFX.ding();
+    pushToast(
+      wasDeferred
+        ? `已切回：${target.title}`
+        : hadCurrent
+          ? `已插队：${target.title}（原任务已暂存）`
+          : `已插队：${target.title}`,
+      'ok'
+    );
+  };
+
+  const handleCancelQueueJump = () => {
+    const cur = latestStateRef.current;
+    const hadDeferred = cur.deferredTaskIds.length > 0;
+    updateState((prev) => cancelQueueJump(prev));
+    SoundFX.ding();
+    pushToast(hadDeferred ? '已退回原任务' : '已结束插队', 'info');
+  };
+
   const handleReroll = () => {
     const preview = rerollDirective(latestStateRef.current);
     if (!preview.ok) {
@@ -794,6 +823,9 @@ export function HostSystemApp() {
             onReroll={handleReroll}
             rerollCount={state.rerollDate === todayStr() ? state.rerollCount : 0}
             rerollMax={CONFIG.rerollMax}
+            isQueueJumped={Boolean(state.manualTaskId && state.manualTaskId === state.currentTaskId)}
+            hasDeferredTask={state.deferredTaskIds.length > 0}
+            onCancelQueueJump={handleCancelQueueJump}
             onTimerDone={handleTimerDone}
             onTimerChange={(timer) => updateState((prev) => ({ ...prev, timer }))}
           />
@@ -807,6 +839,7 @@ export function HostSystemApp() {
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
+            onJumpQueue={handleJumpQueue}
             onTriggerMistake={handleTriggerMistake}
             onAddMistake={handleAddMistake}
             onEditMistake={handleEditMistake}

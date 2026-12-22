@@ -49,6 +49,9 @@ export interface DirectiveTerminalProps {
   onReroll: () => void;
   rerollCount: number;
   rerollMax: number;
+  isQueueJumped?: boolean;
+  hasDeferredTask?: boolean;
+  onCancelQueueJump?: () => void;
   onTimerDone: () => void;
   onTimerChange: (timer: TimerState | null) => void;
 }
@@ -77,6 +80,9 @@ export function DirectiveTerminal({
   onReroll,
   rerollCount,
   rerollMax,
+  isQueueJumped = false,
+  hasDeferredTask = false,
+  onCancelQueueJump,
   onTimerDone,
   onTimerChange
 }: DirectiveTerminalProps) {
@@ -498,25 +504,41 @@ export function DirectiveTerminal({
         <span>{primaryText}</span>
       </button>
 
-      <button
-        type="button"
-        onClick={onReroll}
-        disabled={rerollExhausted || haloBurst}
-        className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-          rerollExhausted || haloBurst
-            ? 'text-text-muted/60 cursor-not-allowed'
-            : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
-        }`}
-      >
-        <IconRefresh className="w-3.5 h-3.5" />
-        <span>
-          {rerollExhausted
-            ? `今日换签已用完（${rerollMax}/${rerollMax}）`
-            : nextRerollCost === 0
-              ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
-              : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
-        </span>
-      </button>
+      {isQueueJumped && onCancelQueueJump ? (
+        <button
+          type="button"
+          onClick={onCancelQueueJump}
+          disabled={haloBurst}
+          className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+            haloBurst
+              ? 'text-text-muted/60 cursor-not-allowed'
+              : 'text-glow hover:bg-panel-sub/70'
+          }`}
+        >
+          <IconRefresh className="w-3.5 h-3.5" />
+          <span>{hasDeferredTask ? '插队中 · 退回原任务' : '插队中 · 结束插队'}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onReroll}
+          disabled={rerollExhausted || haloBurst}
+          className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+            rerollExhausted || haloBurst
+              ? 'text-text-muted/60 cursor-not-allowed'
+              : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
+          }`}
+        >
+          <IconRefresh className="w-3.5 h-3.5" />
+          <span>
+            {rerollExhausted
+              ? `今日换签已用完（${rerollMax}/${rerollMax}）`
+              : nextRerollCost === 0
+                ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
+                : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
+          </span>
+        </button>
+      )}
     </div>
     );
   };

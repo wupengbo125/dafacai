@@ -15,6 +15,7 @@ interface ArchiveViewProps {
   onAddTask: (payload: TaskFormPayload) => void;
   onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
+  onJumpQueue: (id: number) => void;
   onTriggerMistake: (id: number) => void;
   onAddMistake: (title: string, cost: number) => void;
   onEditMistake: (id: number, title: string, cost: number) => void;
@@ -30,6 +31,7 @@ export function ArchiveView({
   onAddTask,
   onEditTask,
   onDeleteTask,
+  onJumpQueue,
   onTriggerMistake,
   onAddMistake,
   onEditMistake,
@@ -100,6 +102,7 @@ export function ArchiveView({
           onAddTask={onAddTask}
           onEditTask={onEditTask}
           onDeleteTask={onDeleteTask}
+          onJumpQueue={onJumpQueue}
         />
       )}
     </section>

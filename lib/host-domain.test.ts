@@ -34,6 +34,8 @@ import {
   ensureSystemMistakes,
   isSystemMistake,
   nowStamp,
+  cancelQueueJump,
+  jumpQueueTask,
   rerollDirective,
   resolveLedgerEntryTitle,
   settleInactiveDays,
@@ -1417,5 +1419,60 @@ describe('undoLatestMistakeOnRecord', () => {
         { id: 2, title: '刷短视频', cost: 30 }
       ]
     });
+  });
+});
+
+describe('task pool queue-jump (插队)', () => {
+  it('suspends the current task, allows jumping to a cooling-down task, pins it across ensureCurrentDirective, and restores original on completion', () => {
+    const t0 = Date.UTC(2026, 4, 1, 2, 0, 0); // 10:00 UTC+8
+    const base = createDefaultState({ nowMs: t0, rng: () => 0 });
+    const origId = base.currentTaskId;
+    const target = base.tasks.find((t) => t.id !== origId)!;
+
+    // Put target task into active cooldown (done 1 minute ago with 20h interval)
+    const withCooldown: HostState = {
+      ...base,
+      tasks: base.tasks.map((t) =>
+        t.id === target.id ? { ...t, lastDoneAt: t0 - 60_000, minIntervalMinutes: 1200 } : t
+      )
+    };
+
+    const jumped = jumpQueueTask(withCooldown, target.id, { nowMs: t0 });
+    expect(jumped.currentTaskId).toBe(target.id);
+    expect(jumped.manualTaskId).toBe(target.id);
+    expect(jumped.deferredTaskIds[0]).toBe(origId);
+
+    // ensureCurrentDirective must NOT evict a manually jumped cooling-down task
+    const ensured = ensureCurrentDirective(jumped, { nowMs: t0 + 1000 });
+    expect(ensured.currentTaskId).toBe(target.id);
+    expect(ensured.manualTaskId).toBe(target.id);
+
+    // Completing the jumped task clears manualTaskId and restores the original task next
+    const completed = completeCurrentDirective(ensured, { nowMs: t0 + 60_000 })!;
+    expect(completed.state.manualTaskId).toBeNull();
+    const next = confirmNextDirective(completed.state, { nowMs: t0 + 60_000 });
+    expect(next.currentTaskId).toBe(origId);
+    expect(next.deferredTaskIds).not.toContain(origId);
+  });
+
+  it('keeps the original system task on chained jumps and restores it via cancelQueueJump without spending rerolls', () => {
+    const t0 = Date.UTC(2026, 4, 1, 2, 0, 0);
+    const base = createDefaultState({ nowMs: t0, rng: () => 0 });
+    const origId = base.currentTaskId;
+    const [b, c] = base.tasks.filter((t) => t.id !== origId);
+
+    const jumpedB = jumpQueueTask(base, b.id, { nowMs: t0 });
+    const jumpedC = jumpQueueTask(jumpedB, c.id, { nowMs: t0 });
+    expect(jumpedC.currentTaskId).toBe(c.id);
+    expect(jumpedC.manualTaskId).toBe(c.id);
+    // Original task stays deferred; intermediate jump B is not stacked
+    expect(jumpedC.deferredTaskIds).toEqual([origId]);
+
+    const restored = cancelQueueJump(jumpedC, { nowMs: t0 });
+    expect(restored.currentTaskId).toBe(origId);
+    expect(restored.manualTaskId).toBeNull();
+    expect(restored.deferredTaskIds).toEqual([]);
+    expect(restored.rerollCount).toBe(base.rerollCount);
+    expect(restored.coins).toBe(base.coins);
   });
 });

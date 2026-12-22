@@ -163,6 +163,7 @@ export interface HostState {
   streak: number;
   directiveSeq: number;
   currentTaskId: number;
+  manualTaskId?: number | null;
   deferredTaskIds: number[];
   poolVer: number;
   rerollDate: string;
@@ -1716,6 +1717,7 @@ export function createDefaultState(clock: DomainClock = {}): HostState {
     streak: 0,
     directiveSeq: 1,
     currentTaskId: pickNextTask(tasks, 0, nowMs, rng),
+    manualTaskId: null,
     deferredTaskIds: [],
     poolVer: CONFIG.poolVer,
     rerollDate: todayStr(nowMs),
@@ -1828,6 +1830,15 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
     }
   }
   merged.deferredTaskIds = deferredTaskIds;
+  const rawManualId = Number(rawV2.manualTaskId);
+  merged.manualTaskId =
+    storedVer >= 5 &&
+    Number.isInteger(rawManualId) &&
+    rawManualId > 0 &&
+    rawManualId === merged.currentTaskId &&
+    taskIds.has(rawManualId)
+      ? rawManualId
+      : null;
 
   const rawTimer = rawV2.timer as Partial<TimerState> | null | undefined;
   const normalizedPrepEndsAt =
@@ -1931,7 +1942,8 @@ export function ensureCurrentDirective(
   const cur = state.tasks.find((t) => t.id === state.currentTaskId) || null;
 
   const hasActiveTimer = !!(cur && state.timer && state.timer.taskId === cur.id);
-  if (cur && (isTaskEligible(cur, nowMs) || hasActiveTimer)) return state;
+  const isManualPinned = !!(cur && state.manualTaskId === cur.id);
+  if (cur && (isTaskEligible(cur, nowMs) || hasActiveTimer || isManualPinned)) return state;
 
   const taskIds = new Set(state.tasks.map((t) => t.id));
   const deferred = state.deferredTaskIds.filter((id) => taskIds.has(id));
@@ -1957,6 +1969,7 @@ export function ensureCurrentDirective(
     ...state,
     deferredTaskIds: nextDeferred,
     currentTaskId: nextId,
+    manualTaskId: nextId !== state.currentTaskId ? null : (state.manualTaskId ?? null),
     timer: nextId !== state.currentTaskId ? null : state.timer,
     directiveSeq: nextId && nextId !== state.currentTaskId ? state.directiveSeq + 1 : state.directiveSeq
   };
@@ -1993,6 +2006,7 @@ export function completeCurrentDirective(
     completed: state.completed + 1,
     streak: state.streak + 1,
     currentTaskId: 0,
+    manualTaskId: null,
     timer: null,
     deferredTaskIds: state.deferredTaskIds.filter((id) => id !== currentTask.id),
     ledger: [...state.ledger, entry],
@@ -2035,6 +2049,7 @@ export function confirmNextDirective(state: HostState, clock: DomainClock = {}):
     ...state,
     deferredTaskIds,
     currentTaskId: nextId,
+    manualTaskId: null,
     timer: null,
     directiveSeq: nextId ? state.directiveSeq + 1 : state.directiveSeq
   };
@@ -2076,6 +2091,7 @@ export function rerollDirective(
     coins: round2(state.coins - cost),
     deferredTaskIds: state.deferredTaskIds.filter((tid) => tid !== nextId),
     currentTaskId: nextId,
+    manualTaskId: null,
     directiveSeq: state.directiveSeq + 1,
     timer: null,
     rerollDate: today,
@@ -2085,6 +2101,56 @@ export function rerollDirective(
   };
   const checked = enforceEligibility(nextRaw);
   return { ok: true, state: checked.state, cost, eligibility: checked.eligibility };
+}
+
+export function jumpQueueTask(
+  state: HostState,
+  targetTaskId: number,
+  clock: DomainClock = {}
+): HostState {
+  const target = state.tasks.find((t) => t.id === targetTaskId);
+  if (!target || target.id === state.currentTaskId) return state;
+
+  const nowMs = clock.nowMs ?? Date.now();
+  const isSwitchingToDeferred = state.deferredTaskIds.includes(targetTaskId);
+  const wasManualJump = Boolean(state.manualTaskId && state.manualTaskId === state.currentTaskId);
+
+  const nextDeferred = state.deferredTaskIds.filter((id) => id !== targetTaskId);
+  if (state.currentTaskId > 0 && !wasManualJump && !nextDeferred.includes(state.currentTaskId)) {
+    nextDeferred.unshift(state.currentTaskId);
+  }
+
+  const nextManualTaskId =
+    isSwitchingToDeferred && isTaskEligible(target, nowMs) ? null : targetTaskId;
+
+  return {
+    ...state,
+    currentTaskId: targetTaskId,
+    manualTaskId: nextManualTaskId,
+    deferredTaskIds: nextDeferred,
+    timer: null,
+    directiveSeq: state.directiveSeq + 1
+  };
+}
+
+export function cancelQueueJump(state: HostState, clock: DomainClock = {}): HostState {
+  if (!state.manualTaskId || state.manualTaskId !== state.currentTaskId) return state;
+  const nowMs = clock.nowMs ?? Date.now();
+  const rng = clock.rng ?? Math.random;
+  const taskIds = new Set(state.tasks.map((t) => t.id));
+  const validDeferred = state.deferredTaskIds.filter((id) => taskIds.has(id));
+  const restoredId = validDeferred[0] ?? 0;
+  const nextDeferred = restoredId ? validDeferred.slice(1) : [];
+  const nextId = restoredId || pickNextTask(state.tasks, 0, nowMs, rng);
+
+  return {
+    ...state,
+    currentTaskId: nextId,
+    manualTaskId: null,
+    deferredTaskIds: nextDeferred,
+    timer: null,
+    directiveSeq: nextId ? state.directiveSeq + 1 : state.directiveSeq
+  };
 }
 
 export function addTask(state: HostState, payload: TaskInput): HostState {
@@ -2202,6 +2268,7 @@ export function deleteTask(
       tasks: remaining,
       deferredTaskIds: finalDeferred,
       currentTaskId: nextId,
+      manualTaskId: null,
       timer: null
     }
   };
