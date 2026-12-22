@@ -21,7 +21,7 @@ import {
   type TaskItem,
   type TimeWindow
 } from '@/lib/host-data';
-import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
+import { IconBolt, IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { useModalEffects } from '@/components/useModalEffects';
 
@@ -647,6 +647,17 @@ export function TaskPoolView({
               const timeText = taskTimeWindowsLabel(task);
               const dayText = weekdaysLabel(task.weekdays);
               const swipeActions: SwipeAction[] = [
+                ...(!isCurrent
+                  ? [
+                      {
+                        key: 'jump',
+                        label: isDeferred ? '切回' : '插队',
+                        icon: <IconBolt className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                        tone: 'amber' as const,
+                        onAction: () => onJumpQueue(task.id)
+                      }
+                    ]
+                  : []),
                 {
                   key: 'edit',
                   label: '编辑',
@@ -713,28 +724,9 @@ export function TaskPoolView({
                         </div>
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-2">
-                        <span className="font-hud tabular-hud text-sm font-bold text-positive">
-                          +¥{reward}
-                        </span>
-                        {!isCurrent && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenSwipeId(null);
-                              onJumpQueue(task.id);
-                            }}
-                            className={`min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors active:scale-95 ${
-                              isDeferred
-                                ? 'bg-panel-sub border border-line-strong text-text-main hover:border-primary/50'
-                                : 'bg-primary/14 border border-primary/35 text-glow hover:bg-primary/22'
-                            }`}
-                          >
-                            {isDeferred ? '切回' : '插队'}
-                          </button>
-                        )}
-                      </div>
+                      <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
+                        +¥{reward}
+                      </span>
                     </div>
                   </SwipeRow>
                 </div>
