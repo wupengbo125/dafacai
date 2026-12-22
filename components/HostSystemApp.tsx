@@ -528,11 +528,13 @@ export function HostSystemApp() {
   };
 
   const handleJumpQueue = (id: number) => {
+    if (completedTaskRef.current) return;
     const cur = latestStateRef.current;
     const target = cur.tasks.find((t) => t.id === id);
     if (!target || target.id === cur.currentTaskId) return;
     const wasDeferred = cur.deferredTaskIds.includes(id);
     const hadCurrent = cur.currentTaskId > 0 && cur.manualTaskId !== cur.currentTaskId;
+    const hadActiveTimer = Boolean(cur.timer && cur.timer.taskId === cur.currentTaskId);
     updateState((prev) => jumpQueueTask(prev, id));
     setActiveTab('directive');
     SoundFX.ding();
@@ -540,7 +542,9 @@ export function HostSystemApp() {
       wasDeferred
         ? `已切回：${target.title}`
         : hadCurrent
-          ? `已插队：${target.title}（原任务已暂存）`
+          ? hadActiveTimer
+            ? `已插队：${target.title}（原任务计时已重置并暂存）`
+            : `已插队：${target.title}（原任务已暂存）`
           : `已插队：${target.title}`,
       'ok'
     );

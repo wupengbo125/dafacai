@@ -1475,4 +1475,30 @@ describe('task pool queue-jump (插队)', () => {
     expect(restored.rerollCount).toBe(base.rerollCount);
     expect(restored.coins).toBe(base.coins);
   });
+
+  it('cancelQueueJump skips deferred tasks that became outside their time window instead of restoring an ineligible task', () => {
+    const tMorning = Date.UTC(2026, 4, 1, 2, 0, 0); // 10:00 UTC+8
+    const tEvening = Date.UTC(2026, 4, 1, 10, 0, 0); // 18:00 UTC+8
+    const base = createDefaultState({ nowMs: tMorning, rng: () => 0 });
+    const origId = base.currentTaskId;
+    const target = base.tasks.find((t) => t.id !== origId)!;
+
+    // Restrict original task to 09:00-11:00 only
+    const constrained: HostState = {
+      ...base,
+      tasks: base.tasks.map((t) =>
+        t.id === origId
+          ? { ...t, startTime: '09:00', endTime: '11:00', timeWindows: [{ startTime: '09:00', endTime: '11:00' }] }
+          : t
+      )
+    };
+
+    const jumped = jumpQueueTask(constrained, target.id, { nowMs: tMorning });
+    // Cancel in the evening when origId is no longer in its window
+    const cancelled = cancelQueueJump(jumped, { nowMs: tEvening, rng: () => 0 });
+    expect(cancelled.manualTaskId).toBeNull();
+    expect(cancelled.currentTaskId).not.toBe(origId);
+    // Out-of-window original task stays preserved in deferredTaskIds for its next valid window
+    expect(cancelled.deferredTaskIds).toContain(origId);
+  });
 });

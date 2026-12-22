@@ -109,7 +109,7 @@ export function DirectiveTerminal({
   useEffect(() => {
     setEditingTime(false);
     setCustomTotalOverride(null);
-  }, [task?.id]);
+  }, [task?.id, directiveSeq]);
 
   const isPrepping = timerView.isPrepping;
   const prepSecondsLeft = timerView.prepSecondsLeft;

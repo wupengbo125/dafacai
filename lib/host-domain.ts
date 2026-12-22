@@ -2139,8 +2139,14 @@ export function cancelQueueJump(state: HostState, clock: DomainClock = {}): Host
   const rng = clock.rng ?? Math.random;
   const taskIds = new Set(state.tasks.map((t) => t.id));
   const validDeferred = state.deferredTaskIds.filter((id) => taskIds.has(id));
-  const restoredId = validDeferred[0] ?? 0;
-  const nextDeferred = restoredId ? validDeferred.slice(1) : [];
+  const restoredId =
+    validDeferred.find((id) => {
+      const candidate = state.tasks.find((t) => t.id === id);
+      return !!candidate && isTaskEligible(candidate, nowMs);
+    }) ?? 0;
+  const nextDeferred = restoredId
+    ? validDeferred.filter((id) => id !== restoredId)
+    : validDeferred;
   const nextId = restoredId || pickNextTask(state.tasks, 0, nowMs, rng);
 
   return {
