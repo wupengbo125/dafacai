@@ -57,6 +57,8 @@ export interface SettingsActions {
   onResetAll: () => void;
 }
 
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0';
+
 export function SettingsModal({
   open,
   profile,
@@ -95,6 +97,25 @@ export function SettingsModal({
     onResetAll
   } = actions;
   const [name, setName] = useState(hostName);
+  const [reloadingApp, setReloadingApp] = useState(false);
+
+  const handleForceReload = async () => {
+    if (reloadingApp) return;
+    setReloadingApp(true);
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // ignore cleanup failures and still reload
+    }
+    window.location.reload();
+  };
   const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | 'data' | null>(null);
   const [skinRarity, setSkinRarity] = useState<RarityTier>('epic');
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -561,6 +582,17 @@ export function SettingsModal({
                   </div>
                 )}
               </div>
+        <div className="text-center">
+          <button
+            type="button"
+            disabled={reloadingApp}
+            onClick={handleForceReload}
+            title="点击清理缓存并刷新到最新版本"
+            className="text-[11px] font-mono tabular-nums text-text-muted/75 hover:text-text-main transition-colors disabled:opacity-50"
+          >
+            {reloadingApp ? '更新中…' : `version: ${APP_VERSION}`}
+          </button>
+        </div>
       </div>
     </BottomSheet>
   );
