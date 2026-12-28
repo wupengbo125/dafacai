@@ -41,6 +41,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const [detailTab, setDetailTab] = useState<DetailTab>('summary');
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
@@ -82,6 +83,16 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     setFilter('all');
     setEditingId(null);
     setOpenSwipeId(null);
+    setExpandedIds(new Set());
+  };
+
+  const toggleExpand = (id: number) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const startEdit = (e: LedgerEntry) => {
@@ -426,6 +437,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   >
                     {filteredEntries.map((e) => {
                       const rowId = String(e.id);
+                      const isExpanded = expandedIds.has(e.id);
                       const swipeActions: SwipeAction[] = [
                         {
                           key: 'edit',
@@ -452,9 +464,32 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           actions={swipeActions}
                           roundedClass="rounded-[14px]"
                         >
-                          <div className="py-1.5 flex items-center justify-between gap-2">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={isExpanded}
+                            onClick={() => {
+                              if (openSwipeId) return;
+                              toggleExpand(e.id);
+                            }}
+                            onKeyDown={(ev) => {
+                              if (ev.key === 'Enter' || ev.key === ' ') {
+                                ev.preventDefault();
+                                if (openSwipeId) {
+                                  setOpenSwipeId(null);
+                                  return;
+                                }
+                                toggleExpand(e.id);
+                              }
+                            }}
+                            className={`py-1.5 flex ${isExpanded ? 'items-start' : 'items-center'} justify-between gap-2 cursor-pointer`}
+                          >
                             <div className="min-w-0">
-                              <div className="text-sm font-medium text-text-main truncate">
+                              <div
+                                className={`text-sm font-medium text-text-main ${
+                                  isExpanded ? 'whitespace-normal break-words' : 'truncate'
+                                }`}
+                              >
                                 {resolveLedgerEntryTitle(e, state.tasks, state.mistakes)}
                               </div>
                               <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
