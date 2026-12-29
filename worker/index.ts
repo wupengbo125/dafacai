@@ -5,6 +5,8 @@ import {
   enforceEligibilityOnRecord,
   entryDateKey,
   normalizeLedgerList,
+  normalizePublicTaskDefinition,
+  reconcileLinkedTasksOnRecord,
   resolveRecordLedger,
   normalizeMistakeList,
   nowStamp,
@@ -13,7 +15,8 @@ import {
   sortLedgerDesc,
   summarizeLedgerSimple,
   triggerMistakeOnRecord,
-  undoLatestMistakeOnRecord
+  undoLatestMistakeOnRecord,
+  type PublicTaskDefinition
 } from '../lib/host-domain';
 import {
   createD1AccountStore,
@@ -129,6 +132,95 @@ async function loadAuthedAccount(
   };
 }
 
+function extractOwnerPublicTasks(
+  hash: string,
+  state: Record<string, unknown>
+): Array<{ publicId: string; ownerTaskId: number; taskJson: string }> {
+  if (!Array.isArray(state.tasks)) return [];
+  const out: Array<{ publicId: string; ownerTaskId: number; taskJson: string }> = [];
+  const seen = new Set<string>();
+  for (const raw of state.tasks) {
+    if (!raw || typeof raw !== 'object') continue;
+    const t = raw as Record<string, unknown>;
+    if (t.isPublic !== true) continue;
+    if (typeof t.sourcePublicId === 'string' && t.sourcePublicId.trim()) continue;
+    const taskId = Number(t.id);
+    if (!Number.isFinite(taskId)) continue;
+    const rawPubId = typeof t.publicId === 'string' ? t.publicId.trim() : '';
+    const publicId =
+      rawPubId && rawPubId.length <= 64 ? rawPubId : `pub_${hash.slice(0, 12)}_${Math.trunc(taskId)}`;
+    if (seen.has(publicId)) continue;
+    seen.add(publicId);
+    const def = normalizePublicTaskDefinition(t);
+    out.push({
+      publicId,
+      ownerTaskId: Math.trunc(taskId),
+      taskJson: JSON.stringify(def)
+    });
+  }
+  return out;
+}
+
+async function syncPublicTasksForAccount(
+  store: AccountStore,
+  hash: string,
+  state: Record<string, unknown>,
+  now: number
+): Promise<void> {
+  const ownerName =
+    typeof state.name === 'string' && state.name.trim() ? state.name.trim().slice(0, 24) : '宿主';
+  const publicItems = extractOwnerPublicTasks(hash, state);
+  await store.syncOwnerPublicTasks(hash, ownerName, publicItems, now);
+}
+
+async function resolveLinkedTasksForAccount(
+  store: AccountStore,
+  hash: string,
+  state: Record<string, unknown>,
+  rawParsed: unknown
+): Promise<{ state: Record<string, unknown>; rawParsed: unknown; updatedAt?: number }> {
+  if (!Array.isArray(state.tasks)) {
+    return { state, rawParsed };
+  }
+  const linkedIds: string[] = [];
+  for (const raw of state.tasks) {
+    if (!raw || typeof raw !== 'object') continue;
+    const sid = (raw as Record<string, unknown>).sourcePublicId;
+    if (typeof sid === 'string' && sid.trim()) {
+      linkedIds.push(sid.trim());
+    }
+  }
+  if (linkedIds.length === 0) {
+    return { state, rawParsed };
+  }
+
+  const rows = await store.findPublicTasksByIds(linkedIds);
+  const publicMap = new Map<string, { ownerName: string; task: PublicTaskDefinition }>();
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.taskJson);
+      publicMap.set(row.publicId, {
+        ownerName: row.ownerName || '宿主',
+        task: normalizePublicTaskDefinition(parsed)
+      });
+    } catch {
+      // Ignore malformed rows
+    }
+  }
+
+  const reconciled = reconcileLinkedTasksOnRecord(state, publicMap);
+  if (!reconciled.changed) {
+    return { state, rawParsed };
+  }
+
+  const now = Date.now();
+  const nextJson = JSON.stringify(reconciled.state);
+  if (nextJson.length <= MAX_STATE_CHARS) {
+    await store.updateState(hash, nextJson, now);
+  }
+  return { state: reconciled.state, rawParsed: reconciled.state, updatedAt: now };
+}
+
 async function saveAuthedState(
   store: AccountStore,
   hash: string,
@@ -146,6 +238,7 @@ async function saveAuthedState(
     return { response: json({ error: '密钥不存在' }, 401) };
   }
 
+  await syncPublicTasksForAccount(store, hash, enforced, now);
   return { updatedAt: now };
 }
 
@@ -192,6 +285,9 @@ export default {
 
         const now = Date.now();
         await store.create(hash, stateJson, now);
+        if (rawState && typeof rawState === 'object' && !Array.isArray(rawState)) {
+          await syncPublicTasksForAccount(store, hash, rawState as Record<string, unknown>, now);
+        }
         return json({ ok: true, state: rawState, updatedAt: now }, 201);
       }
 
@@ -208,8 +304,13 @@ export default {
           return json({ error: '密钥未注册，请检查或先注册' }, 404);
         }
 
-        const { rawParsed } = parseStateJson(row.stateJson);
-        return json({ ok: true, state: rawParsed, updatedAt: row.updatedAt });
+        const { rawParsed, record } = parseStateJson(row.stateJson);
+        const resolved = await resolveLinkedTasksForAccount(store, hash, record, rawParsed);
+        return json({
+          ok: true,
+          state: resolved.rawParsed,
+          updatedAt: resolved.updatedAt ?? row.updatedAt
+        });
       }
 
       if (url.pathname === '/api/state' && request.method === 'GET') {
@@ -217,11 +318,39 @@ export default {
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
+        const resolved = await resolveLinkedTasksForAccount(
+          store,
+          loaded.account.hash,
+          loaded.account.state,
+          loaded.account.rawParsed
+        );
         return json({
           ok: true,
-          state: loaded.account.rawParsed,
-          updatedAt: loaded.account.updatedAt
+          state: resolved.rawParsed,
+          updatedAt: resolved.updatedAt ?? loaded.account.updatedAt
         });
+      }
+
+      if (url.pathname === '/api/public-tasks' && request.method === 'GET') {
+        const token = readToken(request);
+        const viewerHash = TOKEN_RE.test(token) ? await sha256Hex(token) : '';
+        const rows = await store.listPublicTasks();
+        const tasks = [];
+        for (const row of rows) {
+          try {
+            const parsed = JSON.parse(row.taskJson);
+            tasks.push({
+              publicId: row.publicId,
+              ownerName: row.ownerName || '宿主',
+              isMine: Boolean(viewerHash && row.ownerHash === viewerHash),
+              updatedAt: row.updatedAt,
+              task: normalizePublicTaskDefinition(parsed)
+            });
+          } catch {
+            // Skip malformed row
+          }
+        }
+        return json({ ok: true, tasks });
       }
 
       if (url.pathname === '/api/state' && request.method === 'PUT') {

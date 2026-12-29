@@ -42,6 +42,10 @@ import {
   summarize,
   summarizeLedgerSimple,
   todayStr,
+  extractPublicTaskDefinition,
+  importPublicTask,
+  reconcileLinkedTasksOnRecord,
+  toggleTaskPublic,
   triggerMistake,
   triggerMistakeOnRecord,
   undoLatestMistakeOnRecord,
@@ -1500,5 +1504,111 @@ describe('task pool queue-jump (插队)', () => {
     expect(cancelled.currentTaskId).not.toBe(origId);
     // Out-of-window original task stays preserved in deferredTaskIds for its next valid window
     expect(cancelled.deferredTaskIds).toContain(origId);
+  });
+});
+
+describe('public tasks & live-linked import', () => {
+  it('toggles own task between private and public with a stable publicId', () => {
+    const state = createDefaultState({ nowMs: Date.UTC(2026, 11, 29, 2, 0, 0) });
+    const targetId = state.tasks[0].id;
+
+    const pub = toggleTaskPublic(state, targetId, () => 'pub_fixed_001');
+    expect(pub.isPublic).toBe(true);
+    const updated = pub.state.tasks.find((t) => t.id === targetId)!;
+    expect(updated.isPublic).toBe(true);
+    expect(updated.publicId).toBe('pub_fixed_001');
+
+    const priv = toggleTaskPublic(pub.state, targetId);
+    expect(priv.isPublic).toBe(false);
+    const reverted = priv.state.tasks.find((t) => t.id === targetId)!;
+    expect(reverted.isPublic).toBeUndefined();
+    expect(reverted.publicId).toBeUndefined();
+  });
+
+  it('imports a public task as a live link and prevents duplicate or self imports', () => {
+    const ownerState = createDefaultState({ nowMs: Date.UTC(2026, 11, 29, 2, 0, 0) });
+    const published = toggleTaskPublic(ownerState, ownerState.tasks[0].id, () => 'pub_abc');
+    const pubDef = extractPublicTaskDefinition(published.task!);
+    const record = {
+      publicId: 'pub_abc',
+      ownerName: '原作者',
+      isMine: false,
+      updatedAt: Date.now(),
+      task: pubDef
+    };
+
+    const selfTry = importPublicTask(published.state, { ...record, isMine: true });
+    expect(selfTry.ok).toBe(false);
+
+    const userState = createDefaultState({ nowMs: Date.UTC(2026, 11, 29, 2, 0, 0) });
+    const imported = importPublicTask(userState, record);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    expect(imported.task.sourcePublicId).toBe('pub_abc');
+    expect(imported.task.sourceOwnerName).toBe('原作者');
+
+    const dupTry = importPublicTask(imported.state, record);
+    expect(dupTry.ok).toBe(false);
+
+    // Linked tasks cannot be toggled public by the subscriber
+    const toggleLinked = toggleTaskPublic(imported.state, imported.task.id);
+    expect(toggleLinked.isPublic).toBe(false);
+    expect(toggleLinked.state).toBe(imported.state);
+  });
+
+  it('propagates owner edits and deletions to linked subscriber tasks while preserving local stats', () => {
+    const userState = createDefaultState({ nowMs: Date.UTC(2026, 11, 29, 2, 0, 0) });
+    const baseDef = extractPublicTaskDefinition(userState.tasks[0]);
+    const imported = importPublicTask(userState, {
+      publicId: 'pub_live_1',
+      ownerName: '旧昵称',
+      isMine: false,
+      updatedAt: 1000,
+      task: baseDef
+    });
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+
+    const linkedId = imported.task.id;
+    const stateWithHistory: Record<string, unknown> = {
+      ...imported.state,
+      currentTaskId: linkedId,
+      timer: { taskId: linkedId, totalSec: baseDef.minutes * 60, remaining: 100, endsAt: null },
+      tasks: imported.state.tasks.map((t) =>
+        t.id === linkedId ? { ...t, completedCount: 7, lastDoneAt: 123456 } : t
+      ),
+      ledger: [{ id: 1, title: baseDef.title, amount: baseDef.coins, at: '2026-12-29 10:00', taskId: linkedId }]
+    };
+
+    // 1) Owner edits title, minutes, and rate
+    const editedDef = {
+      ...baseDef,
+      title: '新版冥想指令',
+      minutes: 25,
+      ratePerMin: 8,
+      coins: 200
+    };
+    const editedMap = new Map([['pub_live_1', { ownerName: '新昵称', task: editedDef }]]);
+    const afterEdit = reconcileLinkedTasksOnRecord(stateWithHistory, editedMap);
+    expect(afterEdit.changed).toBe(true);
+    const syncedTask = (afterEdit.state.tasks as Array<Record<string, unknown>>).find(
+      (t) => t.id === linkedId
+    )!;
+    expect(syncedTask.title).toBe('新版冥想指令');
+    expect(syncedTask.minutes).toBe(25);
+    expect(syncedTask.coins).toBe(200);
+    expect(syncedTask.sourceOwnerName).toBe('新昵称');
+    expect(syncedTask.completedCount).toBe(7);
+    expect(syncedTask.lastDoneAt).toBe(123456);
+    expect((afterEdit.state.ledger as Array<Record<string, unknown>>)[0].title).toBe('新版冥想指令');
+    expect(afterEdit.state.timer).toBeNull();
+
+    // 2) Owner deletes or unpublishes -> removed from subscriber and currentTaskId re-picked
+    const afterDelete = reconcileLinkedTasksOnRecord(afterEdit.state, new Map());
+    expect(afterDelete.changed).toBe(true);
+    const remainingTasks = afterDelete.state.tasks as Array<Record<string, unknown>>;
+    expect(remainingTasks.some((t) => t.id === linkedId)).toBe(false);
+    expect(afterDelete.state.currentTaskId).not.toBe(linkedId);
+    expect(Number(afterDelete.state.currentTaskId)).toBeGreaterThan(0);
   });
 });

@@ -15,7 +15,7 @@ export interface SwipeAction {
   label: string;
   confirmLabel?: string;
   icon: React.ReactNode;
-  tone: 'blue' | 'amber' | 'red' | 'neutral';
+  tone: 'blue' | 'amber' | 'red' | 'green' | 'neutral';
   onAction: () => void;
 }
 
@@ -35,6 +35,7 @@ const TONE_BG: Record<SwipeAction['tone'], string> = {
   blue: 'bg-[#007AFF] text-white shadow-[0_4px_12px_rgba(0,122,255,0.30)]',
   amber: 'bg-[#FF9500] text-white shadow-[0_4px_12px_rgba(255,149,0,0.30)]',
   red: 'bg-[#FF3B30] text-white shadow-[0_4px_12px_rgba(255,59,48,0.30)]',
+  green: 'bg-[#34C759] text-white shadow-[0_4px_12px_rgba(52,199,89,0.30)]',
   neutral: 'bg-text-main text-bg-base shadow-[0_4px_10px_rgba(0,0,0,0.18)]',
 };
 
@@ -58,7 +59,7 @@ const SwipePill: React.FC<SwipePillProps> = ({
   onPress,
 }) => {
   const reverseIdx = total - 1 - index; // 0 = 最右侧按钮（最先弹出）
-  const step = total >= 3 ? 0.22 : 0.28;
+  const step = total >= 4 ? 0.17 : total >= 3 ? 0.22 : 0.28;
   const startThreshold = -(revealWidth * (0.08 + reverseIdx * step));
   const fullThreshold = -(revealWidth * Math.min(0.96, 0.38 + reverseIdx * step));
 

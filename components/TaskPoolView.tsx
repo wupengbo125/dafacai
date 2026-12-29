@@ -17,11 +17,22 @@ import {
   taskTimeWindowsLabel,
   weekdaysLabel,
   type LedgerEntry,
+  type PublicTaskRecord,
   type RepeatMode,
   type TaskItem,
   type TimeWindow
 } from '@/lib/host-data';
-import { IconBolt, IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
+import {
+  IconBolt,
+  IconClose,
+  IconEdit,
+  IconLink,
+  IconLock,
+  IconPlus,
+  IconRefresh,
+  IconTrash,
+  IconUnlock
+} from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { useModalEffects } from '@/components/useModalEffects';
 
@@ -44,6 +55,12 @@ interface TaskPoolViewProps {
   ledger: LedgerEntry[];
   currentTaskId: number | null;
   deferredTaskIds: number[];
+  publicTasks: PublicTaskRecord[];
+  publicLoading: boolean;
+  publicError: string | null;
+  onRefreshPublicTasks: () => void;
+  onTogglePublic: (id: number) => void;
+  onImportPublicTask: (record: PublicTaskRecord) => void;
   onAddTask: (payload: TaskFormPayload) => void;
   onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
@@ -521,11 +538,18 @@ export function TaskPoolView({
   ledger,
   currentTaskId,
   deferredTaskIds,
+  publicTasks,
+  publicLoading,
+  publicError,
+  onRefreshPublicTasks,
+  onTogglePublic,
+  onImportPublicTask,
   onAddTask,
   onEditTask,
   onDeleteTask,
   onJumpQueue
 }: TaskPoolViewProps) {
+  const [poolTab, setPoolTab] = useState<'mine' | 'public'>('mine');
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -607,25 +631,157 @@ export function TaskPoolView({
 
   const taskStatsById = deriveTaskLedgerStats(tasks, ledger);
   const canSubmit = Boolean(toPayload(formDraft));
+  const importedPublicIds = new Set(
+    tasks.map((t) => t.sourcePublicId).filter((id): id is string => Boolean(id))
+  );
+  const ownPublicIds = new Set(
+    tasks
+      .filter((t) => t.isPublic && t.publicId)
+      .map((t) => t.publicId as string)
+  );
 
   return (
     <>
       <div className="hud-frame-wrap">
         <div className="hud-frame-body p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 pb-1">
-            <h2 className="text-sm font-bold text-glow">指令池</h2>
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition"
-              aria-label="新增指令"
-              title="新增指令"
-            >
-              <IconPlus className="w-4 h-4" strokeWidth={2} />
-            </button>
+            <div className="inline-flex items-center gap-0.5 bg-panel-sub p-0.5 rounded-lg border border-line">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSwipeId(null);
+                  setPoolTab('mine');
+                }}
+                className={`px-3 py-1 rounded-md text-xs transition-colors ${
+                  poolTab === 'mine'
+                    ? 'font-bold bg-primary text-btn-ink'
+                    : 'font-medium text-text-sub hover:text-text-main'
+                }`}
+              >
+                我的
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSwipeId(null);
+                  setPoolTab('public');
+                  onRefreshPublicTasks();
+                }}
+                className={`px-3 py-1 rounded-md text-xs transition-colors ${
+                  poolTab === 'public'
+                    ? 'font-bold bg-primary text-btn-ink'
+                    : 'font-medium text-text-sub hover:text-text-main'
+                }`}
+              >
+                公开
+              </button>
+            </div>
+            {poolTab === 'mine' ? (
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition"
+                aria-label="新增指令"
+                title="新增指令"
+              >
+                <IconPlus className="w-4 h-4" strokeWidth={2} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onRefreshPublicTasks}
+                disabled={publicLoading}
+                className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition disabled:opacity-50"
+                aria-label="刷新公开指令"
+                title="刷新公开指令"
+              >
+                <IconRefresh className={`w-4 h-4 ${publicLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
+              </button>
+            )}
           </div>
 
-          {!tasks.length ? (
+          {poolTab === 'public' ? (
+            publicLoading && publicTasks.length === 0 ? (
+              <div className="text-center text-sm text-text-muted py-10">加载中…</div>
+            ) : publicError && publicTasks.length === 0 ? (
+              <div className="text-center py-10 space-y-2">
+                <div className="text-sm text-text-muted">{publicError}</div>
+                <button
+                  type="button"
+                  onClick={onRefreshPublicTasks}
+                  className="btn-hud-ghost px-3 py-1.5 text-xs font-medium"
+                >
+                  重试
+                </button>
+              </div>
+            ) : publicTasks.length === 0 ? (
+              <div className="text-center text-sm text-text-muted py-10">暂无公开指令</div>
+            ) : (
+              <div className="divide-y divide-line">
+                {publicTasks.map((item) => {
+                  const def = item.task;
+                  const reward = calcTaskReward(def.ratePerMin, def.minutes);
+                  const durText = def.minutes > 0 ? `${def.minutes}m` : '即时';
+                  const timeText = taskTimeWindowsLabel(def);
+                  const dayText = weekdaysLabel(def.weekdays);
+                  const isMine = item.isMine || ownPublicIds.has(item.publicId);
+                  const isImported = importedPublicIds.has(item.publicId);
+                  return (
+                    <div
+                      key={item.publicId}
+                      className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-sm font-semibold text-text-main leading-snug">
+                            {def.title}
+                          </span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                            {item.ownerName}
+                          </span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud">
+                            {def.minIntervalMinutes > 0
+                              ? `间隔≥${formatIntervalLabel(def.minIntervalMinutes)}`
+                              : '不限间隔'}
+                          </span>
+                          {def.skipLunchBreak && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                              避开午休
+                            </span>
+                          )}
+                        </div>
+                        {def.desc && (
+                          <div className="text-xs text-text-sub mt-0.5 truncate">{def.desc}</div>
+                        )}
+                        <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
+                          {timeText} · {dayText} · {durText} · ¥{def.ratePerMin}/分 ·{' '}
+                          <span className="text-positive font-semibold">+¥{reward}</span>
+                        </div>
+                      </div>
+
+                      {isMine ? (
+                        <span className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-panel-sub border border-line text-text-muted font-medium">
+                          我的
+                        </span>
+                      ) : isImported ? (
+                        <span className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-positive-soft text-positive font-medium">
+                          已导入
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onImportPublicTask(item)}
+                          className="shrink-0 btn-hud-primary min-h-[32px] px-3 py-1 text-xs font-semibold active:scale-95 transition"
+                        >
+                          导入
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : !tasks.length ? (
             <div className="text-center text-sm text-text-muted py-10">
               暂无指令，点右上角「+」添加
             </div>
@@ -640,6 +796,8 @@ export function TaskPoolView({
               const rowId = String(task.id);
               const isCurrent = task.id === currentTaskId;
               const isDeferred = !isCurrent && deferredTaskIds.includes(task.id);
+              const isLinked = Boolean(task.sourcePublicId);
+              const isPublic = !isLinked && Boolean(task.isPublic);
               const minInterval = getTaskMinIntervalMinutes(task);
               const cooldownMs = getTaskCooldownRemainingMs(task);
               const reward = calcTaskReward(task.ratePerMin, task.minutes);
@@ -658,16 +816,31 @@ export function TaskPoolView({
                       }
                     ]
                   : []),
-                {
-                  key: 'edit',
-                  label: '编辑',
-                  icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
-                  tone: 'blue',
-                  onAction: () => openEditModal(task)
-                },
+                ...(!isLinked
+                  ? [
+                      {
+                        key: 'visibility',
+                        label: isPublic ? '公开' : '私有',
+                        icon: isPublic ? (
+                          <IconUnlock className="w-[15px] h-[15px]" strokeWidth={2.1} />
+                        ) : (
+                          <IconLock className="w-[15px] h-[15px]" strokeWidth={2.1} />
+                        ),
+                        tone: isPublic ? ('green' as const) : ('neutral' as const),
+                        onAction: () => onTogglePublic(task.id)
+                      },
+                      {
+                        key: 'edit',
+                        label: '编辑',
+                        icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                        tone: 'blue' as const,
+                        onAction: () => openEditModal(task)
+                      }
+                    ]
+                  : []),
                 {
                   key: 'delete',
-                  label: '删除',
+                  label: isLinked ? '移除' : '删除',
                   confirmLabel: '确认',
                   icon: <IconTrash className="w-[15px] h-[15px]" strokeWidth={2.1} />,
                   tone: 'red',
@@ -689,6 +862,23 @@ export function TaskPoolView({
                           <span className="text-sm font-semibold text-text-main leading-snug">
                             {task.title}
                           </span>
+                          {isPublic && (
+                            <IconUnlock
+                              className="w-3.5 h-3.5 text-positive shrink-0"
+                              strokeWidth={2}
+                            />
+                          )}
+                          {isLinked && (
+                            <IconLink
+                              className="w-3.5 h-3.5 text-primary shrink-0"
+                              strokeWidth={2}
+                            />
+                          )}
+                          {isLinked && task.sourceOwnerName && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                              {task.sourceOwnerName}
+                            </span>
+                          )}
                           {isCurrent && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
                               当前

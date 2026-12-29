@@ -1,6 +1,6 @@
 'use client';
 
-import type { HostState } from '@/lib/host-data';
+import type { HostState, PublicTaskRecord } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
 import { TaskPoolView, type TaskFormPayload } from '@/components/TaskPoolView';
@@ -16,6 +16,12 @@ interface ArchiveViewProps {
   onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
   onJumpQueue: (id: number) => void;
+  publicTasks: PublicTaskRecord[];
+  publicLoading: boolean;
+  publicError: string | null;
+  onRefreshPublicTasks: () => void;
+  onTogglePublic: (id: number) => void;
+  onImportPublicTask: (record: PublicTaskRecord) => void;
   onTriggerMistake: (id: number) => void;
   onAddMistake: (title: string, cost: number) => void;
   onEditMistake: (id: number, title: string, cost: number) => void;
@@ -32,6 +38,12 @@ export function ArchiveView({
   onEditTask,
   onDeleteTask,
   onJumpQueue,
+  publicTasks,
+  publicLoading,
+  publicError,
+  onRefreshPublicTasks,
+  onTogglePublic,
+  onImportPublicTask,
   onTriggerMistake,
   onAddMistake,
   onEditMistake,
@@ -103,6 +115,12 @@ export function ArchiveView({
           onEditTask={onEditTask}
           onDeleteTask={onDeleteTask}
           onJumpQueue={onJumpQueue}
+          publicTasks={publicTasks}
+          publicLoading={publicLoading}
+          publicError={publicError}
+          onRefreshPublicTasks={onRefreshPublicTasks}
+          onTogglePublic={onTogglePublic}
+          onImportPublicTask={onImportPublicTask}
         />
       )}
     </section>

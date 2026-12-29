@@ -1,4 +1,4 @@
-import type { HostState } from '@/lib/host-data';
+import type { HostState, PublicTaskRecord } from '@/lib/host-data';
 
 export const TOKEN_STORAGE_KEY = 'host_system_auth_token_v1';
 export const TOKEN_COOKIE_NAME = 'host_sys_token';
@@ -227,6 +227,34 @@ export async function apiPushState(
       return { ok: true, updatedAt: Number(data.updatedAt || Date.now()) };
     }
     return { ok: false, status, error: String(data.error || '云端同步失败') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export interface PublicTasksApiResult {
+  ok: boolean;
+  status?: number;
+  error?: string;
+  tasks?: PublicTaskRecord[];
+}
+
+export async function apiFetchPublicTasks(token?: string | null): Promise<PublicTasksApiResult> {
+  try {
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const { status, data } = await requestJson('/api/public-tasks', {
+      method: 'GET',
+      headers,
+      cache: 'no-store'
+    });
+    if (status >= 200 && status < 300 && data.ok && Array.isArray(data.tasks)) {
+      return {
+        ok: true,
+        tasks: data.tasks as PublicTaskRecord[]
+      };
+    }
+    return { ok: false, status, error: String(data.error || '拉取公开指令失败') };
   } catch {
     return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
   }

@@ -132,3 +132,21 @@ export function IconTrash({ className = 'w-4 h-4', ...props }: IconProps) {
     </svg>
   );
 }
+
+export function IconUnlock({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+      <path d="M8 11V7.5a4 4 0 0 1 7.6-1.7" />
+    </svg>
+  );
+}
+
+export function IconLink({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}

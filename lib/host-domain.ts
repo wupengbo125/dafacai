@@ -91,11 +91,38 @@ export interface TaskItem {
   repeatMode: RepeatMode;
   minIntervalMinutes?: number;
   skipLunchBreak?: boolean;
+  isPublic?: boolean;
+  publicId?: string;
+  sourcePublicId?: string;
+  sourceOwnerName?: string;
   lastDoneAt?: number;
   doneDate?: string;
   todayDate?: string;
   todayCount?: number;
   completedCount?: number;
+}
+
+export interface PublicTaskDefinition {
+  title: string;
+  desc: string;
+  minutes: number;
+  ratePerMin: number;
+  coins: number;
+  startTime: string;
+  endTime: string;
+  timeWindows: TimeWindow[];
+  weekdays: number[];
+  repeatMode: RepeatMode;
+  minIntervalMinutes: number;
+  skipLunchBreak: boolean;
+}
+
+export interface PublicTaskRecord {
+  publicId: string;
+  ownerName: string;
+  isMine: boolean;
+  updatedAt: number;
+  task: PublicTaskDefinition;
 }
 
 export interface TaskInput {
@@ -1696,6 +1723,17 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
   if (Number.isFinite(rawLastDoneAt) && rawLastDoneAt > 0) {
     normalized.lastDoneAt = rawLastDoneAt;
   }
+  if (typeof t.sourcePublicId === 'string' && t.sourcePublicId.trim()) {
+    normalized.sourcePublicId = t.sourcePublicId.trim();
+    if (typeof t.sourceOwnerName === 'string' && t.sourceOwnerName.trim()) {
+      normalized.sourceOwnerName = t.sourceOwnerName.trim();
+    }
+  } else if (t.isPublic === true) {
+    normalized.isPublic = true;
+    if (typeof t.publicId === 'string' && t.publicId.trim()) {
+      normalized.publicId = t.publicId.trim();
+    }
+  }
   if (typeof t.doneDate === 'string' && t.doneDate) normalized.doneDate = t.doneDate;
   if (typeof t.todayDate === 'string' && t.todayDate) normalized.todayDate = t.todayDate;
   if (Number.isFinite(Number(t.todayCount))) normalized.todayCount = Number(t.todayCount);
@@ -2905,4 +2943,311 @@ export function undoLatestMistakeOnRecord(
     undone: delResult.deleted,
     coins: delResult.coins
   };
+}
+
+// ── 公开指令与实时链接同步 ────────────────────────────────────────────
+
+export function generatePublicTaskId(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let out = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i++) {
+      out += chars[bytes[i] % chars.length];
+    }
+    return `pub_${out}`;
+  }
+  for (let i = 0; i < 16; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `pub_${out}`;
+}
+
+export function extractPublicTaskDefinition(task: TaskItem): PublicTaskDefinition {
+  const timeWindows = getTaskTimeWindows(task).map((w) => ({
+    startTime: w.startTime,
+    endTime: w.endTime
+  }));
+  const minIntervalMinutes = getTaskMinIntervalMinutes(task);
+  const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
+  const coins = calcTaskReward(task.ratePerMin, task.minutes);
+  return {
+    title: task.title,
+    desc: task.desc,
+    minutes: task.minutes,
+    ratePerMin: task.ratePerMin,
+    coins,
+    startTime: timeWindows[0].startTime,
+    endTime: timeWindows[0].endTime,
+    timeWindows,
+    weekdays: [...task.weekdays],
+    repeatMode,
+    minIntervalMinutes,
+    skipLunchBreak: Boolean(task.skipLunchBreak)
+  };
+}
+
+export function normalizePublicTaskDefinition(raw: unknown): PublicTaskDefinition {
+  const normalized = normalizeTask(raw, [6, 0]);
+  return extractPublicTaskDefinition(normalized);
+}
+
+export function toggleTaskPublic(
+  state: HostState,
+  id: number,
+  makePublicId: () => string = generatePublicTaskId
+): { state: HostState; isPublic: boolean; task?: TaskItem } {
+  const target = state.tasks.find((t) => t.id === id);
+  if (!target || target.sourcePublicId) {
+    return { state, isPublic: false };
+  }
+  const nextPublic = !target.isPublic;
+  let updatedTask: TaskItem | undefined;
+  const nextTasks = state.tasks.map((t) => {
+    if (t.id !== id) return t;
+    if (nextPublic) {
+      updatedTask = {
+        ...t,
+        isPublic: true,
+        publicId: t.publicId && t.publicId.trim() ? t.publicId.trim() : makePublicId()
+      };
+    } else {
+      const { isPublic: _isPublic, publicId: _publicId, ...rest } = t;
+      updatedTask = { ...rest };
+    }
+    return updatedTask;
+  });
+  return {
+    state: { ...state, tasks: nextTasks },
+    isPublic: nextPublic,
+    task: updatedTask
+  };
+}
+
+export function importPublicTask(
+  state: HostState,
+  record: PublicTaskRecord
+): { ok: true; state: HostState; task: TaskItem } | { ok: false; reason: 'already_imported' | 'is_own_task' } {
+  if (
+    record.isMine ||
+    state.tasks.some((t) => t.isPublic && t.publicId === record.publicId)
+  ) {
+    return { ok: false, reason: 'is_own_task' };
+  }
+  if (state.tasks.some((t) => t.sourcePublicId === record.publicId)) {
+    return { ok: false, reason: 'already_imported' };
+  }
+  const maxActiveTaskId = state.tasks.reduce((m, t) => Math.max(m, t.id), 0);
+  const maxLedgerTaskId = state.ledger.reduce(
+    (m, e) => (typeof e.taskId === 'number' && Number.isFinite(e.taskId) ? Math.max(m, e.taskId) : m),
+    0
+  );
+  const newId = Math.max(100, maxActiveTaskId, maxLedgerTaskId) + 1;
+  const def = normalizePublicTaskDefinition(record.task);
+  const newTask: TaskItem = {
+    id: newId,
+    title: def.title,
+    desc: def.desc,
+    minutes: def.minutes,
+    ratePerMin: def.ratePerMin,
+    coins: def.coins,
+    startTime: def.startTime,
+    endTime: def.endTime,
+    timeWindows: def.timeWindows,
+    weekdays: [...def.weekdays],
+    repeatMode: def.repeatMode,
+    minIntervalMinutes: def.minIntervalMinutes,
+    skipLunchBreak: def.skipLunchBreak,
+    sourcePublicId: record.publicId,
+    sourceOwnerName: record.ownerName || '宿主',
+    completedCount: 0
+  };
+  return {
+    ok: true,
+    task: newTask,
+    state: {
+      ...state,
+      tasks: [newTask, ...state.tasks]
+    }
+  };
+}
+
+function sameTimeWindows(a: TimeWindow[], b: TimeWindow[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].startTime !== b[i].startTime || a[i].endTime !== b[i].endTime) return false;
+  }
+  return true;
+}
+
+function sameNumbers(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+export function reconcileLinkedTasksOnRecord(
+  rawState: Record<string, unknown>,
+  publicMap: Map<string, { ownerName: string; task: PublicTaskDefinition }>,
+  clock: DomainClock = {}
+): { state: Record<string, unknown>; changed: boolean } {
+  if (!Array.isArray(rawState.tasks)) {
+    return { state: rawState, changed: false };
+  }
+
+  const rawTasks = rawState.tasks as Record<string, unknown>[];
+  const hasLinked = rawTasks.some(
+    (t) => t && typeof t === 'object' && typeof t.sourcePublicId === 'string' && t.sourcePublicId.trim().length > 0
+  );
+  if (!hasLinked) {
+    return { state: rawState, changed: false };
+  }
+
+  let changed = false;
+  const removedIds = new Set<number>();
+  const renamedTasks = new Map<number, string>();
+  const resizedTimers = new Map<number, number>();
+  const nextTasks: Record<string, unknown>[] = [];
+
+  for (const rawTask of rawTasks) {
+    if (!rawTask || typeof rawTask !== 'object') {
+      nextTasks.push(rawTask);
+      continue;
+    }
+    const sourcePublicId =
+      typeof rawTask.sourcePublicId === 'string' ? rawTask.sourcePublicId.trim() : '';
+    if (!sourcePublicId) {
+      nextTasks.push(rawTask);
+      continue;
+    }
+
+    const taskId = Number(rawTask.id);
+    const pub = publicMap.get(sourcePublicId);
+    if (!pub) {
+      changed = true;
+      if (Number.isFinite(taskId)) removedIds.add(taskId);
+      continue;
+    }
+
+    const currentNorm = normalizeTask(rawTask, [6, 0]);
+    const currentDef = extractPublicTaskDefinition(currentNorm);
+    const targetDef = normalizePublicTaskDefinition(pub.task);
+    const targetOwnerName = pub.ownerName.trim() || '宿主';
+    const currentOwnerName =
+      typeof rawTask.sourceOwnerName === 'string' ? rawTask.sourceOwnerName.trim() : '';
+
+    const diff =
+      currentDef.title !== targetDef.title ||
+      currentDef.desc !== targetDef.desc ||
+      currentDef.minutes !== targetDef.minutes ||
+      currentDef.ratePerMin !== targetDef.ratePerMin ||
+      currentDef.coins !== targetDef.coins ||
+      currentDef.startTime !== targetDef.startTime ||
+      currentDef.endTime !== targetDef.endTime ||
+      !sameTimeWindows(currentDef.timeWindows, targetDef.timeWindows) ||
+      !sameNumbers(currentDef.weekdays, targetDef.weekdays) ||
+      currentDef.repeatMode !== targetDef.repeatMode ||
+      currentDef.minIntervalMinutes !== targetDef.minIntervalMinutes ||
+      currentDef.skipLunchBreak !== targetDef.skipLunchBreak ||
+      currentOwnerName !== targetOwnerName;
+
+    if (!diff) {
+      nextTasks.push(rawTask);
+      continue;
+    }
+
+    changed = true;
+    if (Number.isFinite(taskId)) {
+      if (currentDef.title !== targetDef.title) {
+        renamedTasks.set(taskId, targetDef.title);
+      }
+      if (currentDef.minutes !== targetDef.minutes) {
+        resizedTimers.set(taskId, Math.max(0, targetDef.minutes * 60));
+      }
+    }
+
+    nextTasks.push({
+      ...rawTask,
+      title: targetDef.title,
+      desc: targetDef.desc,
+      minutes: targetDef.minutes,
+      ratePerMin: targetDef.ratePerMin,
+      coins: targetDef.coins,
+      startTime: targetDef.startTime,
+      endTime: targetDef.endTime,
+      timeWindows: targetDef.timeWindows,
+      weekdays: [...targetDef.weekdays],
+      repeatMode: targetDef.repeatMode,
+      minIntervalMinutes: targetDef.minIntervalMinutes,
+      skipLunchBreak: targetDef.skipLunchBreak,
+      sourcePublicId,
+      sourceOwnerName: targetOwnerName
+    });
+  }
+
+  if (!changed) {
+    return { state: rawState, changed: false };
+  }
+
+  const nextRecord: Record<string, unknown> = {
+    ...rawState,
+    tasks: nextTasks
+  };
+
+  if (renamedTasks.size > 0 && Array.isArray(rawState.ledger)) {
+    nextRecord.ledger = (rawState.ledger as Record<string, unknown>[]).map((entry) => {
+      if (!entry || typeof entry !== 'object') return entry;
+      const tid = Number(entry.taskId);
+      if (Number.isFinite(tid) && renamedTasks.has(tid)) {
+        return { ...entry, title: renamedTasks.get(tid) };
+      }
+      return entry;
+    });
+  }
+
+  if (rawState.timer && typeof rawState.timer === 'object') {
+    const timer = rawState.timer as Record<string, unknown>;
+    const timerTaskId = Number(timer.taskId);
+    if (
+      removedIds.has(timerTaskId) ||
+      (resizedTimers.has(timerTaskId) && Number(timer.totalSec) !== resizedTimers.get(timerTaskId))
+    ) {
+      nextRecord.timer = null;
+    }
+  }
+
+  if (removedIds.size > 0) {
+    const rawDeferred = Array.isArray(rawState.deferredTaskIds)
+      ? rawState.deferredTaskIds.map(Number).filter((id) => Number.isFinite(id) && !removedIds.has(id))
+      : [];
+    nextRecord.deferredTaskIds = rawDeferred;
+
+    const currentTaskId = Number(rawState.currentTaskId);
+    if (removedIds.has(currentTaskId)) {
+      const nowMs = clock.nowMs ?? Date.now();
+      const rng = clock.rng ?? Math.random;
+      const normalizedRemaining = nextTasks.map((t) => normalizeTask(t, [6, 0]));
+      const restoredId =
+        rawDeferred.find((tid) => {
+          const candidate = normalizedRemaining.find((t) => t.id === tid);
+          return !!candidate && isTaskEligible(candidate, nowMs);
+        }) ?? 0;
+      if (restoredId) {
+        nextRecord.deferredTaskIds = rawDeferred.filter((tid) => tid !== restoredId);
+        nextRecord.currentTaskId = restoredId;
+      } else {
+        nextRecord.currentTaskId =
+          normalizedRemaining.length > 0 ? pickNextTask(normalizedRemaining, 0, nowMs, rng) : 0;
+      }
+      nextRecord.manualTaskId = null;
+      nextRecord.timer = null;
+    } else if (removedIds.has(Number(rawState.manualTaskId))) {
+      nextRecord.manualTaskId = null;
+    }
+  }
+
+  return { state: nextRecord, changed: true };
 }

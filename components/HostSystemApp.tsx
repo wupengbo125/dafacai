@@ -29,12 +29,15 @@ import {
   isThemeUnlocked,
   mergeUnlockRewards,
   cancelQueueJump,
+  importPublicTask,
   jumpQueueTask,
   rerollDirective,
+  toggleTaskPublic,
   settleInactiveDays,
   todayStr,
   triggerMistake,
   type HostState,
+  type PublicTaskRecord,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
@@ -44,7 +47,7 @@ import {
   type UnlockRewardPayload
 } from '@/lib/host-data';
 import { applyAppearance } from '@/lib/appearance';
-import type { SyncStatus } from '@/lib/cloud-sync';
+import { apiFetchPublicTasks, type SyncStatus } from '@/lib/cloud-sync';
 import {
   createBrowserSyncPorts,
   createSyncCoordinator,
@@ -77,6 +80,9 @@ export function HostSystemApp() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [activeTab, setActiveTab] = useState<TabKey>('directive');
   const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
+  const [publicTasks, setPublicTasks] = useState<PublicTaskRecord[]>([]);
+  const [publicLoading, setPublicLoading] = useState(false);
+  const [publicError, setPublicError] = useState<string | null>(null);
   const [bootOpen, setBootOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
@@ -524,7 +530,10 @@ export function HostSystemApp() {
     SoundFX.ding();
     pushToast('指令已更新', 'ok');
     // 改完时间或星期后立刻校验：当前指令若不在时段内则暂存换班
-    setTimeout(ensureCurrent, 0);
+    setTimeout(() => {
+      ensureCurrent();
+      void syncRef.current?.flush(false);
+    }, 0);
   };
 
   const handleJumpQueue = (id: number) => {
@@ -588,6 +597,56 @@ export function HostSystemApp() {
       return res.ok ? res.state : prev;
     });
     pushToast('指令已移除', 'info');
+    setTimeout(() => void syncRef.current?.flush(false), 0);
+  };
+
+  const handleRefreshPublicTasks = useCallback(async () => {
+    setPublicLoading(true);
+    setPublicError(null);
+    try {
+      await syncRef.current?.flush(false);
+      const res = await apiFetchPublicTasks(authToken);
+      if (res.ok && res.tasks) {
+        setPublicTasks(res.tasks);
+      } else {
+        setPublicError(res.error || '拉取公开指令失败');
+      }
+    } finally {
+      setPublicLoading(false);
+    }
+    void syncRef.current?.pullIfStale();
+  }, [authToken]);
+
+  const handleTogglePublic = (id: number) => {
+    const cur = latestStateRef.current;
+    const target = cur.tasks.find((t) => t.id === id);
+    if (!target || target.sourcePublicId) return;
+    const willBePublic = !target.isPublic;
+    updateState((prev) => toggleTaskPublic(prev, id).state);
+    SoundFX.ding();
+    pushToast(willBePublic ? '已公开到公开指令' : '已设为私有', 'ok');
+    setTimeout(() => void syncRef.current?.flush(false), 0);
+  };
+
+  const handleImportPublicTask = (record: PublicTaskRecord) => {
+    const preview = importPublicTask(latestStateRef.current, record);
+    if (!preview.ok) {
+      pushToast(
+        'reason' in preview && preview.reason === 'is_own_task' ? '这是你自己的指令' : '该指令已在你的指令池中',
+        'info'
+      );
+      return;
+    }
+    updateState((prev) => {
+      const res = importPublicTask(prev, record);
+      return res.ok ? res.state : prev;
+    });
+    SoundFX.ding();
+    pushToast(`已导入：${record.task.title}`, 'ok');
+    setTimeout(() => {
+      ensureCurrent();
+      void syncRef.current?.flush(false);
+    }, 0);
   };
 
   const handleAddMistake = (title: string, cost: number) => {
@@ -839,11 +898,20 @@ export function HostSystemApp() {
           <ArchiveView
             state={state}
             subtab={archiveSubtab}
-            onChangeSubtab={setArchiveSubtab}
+            onChangeSubtab={(nextSubtab) => {
+              setArchiveSubtab(nextSubtab);
+              if (nextSubtab === 'tasks') void syncRef.current?.pullIfStale();
+            }}
             onAddTask={handleAddTask}
             onEditTask={handleEditTask}
             onDeleteTask={handleDeleteTask}
             onJumpQueue={handleJumpQueue}
+            publicTasks={publicTasks}
+            publicLoading={publicLoading}
+            publicError={publicError}
+            onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
+            onTogglePublic={handleTogglePublic}
+            onImportPublicTask={handleImportPublicTask}
             onTriggerMistake={handleTriggerMistake}
             onAddMistake={handleAddMistake}
             onEditMistake={handleEditMistake}
@@ -859,6 +927,7 @@ export function HostSystemApp() {
           onSwitchTab={(tab) => {
             setActiveTab(tab);
             if (tab === 'directive') ensureCurrent();
+            if (tab === 'archive') void syncRef.current?.pullIfStale();
             SoundFX.ding();
           }}
         />
