@@ -77,6 +77,13 @@ export const LUNCH_BREAK_WINDOW = {
   label: '13:00–14:00'
 } as const;
 
+export type TaskMediaKind = 'image' | 'video' | 'link';
+
+export interface TaskMedia {
+  url: string;
+  kind: TaskMediaKind;
+}
+
 export interface TaskItem {
   id: number;
   title: string;
@@ -95,6 +102,8 @@ export interface TaskItem {
   publicId?: string;
   sourcePublicId?: string;
   sourceOwnerName?: string;
+  media?: TaskMedia;
+  mediaCleared?: boolean;
   lastDoneAt?: number;
   doneDate?: string;
   todayDate?: string;
@@ -115,6 +124,7 @@ export interface PublicTaskDefinition {
   repeatMode: RepeatMode;
   minIntervalMinutes: number;
   skipLunchBreak: boolean;
+  media?: TaskMedia;
 }
 
 export interface PublicTaskRecord {
@@ -137,6 +147,7 @@ export interface TaskInput {
   repeatMode: RepeatMode;
   minIntervalMinutes: number;
   skipLunchBreak?: boolean;
+  media?: TaskMedia | null;
 }
 
 export interface LedgerEntry {
@@ -1665,6 +1676,61 @@ function legacySlotsToTime(rawSlots: unknown, legacySlot?: unknown): { startTime
   return { startTime: minsToHHMM(minStart), endTime: minsToHHMM(maxEnd) };
 }
 
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv)(?:[?#].*)?$/i;
+const IMAGE_EXT_RE = /\.(gif|webp|png|jpe?g|svg|avif|bmp)(?:[?#].*)?$/i;
+
+export function inferTaskMediaKind(url: string): TaskMediaKind {
+  const trimmed = url.trim();
+  if (!trimmed) return 'link';
+  if (trimmed.startsWith('data:video/') || VIDEO_EXT_RE.test(trimmed)) return 'video';
+  if (trimmed.startsWith('data:image/') || IMAGE_EXT_RE.test(trimmed)) return 'image';
+  return 'link';
+}
+
+export function normalizeTaskMedia(raw: unknown): TaskMedia | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const url = typeof obj.url === 'string' ? obj.url.trim() : '';
+  if (!url || url.length > 2048) return undefined;
+  if (
+    !url.startsWith('/') &&
+    !url.startsWith('https://') &&
+    !url.startsWith('http://') &&
+    !url.startsWith('data:image/')
+  ) {
+    return undefined;
+  }
+  const rawKind = obj.kind;
+  const kind: TaskMediaKind =
+    rawKind === 'image' || rawKind === 'video' || rawKind === 'link'
+      ? rawKind
+      : inferTaskMediaKind(url);
+  return { url, kind };
+}
+
+const DEFAULT_DEMO_MATCHERS: Array<[string, string]> = [
+  ['臀桥', '/task-demos/glute-bridge.webp'],
+  ['站桩', '/task-demos/zhan-zhuang.webp'],
+  ['踮脚', '/task-demos/heel-raise.webp'],
+  ['提踵', '/task-demos/heel-raise.webp'],
+  ['甩手', '/task-demos/arm-swing.webp'],
+  ['静蹲', '/task-demos/wall-sit.webp'],
+  ['深蹲', '/task-demos/squat.webp'],
+  ['俯卧撑', '/task-demos/pushup.webp'],
+  ['开合跳', '/task-demos/jumping-jack.webp']
+];
+
+export function inferDefaultTaskMediaByTitle(title: string): TaskMedia | undefined {
+  const clean = title.trim();
+  if (!clean) return undefined;
+  for (const [kw, url] of DEFAULT_DEMO_MATCHERS) {
+    if (clean.includes(kw)) {
+      return { url, kind: 'image' };
+    }
+  }
+  return undefined;
+}
+
 function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem {
   const t = (rawTask && typeof rawTask === 'object' ? rawTask : {}) as Record<string, unknown>;
   const rawMin = Number(t.minutes);
@@ -1733,6 +1799,16 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     if (typeof t.publicId === 'string' && t.publicId.trim()) {
       normalized.publicId = t.publicId.trim();
     }
+  }
+  const mediaCleared = t.mediaCleared === true;
+  const explicitMedia = normalizeTaskMedia(t.media);
+  if (explicitMedia) {
+    normalized.media = explicitMedia;
+  } else if (mediaCleared) {
+    normalized.mediaCleared = true;
+  } else {
+    const inferred = inferDefaultTaskMediaByTitle(normalized.title);
+    if (inferred) normalized.media = inferred;
   }
   if (typeof t.doneDate === 'string' && t.doneDate) normalized.doneDate = t.doneDate;
   if (typeof t.todayDate === 'string' && t.todayDate) normalized.todayDate = t.todayDate;
@@ -2220,6 +2296,7 @@ export function addTask(state: HostState, payload: TaskInput): HostState {
     repeatMode,
     minIntervalMinutes,
     skipLunchBreak: Boolean(payload.skipLunchBreak),
+    ...(payload.media ? { media: normalizeTaskMedia(payload.media) } : {}),
     completedCount: 0
   };
   return {
@@ -2273,7 +2350,12 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
             skipLunchBreak:
               patch.skipLunchBreak === undefined
                 ? Boolean(t.skipLunchBreak)
-                : Boolean(patch.skipLunchBreak)
+                : Boolean(patch.skipLunchBreak),
+            ...(patch.media === null
+              ? { media: undefined, mediaCleared: true }
+              : patch.media !== undefined
+                ? { media: normalizeTaskMedia(patch.media), mediaCleared: undefined }
+                : {})
           }
         : t
     ),
@@ -2984,7 +3066,8 @@ export function extractPublicTaskDefinition(task: TaskItem): PublicTaskDefinitio
     weekdays: [...task.weekdays],
     repeatMode,
     minIntervalMinutes,
-    skipLunchBreak: Boolean(task.skipLunchBreak)
+    skipLunchBreak: Boolean(task.skipLunchBreak),
+    ...(task.media ? { media: normalizeTaskMedia(task.media) } : {})
   };
 }
 
@@ -3061,6 +3144,7 @@ export function importPublicTask(
     skipLunchBreak: def.skipLunchBreak,
     sourcePublicId: record.publicId,
     sourceOwnerName: record.ownerName || '宿主',
+    ...(def.media ? { media: def.media } : { mediaCleared: true }),
     completedCount: 0
   };
   return {
@@ -3152,6 +3236,8 @@ export function reconcileLinkedTasksOnRecord(
       currentDef.repeatMode !== targetDef.repeatMode ||
       currentDef.minIntervalMinutes !== targetDef.minIntervalMinutes ||
       currentDef.skipLunchBreak !== targetDef.skipLunchBreak ||
+      (currentDef.media?.url ?? '') !== (targetDef.media?.url ?? '') ||
+      (currentDef.media?.kind ?? '') !== (targetDef.media?.kind ?? '') ||
       currentOwnerName !== targetOwnerName;
 
     if (!diff) {
@@ -3183,6 +3269,8 @@ export function reconcileLinkedTasksOnRecord(
       repeatMode: targetDef.repeatMode,
       minIntervalMinutes: targetDef.minIntervalMinutes,
       skipLunchBreak: targetDef.skipLunchBreak,
+      media: targetDef.media ?? undefined,
+      mediaCleared: targetDef.media ? undefined : true,
       sourcePublicId,
       sourceOwnerName: targetOwnerName
     });
@@ -3251,3 +3339,90 @@ export function reconcileLinkedTasksOnRecord(
 
   return { state: nextRecord, changed: true };
 }
+
+export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
+  {
+    publicId: 'sys_glute_bridge',
+    ownerName: '官方',
+    isMine: false,
+    updatedAt: 1767000004000,
+    task: {
+      title: '臀桥 30 次',
+      desc: '仰卧屈膝顶髋，顶峰停顿 1 秒夹紧臀部。',
+      minutes: 0,
+      ratePerMin: 25,
+      coins: 25,
+      startTime: '07:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '07:00', endTime: '22:00' }],
+      weekdays: [...ALL_WEEKDAYS],
+      repeatMode: 'multi',
+      minIntervalMinutes: 360,
+      skipLunchBreak: true,
+      media: { url: '/task-demos/glute-bridge.webp', kind: 'image' }
+    }
+  },
+  {
+    publicId: 'sys_zhan_zhuang',
+    ownerName: '官方',
+    isMine: false,
+    updatedAt: 1767000003000,
+    task: {
+      title: '站桩 20 分钟（含完整收功）',
+      desc: '姿势松沉，结束搓手浴面收功。',
+      minutes: 20,
+      ratePerMin: 5,
+      coins: 100,
+      startTime: '06:00',
+      endTime: '12:00',
+      timeWindows: [{ startTime: '06:00', endTime: '12:00' }],
+      weekdays: [...ALL_WEEKDAYS],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true,
+      media: { url: '/task-demos/zhan-zhuang.webp', kind: 'image' }
+    }
+  },
+  {
+    publicId: 'sys_heel_raise',
+    ownerName: '官方',
+    isMine: false,
+    updatedAt: 1767000002000,
+    task: {
+      title: '踮脚提踵 100 次',
+      desc: '站直慢起慢落，刺激小腿泵血，可分组完成。',
+      minutes: 0,
+      ratePerMin: 20,
+      coins: 20,
+      startTime: '07:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '07:00', endTime: '22:00' }],
+      weekdays: [...ALL_WEEKDAYS],
+      repeatMode: 'multi',
+      minIntervalMinutes: 180,
+      skipLunchBreak: true,
+      media: { url: '/task-demos/heel-raise.webp', kind: 'image' }
+    }
+  },
+  {
+    publicId: 'sys_arm_swing',
+    ownerName: '官方',
+    isMine: false,
+    updatedAt: 1767000001000,
+    task: {
+      title: '甩手操 3 分钟',
+      desc: '放松双肩前后自然摆臂，活络肩背气血。',
+      minutes: 3,
+      ratePerMin: 5,
+      coins: 15,
+      startTime: '08:00',
+      endTime: '22:00',
+      timeWindows: [{ startTime: '08:00', endTime: '22:00' }],
+      weekdays: [...ALL_WEEKDAYS],
+      repeatMode: 'multi',
+      minIntervalMinutes: 180,
+      skipLunchBreak: true,
+      media: { url: '/task-demos/arm-swing.webp', kind: 'image' }
+    }
+  }
+];

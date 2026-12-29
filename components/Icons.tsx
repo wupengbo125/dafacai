@@ -150,3 +150,31 @@ export function IconLink({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
     </svg>
   );
 }
+
+export function IconVolume({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+    </svg>
+  );
+}
+
+export function IconVolumeOff({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="22" x2="16" y1="9" y2="15" />
+      <line x1="16" x2="22" y1="9" y2="15" />
+    </svg>
+  );
+}
+
+export function IconPlay({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} fill="currentColor" className={className} {...props}>
+      <polygon points="6 4 20 12 6 20 6 4" />
+    </svg>
+  );
+}

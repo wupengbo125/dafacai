@@ -43,11 +43,12 @@ import {
   type StyleTheme,
   type TaskInput,
   type TaskItem,
+  type TaskMedia,
   type ThemeMode,
   type UnlockRewardPayload
 } from '@/lib/host-data';
 import { applyAppearance } from '@/lib/appearance';
-import { apiFetchPublicTasks, type SyncStatus } from '@/lib/cloud-sync';
+import { apiFetchPublicTasks, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
 import {
   createBrowserSyncPorts,
   createSyncCoordinator,
@@ -536,6 +537,18 @@ export function HostSystemApp() {
     }, 0);
   };
 
+  const handleUploadMedia = useCallback(
+    async (file: File): Promise<{ ok: boolean; media?: TaskMedia; error?: string }> => {
+      if (!authToken) return { ok: false, error: '请先登录' };
+      const res = await apiUploadMedia(authToken, file);
+      if (res.ok && res.url && res.kind) {
+        return { ok: true, media: { url: res.url, kind: res.kind } };
+      }
+      return { ok: false, error: res.error || '上传失败' };
+    },
+    [authToken]
+  );
+
   const handleJumpQueue = (id: number) => {
     if (completedTaskRef.current) return;
     const cur = latestStateRef.current;
@@ -912,6 +925,7 @@ export function HostSystemApp() {
             onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
             onTogglePublic={handleTogglePublic}
             onImportPublicTask={handleImportPublicTask}
+            onUploadMedia={handleUploadMedia}
             onTriggerMistake={handleTriggerMistake}
             onAddMistake={handleAddMistake}
             onEditMistake={handleEditMistake}

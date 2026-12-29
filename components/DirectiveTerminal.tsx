@@ -32,6 +32,7 @@ import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { isWorldLabTheme } from '@/components/BackgroundLayers';
 import { InlineDurationRuler } from '@/components/InlineDurationRuler';
+import { TaskMediaStage } from '@/components/TaskMediaStage';
 
 export interface DirectiveTerminalProps {
   hostName: string;
@@ -595,11 +596,13 @@ export function DirectiveTerminal({
     </div>
   ) : null;
 
+  const hasMedia = Boolean(task.media?.url);
+
   const renderCelestialLayout = () => (
     <div
       onDoubleClick={handleCardDoubleClick}
       onTouchEnd={handleCardTouchEnd}
-      className="hud-frame-body p-4 space-y-3 relative text-center touch-manipulation"
+      className={`hud-frame-body ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative text-center touch-manipulation`}
     >
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
@@ -627,6 +630,8 @@ export function DirectiveTerminal({
         </p>
       </div>
 
+      {task.media && <TaskMediaStage media={task.media} title={task.title} centered />}
+
       <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-panel-sub/80 border border-line mx-auto font-hud tabular-hud">
         <span className="text-[11px] text-text-muted">
           {task.minutes > 0 ? `${task.minutes} 分钟专注` : '即时赏金'}
@@ -644,7 +649,7 @@ export function DirectiveTerminal({
     <div
       onDoubleClick={handleCardDoubleClick}
       onTouchEnd={handleCardTouchEnd}
-      className="hud-frame-body p-4 space-y-3 relative touch-manipulation"
+      className={`hud-frame-body ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative touch-manipulation`}
     >
       <div className="holo-scanner" aria-hidden="true" />
       <span className="hud-corner hud-corner-tl" aria-hidden="true" />
@@ -698,12 +703,14 @@ export function DirectiveTerminal({
           </span>
         </div>
 
-        <div className="space-y-2 pt-0.5">
+        <div className={hasMedia ? 'space-y-1.5' : 'space-y-2 pt-0.5'}>
           <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
             {task.title}
           </h2>
           <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>
         </div>
+
+        {task.media && <TaskMediaStage media={task.media} title={task.title} />}
 
         {renderTimerBar('classic')}
       </div>
@@ -720,7 +727,7 @@ export function DirectiveTerminal({
       <div
         onDoubleClick={handleCardDoubleClick}
         onTouchEnd={handleCardTouchEnd}
-        className={`world-card world-card-${slug} p-4 space-y-3 relative touch-manipulation`}
+        className={`world-card world-card-${slug} ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative touch-manipulation`}
       >
         {mythicSparkles}
 
@@ -756,6 +763,8 @@ export function DirectiveTerminal({
           </h2>
           {task.desc && <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>}
         </div>
+
+        {task.media && <TaskMediaStage media={task.media} title={task.title} className="relative z-[1]" />}
 
         {renderTimerBar('compact', 'relative z-[1]')}
         <div className="relative z-[1]">{renderActions(`确认完成 · 入账 ¥${reward}`)}</div>

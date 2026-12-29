@@ -1,6 +1,6 @@
 'use client';
 
-import type { HostState, PublicTaskRecord } from '@/lib/host-data';
+import type { HostState, PublicTaskRecord, TaskMedia } from '@/lib/host-data';
 import { StatsView } from '@/components/StatsView';
 import { MistakeView } from '@/components/MistakeView';
 import { TaskPoolView, type TaskFormPayload } from '@/components/TaskPoolView';
@@ -22,6 +22,7 @@ interface ArchiveViewProps {
   onRefreshPublicTasks: () => void;
   onTogglePublic: (id: number) => void;
   onImportPublicTask: (record: PublicTaskRecord) => void;
+  onUploadMedia?: (file: File) => Promise<{ ok: boolean; media?: TaskMedia; error?: string }>;
   onTriggerMistake: (id: number) => void;
   onAddMistake: (title: string, cost: number) => void;
   onEditMistake: (id: number, title: string, cost: number) => void;
@@ -44,6 +45,7 @@ export function ArchiveView({
   onRefreshPublicTasks,
   onTogglePublic,
   onImportPublicTask,
+  onUploadMedia,
   onTriggerMistake,
   onAddMistake,
   onEditMistake,
@@ -121,6 +123,7 @@ export function ArchiveView({
           onRefreshPublicTasks={onRefreshPublicTasks}
           onTogglePublic={onTogglePublic}
           onImportPublicTask={onImportPublicTask}
+          onUploadMedia={onUploadMedia}
         />
       )}
     </section>

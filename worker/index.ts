@@ -1,4 +1,5 @@
 import {
+  CURATED_PUBLIC_TASKS,
   addLedgerEntryOnRecord,
   deleteLedgerEntryOnRecord,
   deriveMistakeLedgerStats,
@@ -28,10 +29,38 @@ interface Fetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+interface R2ObjectBodyLike {
+  body: ReadableStream | null;
+  size: number;
+  httpMetadata?: { contentType?: string };
+  httpEtag?: string;
+}
+
+interface R2BucketLike {
+  get(key: string, options?: { range?: { offset?: number; length?: number } }): Promise<R2ObjectBodyLike | null>;
+  put(
+    key: string,
+    value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null,
+    options?: { httpMetadata?: { contentType?: string } }
+  ): Promise<unknown>;
+}
+
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  MEDIA_BUCKET?: R2BucketLike;
 }
+
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' | 'video' }> = {
+  'image/gif': { ext: 'gif', kind: 'image' },
+  'image/webp': { ext: 'webp', kind: 'image' },
+  'image/png': { ext: 'png', kind: 'image' },
+  'image/jpeg': { ext: 'jpg', kind: 'image' },
+  'video/mp4': { ext: 'mp4', kind: 'video' },
+  'video/webm': { ext: 'webm', kind: 'video' },
+  'video/quicktime': { ext: 'mov', kind: 'video' }
+};
 
 const TOKEN_RE = /^[A-Za-z0-9]{20,60}$/;
 const MAX_STATE_CHARS = 512_000;
@@ -196,6 +225,12 @@ async function resolveLinkedTasksForAccount(
 
   const rows = await store.findPublicTasksByIds(linkedIds);
   const publicMap = new Map<string, { ownerName: string; task: PublicTaskDefinition }>();
+  for (const curated of CURATED_PUBLIC_TASKS) {
+    publicMap.set(curated.publicId, {
+      ownerName: curated.ownerName,
+      task: curated.task
+    });
+  }
   for (const row of rows) {
     try {
       const parsed = JSON.parse(row.taskJson);
@@ -350,7 +385,91 @@ export default {
             // Skip malformed row
           }
         }
+        const existingIds = new Set(tasks.map((t) => t.publicId));
+        for (const curated of CURATED_PUBLIC_TASKS) {
+          if (!existingIds.has(curated.publicId)) {
+            tasks.push(curated);
+          }
+        }
         return json({ ok: true, tasks });
+      }
+
+      if (url.pathname === '/api/media' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        if (!env.MEDIA_BUCKET) {
+          return json({ error: '尚未开通对象存储，请先贴媒体链接' }, 503);
+        }
+        const rawType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        const meta = ALLOWED_MEDIA_MIME[rawType];
+        if (!meta) {
+          return json({ error: '仅支持图片、动图或 MP4/WebM 视频' }, 415);
+        }
+        const lenHeader = Number(request.headers.get('Content-Length') || '0');
+        if (lenHeader > MAX_MEDIA_BYTES) {
+          return json({ error: '文件不能超过 5MB' }, 413);
+        }
+        const buf = await request.arrayBuffer();
+        if (buf.byteLength === 0) {
+          return json({ error: '文件内容为空' }, 400);
+        }
+        if (buf.byteLength > MAX_MEDIA_BYTES) {
+          return json({ error: '文件不能超过 5MB' }, 413);
+        }
+        const key = `${loaded.account.hash.slice(0, 12)}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${meta.ext}`;
+        await env.MEDIA_BUCKET.put(key, buf, {
+          httpMetadata: { contentType: rawType }
+        });
+        return json({ ok: true, url: `/api/media/${key}`, kind: meta.kind }, 201);
+      }
+
+      const mediaMatch = url.pathname.match(/^\/api\/media\/([A-Za-z0-9._-]+)$/);
+      if (mediaMatch && request.method === 'GET') {
+        if (!env.MEDIA_BUCKET) {
+          return new Response('Not Found', { status: 404, headers: CORS_HEADERS });
+        }
+        const key = mediaMatch[1];
+        const rangeHeader = request.headers.get('Range');
+        if (rangeHeader) {
+          const m = rangeHeader.match(/^bytes=(\d+)-(\d*)$/);
+          if (m) {
+            const start = Number(m[1]);
+            const end = m[2] ? Number(m[2]) : undefined;
+            const length = end !== undefined && end >= start ? end - start + 1 : undefined;
+            const obj = await env.MEDIA_BUCKET.get(key, {
+              range: length !== undefined ? { offset: start, length } : { offset: start }
+            });
+            if (!obj || !obj.body) {
+              return new Response('Not Found', { status: 404, headers: CORS_HEADERS });
+            }
+            const actualEnd = end !== undefined ? Math.min(end, obj.size - 1) : obj.size - 1;
+            return new Response(obj.body, {
+              status: 206,
+              headers: {
+                'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+                'Content-Range': `bytes ${start}-${actualEnd}/${obj.size}`,
+                'Accept-Ranges': 'bytes',
+                'Cache-Control': 'public, max-age=31536000, immutable',
+                ...CORS_HEADERS
+              }
+            });
+          }
+        }
+        const obj = await env.MEDIA_BUCKET.get(key);
+        if (!obj || !obj.body) {
+          return new Response('Not Found', { status: 404, headers: CORS_HEADERS });
+        }
+        return new Response(obj.body, {
+          status: 200,
+          headers: {
+            'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+            'Accept-Ranges': 'bytes',
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            ...CORS_HEADERS
+          }
+        });
       }
 
       if (url.pathname === '/api/state' && request.method === 'PUT') {

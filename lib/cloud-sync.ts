@@ -259,3 +259,46 @@ export async function apiFetchPublicTasks(token?: string | null): Promise<Public
     return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
   }
 }
+
+export const MAX_MEDIA_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+export interface MediaUploadApiResult {
+  ok: boolean;
+  status?: number;
+  url?: string;
+  kind?: 'image' | 'video';
+  error?: string;
+}
+
+export async function apiUploadMedia(token: string, file: File): Promise<MediaUploadApiResult> {
+  if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
+    return { ok: false, status: 413, error: '文件不能超过 5MB' };
+  }
+  try {
+    const res = await fetch('/api/media', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': file.type || 'application/octet-stream'
+      },
+      body: file
+    });
+    let data: Record<string, unknown> = {};
+    try {
+      const parsed = await res.json();
+      if (parsed && typeof parsed === 'object') data = parsed as Record<string, unknown>;
+    } catch {
+      // Ignore non-JSON bodies
+    }
+    if (res.ok && data.ok && typeof data.url === 'string') {
+      return {
+        ok: true,
+        url: data.url,
+        kind: data.kind === 'video' ? 'video' : 'image'
+      };
+    }
+    return { ok: false, status: res.status, error: String(data.error || '上传失败') };
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
