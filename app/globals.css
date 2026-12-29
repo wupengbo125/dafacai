@@ -1561,16 +1561,16 @@ html[data-rarity="mythic"] .btn-hud-primary {
 
 /* Task media stage height budget for single-screen mobile PWA */
 .task-media-frame {
-  max-height: 126px;
+  max-height: 106px;
 }
 @media (max-height: 700px) {
   .task-media-frame {
-    max-height: 90px;
+    max-height: 78px;
   }
 }
 @media (min-height: 800px) {
   .task-media-frame {
-    max-height: 144px;
+    max-height: 118px;
   }
 }
 .task-media-summary {
