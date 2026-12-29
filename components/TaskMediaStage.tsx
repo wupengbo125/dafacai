@@ -4,10 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { TaskMedia } from '@/lib/host-data';
 import { IconLink, IconPlay, IconVolume, IconVolumeOff } from '@/components/Icons';
 
+export function isBuiltinTaskDemoUrl(url?: string | null): boolean {
+  return Boolean(url && url.startsWith('/task-demos/'));
+}
+
 interface TaskMediaStageProps {
   media: TaskMedia;
   title: string;
   centered?: boolean;
+  size?: 'stage' | 'summary';
   className?: string;
 }
 
@@ -24,6 +29,7 @@ export function TaskMediaStage({
   media,
   title,
   centered = false,
+  size = 'stage',
   className = ''
 }: TaskMediaStageProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -95,7 +101,7 @@ export function TaskMediaStage({
       <div
         data-no-dbltap
         onClick={togglePlay}
-        className={`relative w-full overflow-hidden rounded-xl border border-line bg-white/95 select-none cursor-pointer ${
+        className={`relative w-full overflow-hidden rounded-xl border border-line bg-panel-sub/45 select-none cursor-pointer ${
           centered ? 'max-w-[300px] mx-auto' : ''
         } ${className}`}
       >
@@ -134,10 +140,13 @@ export function TaskMediaStage({
     );
   }
 
+  const isBuiltinDemo = isBuiltinTaskDemoUrl(media.url);
+  const frameClass = size === 'summary' ? 'task-media-summary' : 'task-media-frame';
+
   return (
     <div
       data-no-dbltap
-      className={`relative w-full overflow-hidden rounded-xl border border-line bg-white/95 select-none ${
+      className={`relative w-full overflow-hidden rounded-xl border border-line/70 bg-panel-sub/40 select-none ${
         centered ? 'max-w-[300px] mx-auto' : ''
       } ${className}`}
     >
@@ -146,7 +155,9 @@ export function TaskMediaStage({
         alt={title}
         loading="eager"
         decoding="async"
-        className="task-media-frame w-full h-auto object-contain mx-auto block p-1"
+        className={`${frameClass} w-full h-auto object-contain mx-auto block ${
+          isBuiltinDemo ? 'task-demo-ink py-1.5 px-2' : 'p-1'
+        }`}
       />
     </div>
   );

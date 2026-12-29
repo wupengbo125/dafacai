@@ -38,6 +38,7 @@ import {
 } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { useModalEffects } from '@/components/useModalEffects';
+import { TaskMediaStage, isBuiltinTaskDemoUrl } from '@/components/TaskMediaStage';
 
 export interface TaskFormPayload {
   title: string;
@@ -256,7 +257,7 @@ function TaskFormFields({
 
       {draft.mediaUrl ? (
         <div className="flex items-center gap-2.5 rounded-xl bg-panel-sub border border-line px-2.5 py-2">
-          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line bg-white/95 shrink-0 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line bg-panel-sub/60 shrink-0 flex items-center justify-center">
             {(draft.mediaKind || inferTaskMediaKind(draft.mediaUrl)) === 'video' ? (
               <video
                 src={draft.mediaUrl}
@@ -270,7 +271,7 @@ function TaskFormFields({
               <img
                 src={draft.mediaUrl}
                 alt=""
-                className="w-full h-full object-contain p-0.5"
+                className={`w-full h-full object-contain p-0.5 ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-demo-ink' : ''}`}
               />
             ) : (
               <IconLink className="w-4 h-4 text-glow" />
@@ -310,7 +311,7 @@ function TaskFormFields({
                 const val = e.target.value;
                 onChange({ ...draft, mediaUrl: val, mediaKind: val.trim() ? inferTaskMediaKind(val) : '' });
               }}
-              placeholder="图片 / GIF / 视频链接（选填）"
+              placeholder="动图 / 图片链接（选填）"
               className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary"
             />
             {onUploadMedia && (
@@ -644,6 +645,77 @@ function TaskFormModal({
   );
 }
 
+interface TaskSummaryTarget {
+  title: string;
+  desc: string;
+  media?: TaskMedia | null;
+  publicItem?: PublicTaskRecord;
+  canImport?: boolean;
+}
+
+function TaskSummaryModal({
+  target,
+  onClose,
+  onImport
+}: {
+  target: TaskSummaryTarget | null;
+  onClose: () => void;
+  onImport?: (item: PublicTaskRecord) => void;
+}) {
+  useModalEffects(Boolean(target), onClose);
+  if (!target) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-modal-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={target.title}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl bg-panel border border-line-strong shadow-2xl p-5 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-base font-bold text-text-main leading-snug">
+            {target.title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭"
+            className="w-7 h-7 -mt-0.5 -mr-1 rounded-full flex items-center justify-center shrink-0 text-text-muted hover:text-text-main hover:bg-panel-sub active:scale-90 transition"
+          >
+            <IconClose className="w-4 h-4" />
+          </button>
+        </div>
+
+        {target.media && (
+          <TaskMediaStage media={target.media} title={target.title} size="summary" />
+        )}
+
+        <p className="text-sm text-text-sub leading-relaxed whitespace-pre-wrap break-words">
+          {target.desc?.trim() || '暂无介绍'}
+        </p>
+
+        {target.canImport && target.publicItem && onImport && (
+          <button
+            type="button"
+            onClick={() => {
+              onImport(target.publicItem!);
+              onClose();
+            }}
+            className="btn-hud-primary w-full min-h-[40px] text-xs font-semibold"
+          >
+            导入
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function TaskPoolView({
   tasks,
   ledger,
@@ -666,6 +738,7 @@ export function TaskPoolView({
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formDraft, setFormDraft] = useState<TaskDraft>(createInitialDraft);
+  const [summaryTarget, setSummaryTarget] = useState<TaskSummaryTarget | null>(null);
 
   const openAddModal = () => {
     setOpenSwipeId(null);
@@ -851,14 +924,28 @@ export function TaskPoolView({
                       key={item.publicId}
                       className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-3"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSummaryTarget({
+                            title: def.title,
+                            desc: def.desc,
+                            media: def.media ?? null,
+                            publicItem: item,
+                            canImport: !isMine && !isImported
+                          })
+                        }
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer active:opacity-80 transition-opacity"
+                      >
                         {def.media?.kind === 'image' && (
-                          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line bg-white shrink-0 flex items-center justify-center">
+                          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line/70 bg-panel-sub/60 shrink-0 flex items-center justify-center">
                             <img
                               src={def.media.url}
                               alt={def.title}
                               loading="lazy"
-                              className="w-full h-full object-contain p-0.5"
+                              className={`w-full h-full object-contain p-1 ${
+                                isBuiltinTaskDemoUrl(def.media.url) ? 'task-demo-ink' : ''
+                              }`}
                             />
                           </div>
                         )}
@@ -873,10 +960,10 @@ export function TaskPoolView({
                         </div>
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
                           {timeText} · {dayText} · {durText} ·{' '}
-                          <span className="text-positive font-semibold">+¥{reward}</span>
+                          <span className="text-positive font-semibold whitespace-nowrap">+¥{reward}</span>
                         </div>
                         </div>
-                      </div>
+                      </button>
 
                       {isMine ? (
                         <span className="shrink-0 text-[11px] text-text-muted font-medium px-2 py-1">
@@ -975,7 +1062,21 @@ export function TaskPoolView({
                     actions={swipeActions}
                     roundedClass="rounded-[14px]"
                   >
-                    <div className="py-2 flex items-center justify-between gap-3">
+                    <div
+                      onClick={(e) => {
+                        if (openSwipeId) {
+                          e.stopPropagation();
+                          setOpenSwipeId(null);
+                          return;
+                        }
+                        setSummaryTarget({
+                          title: task.title,
+                          desc: task.desc,
+                          media: task.media ?? null
+                        });
+                      }}
+                      className="py-2 flex items-center justify-between gap-3 cursor-pointer"
+                    >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-semibold text-text-main leading-snug">
@@ -1041,6 +1142,12 @@ export function TaskPoolView({
           )}
         </div>
       </div>
+
+      <TaskSummaryModal
+        target={summaryTarget}
+        onClose={() => setSummaryTarget(null)}
+        onImport={onImportPublicTask}
+      />
 
       <TaskFormModal
         open={modalMode !== null}
