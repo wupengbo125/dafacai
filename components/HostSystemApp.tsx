@@ -624,7 +624,7 @@ export function HostSystemApp() {
     const willBePublic = !target.isPublic;
     updateState((prev) => toggleTaskPublic(prev, id).state);
     SoundFX.ding();
-    pushToast(willBePublic ? '已公开到公开指令' : '已设为私有', 'ok');
+    pushToast(willBePublic ? '已公开' : '已私有', 'ok');
     setTimeout(() => void syncRef.current?.flush(false), 0);
   };
 
@@ -632,7 +632,7 @@ export function HostSystemApp() {
     const preview = importPublicTask(latestStateRef.current, record);
     if (!preview.ok) {
       pushToast(
-        'reason' in preview && preview.reason === 'is_own_task' ? '这是你自己的指令' : '该指令已在你的指令池中',
+        'reason' in preview && preview.reason === 'is_own_task' ? '自己的' : '已在池中',
         'info'
       );
       return;
@@ -642,7 +642,7 @@ export function HostSystemApp() {
       return res.ok ? res.state : prev;
     });
     SoundFX.ding();
-    pushToast(`已导入：${record.task.title}`, 'ok');
+    pushToast('已导入', 'ok');
     setTimeout(() => {
       ensureCurrent();
       void syncRef.current?.flush(false);

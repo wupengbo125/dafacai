@@ -673,7 +673,7 @@ export function TaskPoolView({
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
-                公开
+                发现
               </button>
             </div>
             {poolTab === 'mine' ? (
@@ -692,8 +692,8 @@ export function TaskPoolView({
                 onClick={onRefreshPublicTasks}
                 disabled={publicLoading}
                 className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition disabled:opacity-50"
-                aria-label="刷新公开指令"
-                title="刷新公开指令"
+                aria-label="刷新"
+                title="刷新"
               >
                 <IconRefresh className={`w-4 h-4 ${publicLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
               </button>
@@ -715,7 +715,7 @@ export function TaskPoolView({
                 </button>
               </div>
             ) : publicTasks.length === 0 ? (
-              <div className="text-center text-sm text-text-muted py-10">暂无公开指令</div>
+              <div className="text-center text-sm text-text-muted py-10">暂无内容</div>
             ) : (
               <div className="divide-y divide-line">
                 {publicTasks.map((item) => {
@@ -736,42 +736,29 @@ export function TaskPoolView({
                           <span className="text-sm font-semibold text-text-main leading-snug">
                             {def.title}
                           </span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
+                          <span className="text-[11px] text-text-muted">
                             {item.ownerName}
                           </span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/12 text-glow font-hud tabular-hud">
-                            {def.minIntervalMinutes > 0
-                              ? `间隔≥${formatIntervalLabel(def.minIntervalMinutes)}`
-                              : '不限间隔'}
-                          </span>
-                          {def.skipLunchBreak && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
-                              避开午休
-                            </span>
-                          )}
                         </div>
-                        {def.desc && (
-                          <div className="text-xs text-text-sub mt-0.5 truncate">{def.desc}</div>
-                        )}
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
-                          {timeText} · {dayText} · {durText} · ¥{def.ratePerMin}/分 ·{' '}
+                          {timeText} · {dayText} · {durText} ·{' '}
                           <span className="text-positive font-semibold">+¥{reward}</span>
                         </div>
                       </div>
 
                       {isMine ? (
-                        <span className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-panel-sub border border-line text-text-muted font-medium">
+                        <span className="shrink-0 text-[11px] text-text-muted font-medium px-2 py-1">
                           我的
                         </span>
                       ) : isImported ? (
-                        <span className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-positive-soft text-positive font-medium">
-                          已导入
+                        <span className="shrink-0 text-[11px] text-positive font-medium px-2 py-1">
+                          已用
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => onImportPublicTask(item)}
-                          className="shrink-0 btn-hud-primary min-h-[32px] px-3 py-1 text-xs font-semibold active:scale-95 transition"
+                          className="shrink-0 btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs font-semibold text-glow active:scale-95 transition"
                         >
                           导入
                         </button>
@@ -874,11 +861,7 @@ export function TaskPoolView({
                               strokeWidth={2}
                             />
                           )}
-                          {isLinked && task.sourceOwnerName && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
-                              {task.sourceOwnerName}
-                            </span>
-                          )}
+
                           {isCurrent && (
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
                               当前
