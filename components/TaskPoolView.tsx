@@ -645,6 +645,45 @@ function TaskFormModal({
   );
 }
 
+function taskAvatarChar(title: string): string {
+  const trimmed = title.trim();
+  const cjkOrAlpha = trimmed.match(/[\u4e00-\u9fffA-Za-z]/);
+  if (cjkOrAlpha) return cjkOrAlpha[0].toUpperCase();
+  return trimmed.slice(0, 1) || '令';
+}
+
+function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }) {
+  return (
+    <div className="w-11 h-11 rounded-lg overflow-hidden border border-line/70 bg-panel-sub/60 shrink-0 flex items-center justify-center">
+      {media?.kind === 'image' ? (
+        <img
+          src={media.url}
+          alt={title}
+          loading="lazy"
+          className={`w-full h-full object-contain p-1 ${
+            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink' : ''
+          }`}
+        />
+      ) : media?.kind === 'video' ? (
+        <video
+          src={media.url}
+          muted
+          loop
+          playsInline
+          autoPlay
+          className="w-full h-full object-contain"
+        />
+      ) : media?.kind === 'link' ? (
+        <IconLink className="w-4 h-4 text-text-muted" />
+      ) : (
+        <span className="text-sm font-semibold text-text-muted select-none">
+          {taskAvatarChar(title)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 interface TaskSummaryTarget {
   title: string;
   desc: string;
@@ -937,18 +976,7 @@ export function TaskPoolView({
                         }
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer active:opacity-80 transition-opacity"
                       >
-                        {def.media?.kind === 'image' && (
-                          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line/70 bg-panel-sub/60 shrink-0 flex items-center justify-center">
-                            <img
-                              src={def.media.url}
-                              alt={def.title}
-                              loading="lazy"
-                              className={`w-full h-full object-contain p-1 ${
-                                isBuiltinTaskDemoUrl(def.media.url) ? 'task-demo-ink' : ''
-                              }`}
-                            />
-                          </div>
-                        )}
+                        <TaskThumb title={def.title} media={def.media} />
                         <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-semibold text-text-main leading-snug">
@@ -1077,7 +1105,9 @@ export function TaskPoolView({
                       }}
                       className="py-2 flex items-center justify-between gap-3 cursor-pointer"
                     >
-                      <div className="min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TaskThumb title={task.title} media={task.media} />
+                        <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-semibold text-text-main leading-snug">
                             {task.title}
@@ -1127,6 +1157,7 @@ export function TaskPoolView({
                         <div className="text-xs text-text-muted mt-1 font-hud tabular-hud">
                           {timeText} · {dayText} · {durText} · ¥{task.ratePerMin}/分 · 完成{' '}
                           {taskStatsById.get(task.id)?.totalCount ?? 0} 次
+                        </div>
                         </div>
                       </div>
 
