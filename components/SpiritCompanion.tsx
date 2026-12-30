@@ -384,7 +384,13 @@ function SpriteRunnerPet({
         style={{ transform: `translate3d(${renderState.x}px, ${renderState.y}px, 0)` }}
       >
         {!celebrating && renderState.action === 'sit' && (
-          <div className="sprite-mini-bubble" role="status">
+          <div
+            className="sprite-mini-bubble"
+            role="status"
+            style={{
+              transform: `translateX(${renderState.x < 64 ? -16 : renderState.x > 190 ? -84 : -50}%)`
+            }}
+          >
             {bubbleText}
           </div>
         )}

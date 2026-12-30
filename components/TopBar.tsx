@@ -20,9 +20,9 @@ export function TopBar({
   return (
     <header
       className="fixed top-0 left-0 right-0 z-40 bg-bg-base border-b border-line qz-topbar"
-      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
     >
-      <div className="w-full max-w-[460px] mx-auto px-4 sm:px-5 pb-3 flex items-start justify-between gap-3">
+      <div className="w-full max-w-[460px] mx-auto px-4 sm:px-5 pb-2 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="qz-seal" aria-hidden="true">财</span>
           <div className="min-w-0">
@@ -39,11 +39,10 @@ export function TopBar({
                 {rank.label}
               </span>
             </div>
-            <div className="qz-brand-sub">宿 主 系 统</div>
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="text-right" title="总赏金">
             <div className="qz-balance-label">余 额</div>
             <div className="qz-balance font-hud tabular-hud">

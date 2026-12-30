@@ -1453,10 +1453,10 @@ nav .bg-primary {
 }
 /* 顶栏更高，内容区让位 */
 .app-shell {
-  padding-top: calc(104px + env(safe-area-inset-top, 0px));
+  padding-top: calc(64px + env(safe-area-inset-top, 0px));
 }
 @media (min-width: 640px) {
-  .app-shell { padding-top: calc(112px + env(safe-area-inset-top, 0px)); }
+  .app-shell { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
 }
 .qz-seal {
   width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0;
@@ -2122,4 +2122,109 @@ input, textarea, select {
   .app-shell-fixed .qz-task-title { font-size: 22px; }
   .app-shell-fixed .qz-reward { font-size: 25px; }
   .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 44px; }
+}
+
+/* ══════════ 执行页重排（已批准方案）：一屏不滚、顶栏瘦身、灵兽+气泡
+   完整在卡上方不叠字、降饱和多留白。全部限定 .app-shell-fixed
+   （执行页）与 .qz-topbar，其他页布局不动，皮肤仍只换颜色变量。 ══════════ */
+.qz-topbar { border-bottom-color: rgba(var(--primary-rgb), 0.16); }
+.qz-topbar .qz-seal {
+  width: 30px; height: 30px; font-size: 16px; border-radius: 7px;
+  box-shadow: 0 3px 8px rgba(200, 67, 60, 0.22);
+}
+.qz-topbar .qz-brand { font-size: 18px; letter-spacing: 0.1em; }
+.qz-topbar .qz-balance-label { font-size: 9px; letter-spacing: 0.28em; }
+.qz-topbar .qz-balance { font-size: 17px; font-weight: 700; }
+
+.app-shell-fixed {
+  padding-top: calc(62px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+.app-shell-fixed > section {
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+}
+.app-shell-fixed .qz-stats-row {
+  margin: 0 4px; font-size: 11.5px; color: var(--text-muted);
+}
+/* 灵兽区占真实布局高度：气泡在区内完整显示，不被顶栏切、不压统计行；
+   灵兽坐在卡片上沿（负边距只叠卡边，不叠任何文字）。 */
+.app-shell-fixed .hud-float-stage {
+  margin: auto 0; padding: 0; display: flex; flex-direction: column;
+}
+.app-shell-fixed .hud-float-stage::before {
+  inset: -16px -20px -6px;
+  background: radial-gradient(ellipse 90% 70% at 50% 45%, rgba(var(--primary-rgb), 0.07), transparent 70%);
+}
+.app-shell-fixed .sprite-runner-track {
+  position: relative; top: auto; left: auto; right: auto;
+  width: auto; height: 98px; margin: 0 8px -10px; flex-shrink: 0;
+}
+.app-shell-fixed .sprite-mini-bubble {
+  bottom: calc(100% - 30px);
+  max-width: 184px; font-size: 11px; line-height: 1.4;
+  padding: 5px 10px; border-radius: 11px;
+  background: var(--panel-bg);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  transition: transform 0.25s ease;
+}
+/* 指令卡：降饱和、细边、柔影，不再重色大块发光 */
+.app-shell-fixed .qz-card {
+  margin: 0 8px; padding: 16px 18px 14px; border-radius: 20px;
+  background: var(--panel-bg);
+  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  border-color: rgba(var(--primary-rgb), 0.3);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+.app-shell-fixed .qz-card::before { border-color: rgba(var(--primary-rgb), 0.1); }
+.app-shell-fixed .qz-card-head { font-size: 10.5px; letter-spacing: 0.18em; }
+.app-shell-fixed .qz-ding { margin-top: 10px; font-size: 13.5px; color: var(--text-muted); }
+.app-shell-fixed .qz-task-title { margin-top: 2px; font-size: 24px; line-height: 1.25; }
+.app-shell-fixed .qz-card > p { margin-top: 4px; color: var(--text-muted); }
+.app-shell-fixed .qz-reward-row { margin-top: 9px; gap: 8px; }
+.app-shell-fixed .qz-reward-label { letter-spacing: 0.2em; }
+.app-shell-fixed .qz-reward { font-size: 27px; font-weight: 750; }
+.app-shell-fixed .qz-meta { margin-top: 3px; letter-spacing: 0.04em; }
+.app-shell-fixed .qz-demo-wrap {
+  margin-top: 11px; height: clamp(132px, 17dvh, 148px); border-radius: 14px;
+}
+.app-shell-fixed .qz-card > .world-timer-box { margin-top: 10px; }
+.app-shell-fixed .world-timer-box {
+  padding: 8px 12px; border-radius: 12px; background: var(--panel-sub-bg);
+}
+.app-shell-fixed .qz-ring-box { padding: 10px 0 2px; }
+.app-shell-fixed .qz-perf {
+  margin: 12px -18px 0; border-top-color: rgba(var(--primary-rgb), 0.28);
+}
+.app-shell-fixed .qz-ticket-foot { padding: 8px 0 0; letter-spacing: 0.1em; }
+.app-shell-fixed .qz-actions { margin-top: 10px; }
+.app-shell-fixed .qz-actions .btn-hud-primary {
+  min-height: 48px; border-radius: 12px;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.06em;
+  background: var(--primary); box-shadow: none;
+}
+.app-shell-fixed .qz-actions .btn-hud-primary:hover { background: var(--primary-bright); }
+.app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
+  background: #e3ac4e !important; color: #2a1c05 !important;
+}
+html[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-primary-complete:not(:disabled),
+body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
+  background: #cf942f !important; color: #fff !important;
+}
+.app-shell-fixed .qz-actions button:last-child { min-height: 32px; }
+/* 待机卡同屏同风格 */
+.app-shell-fixed .hud-floating-panel {
+  margin: 0 8px; border-radius: 20px;
+  border-color: rgba(var(--primary-rgb), 0.3);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
+}
+@media (max-height: 760px) {
+  .app-shell-fixed .sprite-runner-track { height: 86px; }
+  .app-shell-fixed .qz-demo-wrap { height: 122px; }
+  .app-shell-fixed .qz-task-title { font-size: 22px; }
+  .app-shell-fixed .qz-reward { font-size: 24px; }
+  .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 46px; }
 }
