@@ -145,6 +145,7 @@ export function TaskMediaStage({
   }
 
   const isBuiltinDemo = isBuiltinTaskDemoUrl(media.url);
+  const isWideBuiltinDemo = /glute-bridge|pushup/.test(media.url);
   const frameClass = size === 'summary' ? 'task-media-summary' : 'task-media-frame';
 
   return (
@@ -160,7 +161,7 @@ export function TaskMediaStage({
         loading="eager"
         decoding="async"
         className={`${frameClass} w-full h-auto object-contain mx-auto block ${
-          isBuiltinDemo ? 'task-demo-ink py-1.5 px-2' : 'p-1'
+          isBuiltinDemo ? `task-demo-ink ${isWideBuiltinDemo ? 'task-demo-wide' : ''} py-1.5 px-2` : 'p-1'
         }`}
       />
     </div>

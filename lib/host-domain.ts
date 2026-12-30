@@ -3352,7 +3352,7 @@ export function reconcileLinkedTasksOnRecord(
 export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   {
     publicId: 'sys_glute_bridge',
-    ownerName: '官方',
+    ownerName: '系统',
     isMine: false,
     updatedAt: 1767000008000,
     task: {
@@ -3373,7 +3373,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_zhan_zhuang',
-    ownerName: '官方',
+    ownerName: '系统',
     isMine: false,
     updatedAt: 1767000003000,
     task: {
@@ -3394,7 +3394,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_heel_raise',
-    ownerName: '官方',
+    ownerName: '系统',
     isMine: false,
     updatedAt: 1767000007000,
     task: {
@@ -3415,7 +3415,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_arm_swing',
-    ownerName: '官方',
+    ownerName: '系统',
     isMine: false,
     updatedAt: 1767000001000,
     task: {

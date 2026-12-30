@@ -1,4 +1,4 @@
-// 素材解析（Next/Worker 版）：灵兽精灵图与官方演示动图都在 public/ 下按
+// 素材解析（Next/Worker 版）：灵兽精灵图与演示动图都在 public/ 下按
 // 绝对路径引用；用户上传媒体存 R2，经 /api/media/<key> 播放。Space 预览版
 // 的同名模块把素材打进 bundle 并经 action 解析 blob:，接口保持一致。
 
@@ -6,7 +6,7 @@ export function spiritSheetUrl(spirit: string): string {
   return `/spirits/${spirit}-sheet.webp`;
 }
 
-/** 官方演示路径本身就是 public 绝对路径，原样返回。 */
+/** 演示路径本身就是 public 绝对路径，原样返回。 */
 export function resolveBundledMediaUrl(url: string): string {
   return url;
 }

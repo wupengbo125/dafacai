@@ -993,7 +993,7 @@ export function HostSystemApp() {
               <span className="qz-seal qz-seal-sm" aria-hidden="true">寻</span>
               <div>
                 <h2 className="qz-page-title">发现</h2>
-                <p className="qz-page-sub">官方与宿主们公开的任务，带演示的一眼看懂，导入到我的指令即可被系统派发。</p>
+                <p className="qz-page-sub">宿主们公开的任务，带演示的一眼看懂，导入到我的指令即可被系统派发。</p>
               </div>
             </div>
             <TaskPoolView

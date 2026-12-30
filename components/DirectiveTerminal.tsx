@@ -689,10 +689,7 @@ export function DirectiveTerminal({
 
       {hasMedia && task.media ? (
         <>
-          <div className="relative">
-            <span className="qz-demo-badge">
-              {task.sourcePublicId?.startsWith('sys_') ? '官方演示' : '演示'}
-            </span>
+          <div className="qz-demo-wrap relative">
             <TaskMediaStage media={task.media} title={task.title} centered />
           </div>
           {renderTimerBar('compact')}

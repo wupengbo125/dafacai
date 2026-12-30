@@ -1115,11 +1115,7 @@ export function TaskPoolView({
                       >
                         {def.media ? (
                           <div className="relative">
-                            <span className="qz-demo-badge">
-                              {item.publicId.startsWith('sys_') && item.ownerName === '官方'
-                                ? '官方演示'
-                                : '演示'}
-                            </span>
+                            <span className="qz-demo-badge">演示</span>
                             <TaskMediaStage media={def.media} title={def.title} centered />
                           </div>
                         ) : (

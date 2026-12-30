@@ -174,6 +174,7 @@ select:focus-visible {
 
 html {
   background-color: var(--bg-base);
+  overflow-x: hidden;
 }
 
 body {
@@ -218,10 +219,14 @@ body {
 .app-shell-fixed {
   height: 100dvh;
   max-height: 100dvh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  gap: 0;
+  padding-top: calc(98px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
 }
+.app-shell-fixed::-webkit-scrollbar { display: none; }
 
 @media (min-width: 640px) {
   .app-shell {
@@ -1514,10 +1519,10 @@ nav .bg-primary {
 .qz-reward-mult { font-size: 13px; color: var(--primary); margin-left: 6px; }
 .qz-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.08em; }
 .qz-demo-badge {
-  position: absolute; top: 8px; left: 8px; z-index: 2;
-  font-size: 10px; letter-spacing: 0.18em; color: var(--primary-bright);
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  font-size: 9px; letter-spacing: 0.08em; color: var(--primary-bright);
   border: 1px solid rgba(var(--primary-rgb), 0.7); border-radius: 999px;
-  padding: 2px 8px; background: var(--panel-bg);
+  padding: 1px 6px; background: var(--panel-bg);
 }
 .qz-card .task-media-frame { margin-top: 12px; }
 
@@ -1991,5 +1996,128 @@ input, textarea, select {
 .qz-logout-btn:active { transform: scale(.985); border-color: var(--negative); }
 
 /* Primary CTA stays in card flow: title → reward → demo → timer → actions.
-   Never fixed over content; .app-shell-fixed scrolls with bottom padding
-   clearing the tab bar. */
+   Never fixed over content. The directive tab is a single 100dvh screen:
+   top bar + card + tab bar, with no page scrolling in either direction.
+   Every rule below is scoped to .app-shell-fixed (directive tab only), so
+   discover / ledger / mine keep their normal list scrolling. */
+.app-shell-fixed {
+  padding-top: calc(98px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+}
+.app-shell-fixed > section {
+  min-height: 0;
+  height: 100%;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.app-shell-fixed .qz-stats-row {
+  margin: 0 2px;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.app-shell-fixed .hud-float-stage {
+  padding: 0;
+  margin-top: 36px;
+}
+.app-shell-fixed .hud-float-shadow { display: none; }
+/* Spirit + bubble overlay the space above the card instead of reserving
+   their own 62px track in the layout flow. */
+.app-shell-fixed .sprite-runner-track {
+  position: absolute;
+  top: -58px;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 58px;
+  margin-bottom: 0;
+}
+.app-shell-fixed .sprite-runner-mover > button {
+  transform: scale(0.72);
+  transform-origin: bottom left;
+}
+.app-shell-fixed .sprite-mini-bubble {
+  max-width: 168px;
+  font-size: 10px;
+  padding: 4px 8px;
+}
+.app-shell-fixed .qz-card {
+  margin: 0 6px;
+  padding: 12px 16px 10px;
+}
+.app-shell-fixed .qz-card-head { font-size: 10px; }
+.app-shell-fixed .qz-ding { margin-top: 6px; font-size: 13px; }
+.app-shell-fixed .qz-task-title {
+  margin-top: 2px;
+  font-size: 25px;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-shell-fixed .qz-card > p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-shell-fixed .qz-reward-row { margin-top: 5px; }
+.app-shell-fixed .qz-reward { font-size: 29px; }
+.app-shell-fixed .qz-meta { margin-top: 2px; }
+.app-shell-fixed .qz-demo-wrap {
+  margin-top: 8px;
+  height: clamp(134px, 16.5dvh, 144px);
+}
+.app-shell-fixed .qz-demo-wrap:has(a) { height: auto; }
+.app-shell-fixed .qz-demo-wrap > div {
+  height: 100%;
+  max-width: none;
+}
+.app-shell-fixed .qz-card .task-media-frame {
+  margin-top: 0;
+  height: 100%;
+  max-height: none;
+}
+/* Built-in demos carry transparent padding (glute bridge figure sits in the
+   lower half), so zoom slightly to fill the tightened stage, centred. */
+.app-shell-fixed .qz-card img.task-demo-ink {
+  transform: scale(1.07);
+  transform-origin: center;
+}
+.app-shell-fixed .qz-card img.task-demo-wide {
+  transform: translateY(-6px) scale(1.34);
+  transform-origin: center 62%;
+}
+.app-shell-fixed .qz-card > .world-timer-box { margin-top: 8px; }
+.app-shell-fixed .world-timer-box { padding: 6px 10px; }
+.app-shell-fixed .qz-ring-box { gap: 6px; padding: 8px 0 0; }
+.app-shell-fixed .qz-ring {
+  width: 104px;
+  height: 104px;
+}
+.app-shell-fixed .qz-ring svg {
+  width: 104px;
+  height: 104px;
+}
+.app-shell-fixed .qz-ring-center { padding-top: 22px; }
+.app-shell-fixed .qz-ring-time { font-size: 24px; }
+.app-shell-fixed .qz-perf { margin: 10px -16px 0; }
+.app-shell-fixed .qz-ticket-foot { padding: 7px 0 0; }
+.app-shell-fixed .qz-actions { margin-top: 8px; }
+.app-shell-fixed .qz-actions .btn-hud-primary { min-height: 48px; }
+.app-shell-fixed .qz-actions button:last-child { min-height: 30px; }
+/* Standby card fits the same single screen. */
+.app-shell-fixed .hud-floating-panel { margin: 0 6px; }
+.app-shell-fixed .hud-frame-body {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+@media (max-height: 760px) {
+  .app-shell-fixed .hud-float-stage { margin-top: 28px; }
+  .app-shell-fixed .qz-demo-wrap { height: 124px; }
+  .app-shell-fixed .qz-task-title { font-size: 22px; }
+  .app-shell-fixed .qz-reward { font-size: 25px; }
+  .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 44px; }
+}
