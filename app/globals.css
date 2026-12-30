@@ -223,7 +223,7 @@ body {
   overscroll-behavior: none;
   scrollbar-width: none;
   gap: 0;
-  padding-top: calc(98px + env(safe-area-inset-top, 0px));
+  padding-top: calc(106px + env(safe-area-inset-top, 0px));
   padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
 }
 .app-shell-fixed::-webkit-scrollbar { display: none; }
@@ -2001,7 +2001,7 @@ input, textarea, select {
    Every rule below is scoped to .app-shell-fixed (directive tab only), so
    discover / ledger / mine keep their normal list scrolling. */
 .app-shell-fixed {
-  padding-top: calc(98px + env(safe-area-inset-top, 0px));
+  padding-top: calc(106px + env(safe-area-inset-top, 0px));
   padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
 }
 .app-shell-fixed > section {
@@ -2068,6 +2068,8 @@ input, textarea, select {
 .app-shell-fixed .qz-meta { margin-top: 2px; }
 .app-shell-fixed .qz-demo-wrap {
   margin-top: 8px;
+  overflow: hidden;
+  border-radius: 12px;
   height: clamp(134px, 16.5dvh, 144px);
 }
 .app-shell-fixed .qz-demo-wrap:has(a) { height: auto; }
