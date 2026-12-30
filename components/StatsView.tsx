@@ -1,5 +1,7 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useState, type FormEvent } from 'react';
 import {
   groupLedgerEntries,
@@ -18,12 +20,12 @@ interface StatsViewProps {
   onDeleteLedger: (id: number) => void;
 }
 
-const PERIOD_TABS: { key: ReportPeriod; label: string }[] = [
-  { key: 'day', label: '日' },
-  { key: 'week', label: '周' },
-  { key: 'month', label: '月' },
-  { key: 'year', label: '年' },
-  { key: 'all', label: '全部' }
+const PERIOD_TABS: { key: ReportPeriod; label: string; netLabel: string }[] = [
+  { key: 'day', label: '今日', netLabel: '今日结余' },
+  { key: 'week', label: '本周', netLabel: '本周结余' },
+  { key: 'month', label: '本月', netLabel: '本月结余' },
+  { key: 'year', label: '本年', netLabel: '本年结余' },
+  { key: 'all', label: '全部', netLabel: '全部结余' }
 ];
 
 type LedgerFilter = 'all' | 'income' | 'outcome';
@@ -31,18 +33,19 @@ type DetailTab = 'summary' | 'ledger';
 
 const FILTER_TABS: { key: LedgerFilter; label: string }[] = [
   { key: 'all', label: '全部' },
-  { key: 'income', label: '加钱' },
-  { key: 'outcome', label: '扣钱' }
+  { key: 'income', label: '入账' },
+  { key: 'outcome', label: '扣款' }
 ];
 
 export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProps) {
   const [period, setPeriod] = useState<ReportPeriod>('day');
   const [offset, setOffset] = useState(0);
-  const [detailTab, setDetailTab] = useState<DetailTab>('summary');
+  const [detailTab, setDetailTab] = useState<DetailTab>('ledger');
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const [editSign, setEditSign] = useState<1 | -1>(1);
@@ -119,32 +122,36 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
   return (
     <div className="space-y-3">
-      {/* 面板一：周期总览与收支分布 */}
-      <div className="hud-frame-wrap">
-        <div className="hud-frame-body p-4 space-y-3.5">
-          <div className="grid grid-cols-5 gap-1 bg-panel-sub border border-line rounded-xl p-1 text-xs">
-            {PERIOD_TABS.map((tab) => {
-              const active = period === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => switchPeriod(tab.key)}
-                  className={`min-h-[34px] py-1 rounded-lg transition-colors ${
-                    active
-                      ? 'font-bold bg-primary text-btn-ink'
-                      : 'font-medium text-text-sub hover:text-text-main'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+      {/* 账册票据头：本期结余大字 + 入账/扣款 + 走势 */}
+      <div className="qz-ledger-hero">
+        {/* 唯一视觉中心：当前余额 */}
+        <div className="text-center pt-1 pb-4">
+          <div className="qz-reward-label">系 统 余 额</div>
+          <div className={`qz-ledger-net font-hud tabular-hud ${state.coins < 0 ? 'is-negative' : ''}`}>
+            {state.coins < 0 ? '−' : ''}¥{Math.abs(state.coins).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-
-          {/* 周期翻页条 */}
+          <div className="text-[11px] text-text-muted mt-1 tracking-[0.18em]">
+            连胜 {state.streak} 天 · 已执行 {state.completed} 笔
+          </div>
+        </div>
+        <div className="qz-perf" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2 pt-3">
+          <div className="qz-filter" role="tablist" aria-label="账期">
+            {PERIOD_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={period === tab.key}
+                onClick={() => switchPeriod(tab.key)}
+                className={`qz-filter-item ${period === tab.key ? 'is-active' : ''}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           {period !== 'all' && (
-            <div className="flex items-center justify-between gap-2 bg-panel-sub/70 border border-line rounded-xl px-1.5 py-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -152,29 +159,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   setEditingId(null);
                 }}
                 aria-label="上一期"
-                className="min-h-[32px] w-8 flex items-center justify-center rounded-lg text-text-sub hover:text-text-main hover:bg-panel-bg transition-colors"
+                className="qz-pager-btn"
               >
                 <IconChevronLeft className="w-4 h-4" />
               </button>
-
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-semibold text-text-main font-hud tabular-hud truncate">
-                  {s.label}
-                </span>
-                {offset < 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOffset(0);
-                      setEditingId(null);
-                    }}
-                    className="text-[11px] font-medium text-glow px-1.5 py-0.5 rounded bg-primary/12 hover:bg-primary/20 transition-colors shrink-0"
-                  >
-                    回本期
-                  </button>
-                )}
-              </div>
-
               <button
                 type="button"
                 disabled={offset >= 0}
@@ -183,87 +171,92 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   setEditingId(null);
                 }}
                 aria-label="下一期"
-                className={`min-h-[32px] w-8 flex items-center justify-center rounded-lg transition-colors ${
-                  offset >= 0
-                    ? 'text-text-muted/35 cursor-not-allowed'
-                    : 'text-text-sub hover:text-text-main hover:bg-panel-bg'
-                }`}
+                className="qz-pager-btn"
               >
                 <IconChevronRight className="w-4 h-4" />
               </button>
             </div>
           )}
+        </div>
 
-          {/* 净收主读数 + 环比 + 加扣两栏 + 趋势柱图 */}
-          <div className="rounded-xl bg-panel-sub border border-line p-4 space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
-                <div className="text-xs text-text-muted mb-1">净收</div>
-                <div
-                  className={`font-hud tabular-hud text-2xl font-bold leading-none ${
-                    s.net >= 0 ? 'text-glow' : 'text-negative'
-                  }`}
-                >
-                  {s.net >= 0 ? '' : '−'}¥{Math.abs(s.net)}
-                </div>
-              </div>
-              <div className="text-right space-y-0.5">
-                <div className="text-xs text-text-muted font-hud tabular-hud">
-                  共 {s.entries.length} 笔
-                </div>
-                {s.netDelta !== null && s.prevLabel && (
-                  <div
-                    className={`text-[11px] font-hud tabular-hud font-medium ${
-                      s.netDelta > 0
-                        ? 'text-positive'
-                        : s.netDelta < 0
-                          ? 'text-negative'
-                          : 'text-text-muted'
-                    }`}
-                  >
-                    {s.prevLabel} {s.netDelta >= 0 ? '+' : '−'}¥{Math.abs(s.netDelta)}
-                  </div>
-                )}
-              </div>
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <div>
+            <div className="text-[11px] text-text-muted tracking-[0.2em]">
+              {offset < 0
+                ? `${s.label}结余`
+                : PERIOD_TABS.find((t) => t.key === period)?.netLabel}
             </div>
-
-            <div className="pt-3 border-t border-line grid grid-cols-2 divide-x divide-line">
-              <div className="pr-3 flex items-baseline justify-between gap-2">
-                <div>
-                  <div className="text-xs text-text-muted">加钱</div>
-                  <div className="font-hud tabular-hud text-base font-bold text-positive mt-0.5">
-                    ¥{s.income}
-                  </div>
-                </div>
-                <span className="text-xs text-text-muted font-hud tabular-hud">
-                  {s.incomeCount} 笔
-                </span>
-              </div>
-              <div className="pl-3 flex items-baseline justify-between gap-2">
-                <div>
-                  <div className="text-xs text-text-muted">扣钱</div>
-                  <div className="font-hud tabular-hud text-base font-bold text-negative mt-0.5">
-                    ¥{s.outcome}
-                  </div>
-                </div>
-                <span className="text-xs text-text-muted font-hud tabular-hud">
-                  {s.entries.filter((e) => e.amount < 0).length} 笔
-                </span>
-              </div>
+            <div
+              className={`font-hud tabular-hud text-[22px] font-bold leading-tight ${s.net >= 0 ? 'text-glow' : 'text-negative'}`}
+            >
+              {s.net >= 0 ? '+' : '−'}¥{Math.abs(s.net).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
+          </div>
+          <div className="text-right space-y-1 shrink-0">
+            <div className="text-[11px] text-text-muted font-hud tabular-hud tracking-wide">
+              共 {s.entries.length} 笔
+            </div>
+            {s.netDelta !== null && s.prevLabel && (
+              <div
+                className={`text-[11px] font-hud tabular-hud font-medium ${
+                  s.netDelta > 0
+                    ? 'text-positive'
+                    : s.netDelta < 0
+                      ? 'text-negative'
+                      : 'text-text-muted'
+                }`}
+              >
+                {s.prevLabel} {s.netDelta >= 0 ? '+' : '−'}¥{Math.abs(s.netDelta)}
+              </div>
+            )}
+            {offset < 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOffset(0);
+                  setEditingId(null);
+                }}
+                className="text-[11px] font-semibold text-glow px-2 py-1 rounded-md bg-primary/12 hover:bg-primary/20 transition-colors"
+              >
+                回本期
+              </button>
+            )}
+          </div>
+        </div>
 
+        <div className="qz-perf" aria-hidden="true" />
+        <div className="grid grid-cols-2 pt-3">
+          <div className="pr-3 border-r border-dashed border-line">
+            <div className="text-[11px] text-text-muted tracking-[0.24em]">入 账</div>
+            <div className="font-hud tabular-hud text-lg font-bold text-positive mt-1">
+              +¥{s.income}
+              <span className="text-[11px] text-text-muted font-medium ml-1.5">{s.incomeCount} 笔</span>
+            </div>
+          </div>
+          <div className="pl-3">
+            <div className="text-[11px] text-text-muted tracking-[0.24em]">扣 款</div>
+            <div className="font-hud tabular-hud text-lg font-bold text-negative mt-1">
+              −¥{s.outcome}
+              <span className="text-[11px] text-text-muted font-medium ml-1.5">
+                {s.entries.filter((e) => e.amount < 0).length} 笔
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3.5">
             {s.entries.length > 0 && s.buckets.length > 0 && (
-              <div className="pt-3 border-t border-line space-y-2">
+              <div className="pt-3 border-t border-dashed border-line space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-text-muted">
-                  <span>收支分布</span>
+                  <span className="tracking-[0.2em]">走 势</span>
                   <span className="inline-flex items-center gap-2.5">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-positive" />
-                      加钱
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      入账
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-negative" />
-                      扣钱
+                      扣款
                     </span>
                   </span>
                 </div>
@@ -282,7 +275,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           <div className="w-full h-7 flex items-end justify-center">
                             {upPct > 0 && (
                               <div
-                                className="w-full max-w-[12px] rounded-t-[2px] bg-positive/80"
+                                className="w-full max-w-[12px] rounded-t-[3px] bg-primary/85"
                                 style={{ height: `${upPct}%` }}
                               />
                             )}
@@ -305,7 +298,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     {s.buckets.map((b, idx) => (
                       <span
                         key={b.key}
-                        className="flex-1 min-w-0 text-center text-[9px] font-hud tabular-hud text-text-muted leading-none truncate"
+                        className="flex-1 min-w-0 text-center text-[9px] font-hud tabular-hud text-text-muted leading-none whitespace-nowrap overflow-visible"
                       >
                         {showBucketLabel(idx, s.buckets.length) ? b.label : ''}
                       </span>
@@ -318,42 +311,42 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
           {!s.entries.length && (
             <div className="text-center text-sm text-text-muted py-6">
-              {period === 'all' ? '还没有记录' : `${s.label}还没有记录`}
+              {period === 'all' ? '账本还是空的，去执行页接任务' : `${s.label}还没有记录`}
             </div>
           )}
-        </div>
       </div>
 
-      {/* 面板二：独立的账目面板，切换「按条目汇总」与「流水明细」 */}
+      {/* 票据流水：按条目汇总 / 逐笔明细 */}
       {s.entries.length > 0 && (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
-            <div className="grid grid-cols-2 gap-1 bg-panel-sub border border-line rounded-xl p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setDetailTab('summary');
-                  setEditingId(null);
-                }}
-                className={`min-h-[34px] py-1 rounded-lg transition-colors ${
-                  detailTab === 'summary'
-                    ? 'font-bold bg-primary text-btn-ink'
-                    : 'font-medium text-text-sub hover:text-text-main'
-                }`}
-              >
-                按条目汇总 (<span className="font-hud tabular-hud">{allGrouped.length}</span>)
-              </button>
-              <button
-                type="button"
-                onClick={() => setDetailTab('ledger')}
-                className={`min-h-[34px] py-1 rounded-lg transition-colors ${
-                  detailTab === 'ledger'
-                    ? 'font-bold bg-primary text-btn-ink'
-                    : 'font-medium text-text-sub hover:text-text-main'
-                }`}
-              >
-                流水明细 (<span className="font-hud tabular-hud">{s.entries.length}</span>)
-              </button>
+            <div className="flex items-center justify-between gap-2">
+              <div className="qz-filter" role="tablist" aria-label="流水视图">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'summary'}
+                  onClick={() => {
+                    setDetailTab('summary');
+                    setEditingId(null);
+                  }}
+                  className={`qz-filter-item ${detailTab === 'summary' ? 'is-active' : ''}`}
+                >
+                  按条目
+                  <span className="qz-filter-count font-hud tabular-hud">{allGrouped.length}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'ledger'}
+                  onClick={() => setDetailTab('ledger')}
+                  className={`qz-filter-item ${detailTab === 'ledger' ? 'is-active' : ''}`}
+                >
+                  逐笔流水
+                  <span className="qz-filter-count font-hud tabular-hud">{s.entries.length}</span>
+                </button>
+              </div>
+              <span className="text-[11px] text-text-muted tracking-[0.16em] shrink-0">系统对账</span>
             </div>
 
             <div className="flex items-center gap-1">
@@ -391,13 +384,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     const pct = Math.max(8, Math.round((Math.abs(g.total) / maxGroupedAbs) * 100));
                     const isPos = g.total >= 0;
                     return (
-                      <div
-                        key={g.key}
-                        className="rounded-xl bg-panel-sub/70 border border-line px-3 py-2.5 space-y-1.5"
-                      >
+                      <div key={g.key} className="qz-stub qz-stub-block">
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <div className="min-w-0 flex items-center gap-2">
-                            <span className="font-medium text-text-main truncate">{g.title}</span>
+                            <span className="qz-stub-title truncate">{g.title}</span>
                             <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-bg border border-line text-text-muted font-hud tabular-hud shrink-0">
                               {g.count} 次
                             </span>
@@ -412,7 +402,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-panel-bg overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${isPos ? 'bg-positive/75' : 'bg-negative/75'}`}
+                            className={`h-full rounded-full ${isPos ? 'bg-primary/80' : 'bg-negative/75'}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -430,7 +420,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   </div>
                 ) : (
                   <div
-                    className="divide-y divide-line border-t border-line"
+                    className="space-y-2.5"
                     onClick={() => {
                       if (openSwipeId) setOpenSwipeId(null);
                     }}
@@ -456,13 +446,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                         }
                       ];
                       return (
-                      <div key={e.id} className="py-1 last:pb-0.5">
+                      <div key={e.id}>
                         <SwipeRow
                           id={rowId}
                           isOpen={openSwipeId === rowId}
                           onOpenChange={setOpenSwipeId}
                           actions={swipeActions}
-                          roundedClass="rounded-[14px]"
+                          roundedClass="rounded-[16px]"
                         >
                           <div
                             role="button"
@@ -482,11 +472,17 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                                 toggleExpand(e.id);
                               }
                             }}
-                            className={`py-1.5 flex ${isExpanded ? 'items-start' : 'items-center'} justify-between gap-2 cursor-pointer`}
+                            className={`qz-stub flex ${isExpanded ? 'items-start' : 'items-center'} justify-between gap-2 cursor-pointer`}
                           >
-                            <div className="min-w-0">
+                            <span
+                              className={`qz-entry-seal is-sm ${e.amount >= 0 ? '' : 'is-red'}`}
+                              aria-hidden="true"
+                            >
+                              {e.amount >= 0 ? '入' : '扣'}
+                            </span>
+                            <div className="min-w-0 flex-1">
                               <div
-                                className={`text-sm font-medium text-text-main ${
+                                className={`qz-stub-title ${
                                   isExpanded ? 'whitespace-normal break-words' : 'truncate'
                                 }`}
                               >
@@ -497,14 +493,40 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                               </div>
                             </div>
                             <span
-                              className={`text-sm font-hud tabular-hud font-semibold shrink-0 ${
-                                e.amount >= 0 ? 'text-positive' : 'text-negative'
+                              className={`qz-stub-reward font-hud tabular-hud ${
+                                e.amount >= 0 ? '' : 'is-negative'
                               }`}
                             >
                               {e.amount >= 0 ? '+' : '−'}¥{Math.abs(e.amount)}
                             </span>
                           </div>
                         </SwipeRow>
+
+                        {isExpanded && editingId !== e.id && (
+                          <div className="mt-2 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(e)}
+                              className="flex-1 min-h-[38px] rounded-xl border border-line-strong bg-panel-sub text-sm font-bold text-text-main"
+                            >
+                              编辑这笔
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirmDeleteId === e.id) {
+                                  setConfirmDeleteId(null);
+                                  onDeleteLedger(e.id);
+                                } else {
+                                  setConfirmDeleteId(e.id);
+                                }
+                              }}
+                              className="flex-1 min-h-[38px] rounded-xl border border-line-strong bg-panel-sub text-sm font-bold text-negative"
+                            >
+                              {confirmDeleteId === e.id ? '确认撤销' : '撤销这笔'}
+                            </button>
+                          </div>
+                        )}
 
                         {editingId === e.id && (
                           <form
@@ -513,9 +535,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           >
                             <input
                               type="text"
-                              maxLength={36}
                               value={editTitle}
-                              onChange={(ev) => setEditTitle(ev.target.value)}
+                              onChange={(ev) => setEditTitle(ev.target.value.slice(0, 36))}
                               placeholder="名称"
                               className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
                             />

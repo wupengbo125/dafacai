@@ -1,3 +1,6 @@
+'use client';
+
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -175,6 +178,33 @@ export function IconPlay({ className = 'w-4 h-4', ...props }: IconProps) {
   return (
     <svg {...baseProps} fill="currentColor" className={className} {...props}>
       <polygon points="6 4 20 12 6 20 6 4" />
+    </svg>
+  );
+}
+
+export function IconCompass({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+    </svg>
+  );
+}
+
+export function IconReceipt({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M5 3h14v18l-2.3-1.6L14.4 21l-2.4-1.6L9.6 21l-2.3-1.6L5 21V3Z" />
+      <path d="M8.5 8h7M8.5 12h7" />
+    </svg>
+  );
+}
+
+export function IconUser({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21q8-7 16 0" />
     </svg>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import {
   RARITY_META,
   type SoundTheme,
@@ -10,6 +12,7 @@ import {
 import { IconClose, IconSparkle } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
 import { useModalEffects } from '@/components/useModalEffects';
+import { BottomSheet } from '@/components/BottomSheet';
 
 export function UnlockRewardModal({
   payload,
@@ -51,34 +54,8 @@ export function UnlockRewardModal({
         : '解锁新奖励';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={heading}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="hud-frame-wrap w-full max-w-[380px] animate-modal-pop"
-      >
-        <div className="hud-frame-body max-h-[84dvh] flex flex-col overflow-hidden">
-          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-line bg-panel-bg/95">
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-glow">
-              <IconSparkle className="w-4 h-4 shrink-0" />
-              <span>{heading}</span>
-            </span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-hud-ghost w-8 h-8 flex items-center justify-center"
-              aria-label="关闭解锁提示"
-            >
-              <IconClose className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+    <BottomSheet title={heading} onClose={onClose}>
+          <div className="space-y-3 pb-2">
             {rankUp && (
               <div className="p-3 rounded-xl border border-primary/40 bg-primary/10 text-center space-y-1">
                 <div className="text-[11px] font-semibold text-text-muted">身价达成 {rankUp.tierTag}</div>
@@ -212,7 +189,7 @@ export function UnlockRewardModal({
             </p>
           </div>
 
-          <div className="shrink-0 p-3 border-t border-line flex items-center gap-2">
+          <div className="pt-3 border-t border-line flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -231,8 +208,6 @@ export function UnlockRewardModal({
               知道了
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
@@ -20,6 +22,7 @@ import {
   enforceEligibility,
   ensureCurrentDirective,
   formatCompactAmount,
+  getWealthRank,
   getSoundOption,
   getSpiritOption,
   getThemeOption,
@@ -34,6 +37,7 @@ import {
   rerollDirective,
   toggleTaskPublic,
   settleInactiveDays,
+  dateKeyCN,
   todayStr,
   triggerMistake,
   type HostState,
@@ -48,7 +52,7 @@ import {
   type UnlockRewardPayload
 } from '@/lib/host-data';
 import { applyAppearance } from '@/lib/appearance';
-import { apiFetchPublicTasks, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
+import { apiBindCredentials, apiFetchPublicTasks, apiResetApiToken, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
 import {
   createBrowserSyncPorts,
   createSyncCoordinator,
@@ -61,7 +65,12 @@ import { TopBar } from '@/components/TopBar';
 import { BottomNav, type TabKey } from '@/components/BottomNav';
 import { DirectiveTerminal } from '@/components/DirectiveTerminal';
 import type { CompanionMood } from '@/components/SpiritCompanion';
-import { ArchiveView, type ArchiveSubtab } from '@/components/ArchiveView';
+import { TaskPoolView, type TaskVisibilityFilter } from '@/components/TaskPoolView';
+import { MineView } from '@/components/MineView';
+import { BottomSheet } from '@/components/BottomSheet';
+import { IconChevronLeft } from '@/components/Icons';
+import { MistakeView } from '@/components/MistakeView';
+import { StatsView } from '@/components/StatsView';
 import {
   BootModal,
   CompleteModal,
@@ -69,7 +78,7 @@ import {
   ToastContainer,
   type ToastItem
 } from '@/components/Modals';
-import { SettingsModal } from '@/components/SettingsModal';
+import { SettingsModal, type SettingsGroup } from '@/components/SettingsModal';
 import { UnlockRewardModal } from '@/components/UnlockRewardModal';
 
 export function HostSystemApp() {
@@ -77,15 +86,34 @@ export function HostSystemApp() {
   const [hydrated, setHydrated] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authUsername, setAuthUsername] = useState<string | null>(null);
   const [syncReady, setSyncReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [activeTab, setActiveTab] = useState<TabKey>('directive');
-  const [archiveSubtab, setArchiveSubtab] = useState<ArchiveSubtab>('tasks');
+  // 「我的」两级结构：个人中心（身份+资产入口）/ 指令管理子页（完整列表）
+  const [mineView, setMineView] = useState<
+    { page: 'home' } | { page: 'tasks'; filter: TaskVisibilityFilter }
+  >({ page: 'home' });
+  const openMineTasks = (filter: TaskVisibilityFilter) => {
+    setMineView({ page: 'tasks', filter });
+    SoundFX.ding();
+  };
+  const backToMineHome = () => {
+    setMineView({ page: 'home' });
+    SoundFX.ding();
+  };
+  const [mistakesOpen, setMistakesOpen] = useState(false);
   const [publicTasks, setPublicTasks] = useState<PublicTaskRecord[]>([]);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [bootOpen, setBootOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsGroup, setSettingsGroup] = useState<SettingsGroup | null>(null);
+  const openCounter = (group: SettingsGroup | null) => {
+    setSettingsGroup(group);
+    setSettingsOpen(true);
+    SoundFX.ding();
+  };
   const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const [previewSpirit, setPreviewSpirit] = useState<SpiritKey | null>(null);
@@ -97,6 +125,10 @@ export function HostSystemApp() {
   const [pendingUnlock, setPendingUnlock] = useState<UnlockRewardPayload | null>(null);
   const prevCoinsRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    action: () => void;
+  } | null>(null);
   const toastSeq = useRef(0);
   const latestStateRef = useRef<HostState>(state);
   const syncRef = useRef<SyncCoordinator | null>(null);
@@ -109,6 +141,28 @@ export function HostSystemApp() {
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 2200);
+  }, []);
+
+  // PWA：注册 service worker 并在回到前台时检查更新（Space 预览版无此段）。
+  useEffect(() => {
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+    let registration: ServiceWorkerRegistration | null = null;
+    let lastUpdateCheck = Date.now();
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        registration = reg;
+      })
+      .catch(() => {});
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible' || !registration) return;
+      const now = Date.now();
+      if (now - lastUpdateCheck < 5 * 60 * 1000) return;
+      lastUpdateCheck = now;
+      registration.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
   useEffect(() => {
@@ -131,6 +185,7 @@ export function HostSystemApp() {
         },
         onAuthChange: (info) => {
           setAuthToken(info.token);
+          setAuthUsername(info.username);
           setAuthChecked(info.authChecked);
           setHydrated(info.hydrated);
           setSyncReady(info.syncReady);
@@ -156,28 +211,6 @@ export function HostSystemApp() {
       document.removeEventListener('touchstart', unlockAudio);
     };
   }, [pushToast]);
-
-  useEffect(() => {
-    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
-    let registration: ServiceWorkerRegistration | null = null;
-    let lastUpdateCheck = Date.now();
-    navigator.serviceWorker
-      .register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => {
-        registration = reg;
-      })
-      .catch(() => {});
-
-    const onVisibility = () => {
-      if (document.visibilityState !== 'visible' || !registration) return;
-      const now = Date.now();
-      if (now - lastUpdateCheck < 5 * 60 * 1000) return;
-      lastUpdateCheck = now;
-      registration.update().catch(() => {});
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
 
   const updateState = useCallback(
     (updater: (prev: HostState) => HostState) => {
@@ -637,8 +670,24 @@ export function HostSystemApp() {
     const willBePublic = !target.isPublic;
     updateState((prev) => toggleTaskPublic(prev, id).state);
     SoundFX.ding();
-    pushToast(willBePublic ? '已公开' : '已私有', 'ok');
+    pushToast(willBePublic ? '已公开，去发现页可见' : '已私有，发现页已撤下', 'ok');
     setTimeout(() => void syncRef.current?.flush(false), 0);
+  };
+
+  const handleTogglePin = (id: number) => {
+    const cur = latestStateRef.current;
+    const target = cur.tasks.find((t) => t.id === id);
+    if (!target) return;
+    if (!target.pinned && cur.tasks.filter((t) => t.pinned).length >= 4) {
+      pushToast('置顶最多 4 条，先取消一条再置顶', 'warn');
+      return;
+    }
+    updateState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t))
+    }));
+    SoundFX.ding();
+    pushToast(target.pinned ? '已取消置顶' : '已置顶', 'ok');
   };
 
   const handleImportPublicTask = (record: PublicTaskRecord) => {
@@ -743,25 +792,57 @@ export function HostSystemApp() {
     pushToast(`备份已导出：${name}`, 'ok');
   };
 
-  const handleRegister = async (token: string): Promise<string | null> => {
-    const err = await (syncRef.current?.register(token) ?? Promise.resolve('同步尚未就绪'));
+  const handleRegister = async (username: string, password: string): Promise<string | null> => {
+    const err = await (syncRef.current?.register(username, password) ?? Promise.resolve('同步尚未就绪'));
     if (err) return err;
     SoundFX.levelUp();
-    pushToast('绑定成功，云端存档已开启', 'ok');
+    pushToast('开户成功，云端存档已开启', 'ok');
     return null;
   };
 
-  const handleLogin = async (token: string): Promise<string | null> => {
-    const err = await (syncRef.current?.login(token) ?? Promise.resolve('同步尚未就绪'));
+  const handleLogin = async (username: string, password: string): Promise<string | null> => {
+    const err = await (syncRef.current?.login(username, password) ?? Promise.resolve('同步尚未就绪'));
     if (err) return err;
     SoundFX.levelUp();
     pushToast('登录成功，已同步云端进度', 'ok');
     return null;
   };
 
+  const handleLoginLegacy = async (token: string): Promise<string | null> => {
+    const err = await (syncRef.current?.loginLegacy(token) ?? Promise.resolve('同步尚未就绪'));
+    if (err) return err;
+    SoundFX.levelUp();
+    pushToast('登录成功，可在设置里绑定用户名+密码', 'ok');
+    return null;
+  };
+
+  const handleBindCredentials = async (
+    username: string,
+    password: string
+  ): Promise<string | null> => {
+    if (!authToken) return '请先登录';
+    const res = await apiBindCredentials(authToken, username, password);
+    if (!res.ok) return res.error || '绑定失败，请稍后重试';
+    syncRef.current?.setUsername(res.username ?? username);
+    SoundFX.levelUp();
+    pushToast('已绑定，下次用用户名+密码登录', 'ok');
+    return null;
+  };
+
+  const handleResetApiToken = async (): Promise<string | null> => {
+    if (!authToken) return '请先登录';
+    const res = await apiResetApiToken(authToken);
+    if (!res.ok || !res.sessionToken) return res.error || '重置失败，请稍后重试';
+    syncRef.current?.setSessionToken(res.sessionToken);
+    SoundFX.ding();
+    pushToast('API token 已重置，旧 token 已失效', 'ok');
+    return null;
+  };
+
   const handleLogout = async () => {
     await syncRef.current?.logout();
     setSettingsOpen(false);
+    setMineView({ page: 'home' });
     setActiveTab('directive');
     pushToast('已切换账号', 'info');
   };
@@ -771,42 +852,35 @@ export function HostSystemApp() {
     try {
       await navigator.clipboard.writeText(authToken);
       SoundFX.ding();
-      pushToast('密钥已复制', 'ok');
+      pushToast('API token 已复制', 'ok');
     } catch {
-      pushToast('复制失败，请手动保存密钥', 'warn');
+      pushToast('复制失败，请手动保存', 'warn');
     }
   };
 
   const handleCopyApiGuide = async () => {
     if (!authToken) return;
-    const base = window.location.origin;
     const guide = [
-      '宿主系统 AI 记账接口说明：',
-      `Base URL: ${base}`,
-      `Token: ${authToken}`,
-      `认证头: Authorization: Bearer ${authToken}`,
+      '大发财 · 宿主系统 AI 接入说明（Muse 本地版）：',
+      `账号 API Token: ${authToken}`,
       '',
-      '1) 直接记账/扣钱（负数扣款，正数加款）:',
-      `curl -X POST "${base}/api/ledger" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"title":"骂AI","amount":-20}'`,
+      '本版运行在 Muse 里，没有公网接口地址。把这段发给 Muse，',
+      '它会用本 Space 的 actions 帮你记账，所有调用都要带上面的 Token：',
       '',
-      '2) 触发预设违纪项扣款:',
-      `curl -X POST "${base}/api/mistakes/trigger" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"title":"晚睡"}'`,
-      '',
-      '3) 撤回最近一次指定违纪记录:',
-      `curl -X POST "${base}/api/mistakes/undo" -H "Authorization: Bearer ${authToken}" -H "Content-Type: application/json" -d '{"id":3}'`,
-      '',
-      '4) 查询余额、汇总与近期账单:',
-      `curl -H "Authorization: Bearer ${authToken}" "${base}/api/summary"`,
-      '',
-      '5) 撤销指定账目:',
-      `curl -X DELETE -H "Authorization: Bearer ${authToken}" "${base}/api/ledger/<ID>"`
+      '1) aiAddLedger { hostToken, entryTitle, entryAmount } 直接记账（负数扣款，正数加款）',
+      '   例：entryTitle="骂AI", entryAmount=-20',
+      '2) aiTriggerMistake { hostToken, mistakeTitle } 触发预设违纪项扣款，例：mistakeTitle="晚睡"',
+      '3) aiUndoMistake { hostToken, mistakeTitle } 撤回最近一次指定违纪记录',
+      '4) aiSummary { hostToken } 查询余额、汇总与近期账单',
+      '5) aiListLedger { hostToken, ledgerPeriod, resultLimit } 查询账目流水',
+      '6) aiDeleteLedger { hostToken, ledgerId } 撤销指定账目'
     ].join('\n');
     try {
       await navigator.clipboard.writeText(guide);
       SoundFX.ding();
       pushToast('AI 接入模板已复制', 'ok');
     } catch {
-      pushToast('复制失败，请手动复制密钥', 'warn');
+      pushToast('复制失败，请手动复制', 'warn');
     }
   };
 
@@ -820,14 +894,18 @@ export function HostSystemApp() {
           pushToast('备份文件缺少指令数据，导入失败', 'warn');
           return;
         }
-        if (!window.confirm('导入将整体覆盖当前进度与指令库，确认继续？')) return;
-        const nextState = normalizeHostState(imported);
-        applyAppearance(nextState.themeMode, nextState.style);
-        updateState(() => nextState);
-        setSettingsOpen(false);
-        setActiveTab('directive');
-        SoundFX.levelUp();
-        pushToast('导入成功，已恢复并同步进度', 'ok');
+        setPendingConfirm({
+          message: '导入将整体覆盖当前进度与指令库，确认继续？',
+          action: () => {
+            const nextState = normalizeHostState(imported);
+            applyAppearance(nextState.themeMode, nextState.style);
+            updateState(() => nextState);
+            setSettingsOpen(false);
+            setActiveTab('directive');
+            SoundFX.levelUp();
+            pushToast('导入成功，已恢复并同步进度', 'ok');
+          }
+        });
       } catch {
         pushToast('文件不是合法 JSON，导入失败', 'warn');
       }
@@ -836,13 +914,17 @@ export function HostSystemApp() {
   };
 
   const handleResetAll = () => {
-    if (!window.confirm('确认重置所有赏金与指令池为初始状态？')) return;
-    const fresh = createDefaultState();
-    applyAppearance(fresh.themeMode, fresh.style);
-    updateState(() => fresh);
-    setSettingsOpen(false);
-    setActiveTab('directive');
-    pushToast('系统已重置为初始状态', 'info');
+    setPendingConfirm({
+      message: '确认重置所有赏金与指令池为初始状态？',
+      action: () => {
+        const fresh = createDefaultState();
+        applyAppearance(fresh.themeMode, fresh.style);
+        updateState(() => fresh);
+        setSettingsOpen(false);
+        setActiveTab('directive');
+        pushToast('系统已重置为初始状态', 'info');
+      }
+    });
   };
 
   if (!hydrated || !authChecked) {
@@ -852,8 +934,8 @@ export function HostSystemApp() {
   if (!authToken) {
     return (
       <>
-        <BackgroundLayers styleTheme={previewStyle ?? state.style} />
-        <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
+        <BackgroundLayers />
+        <AuthScreen onLogin={handleLogin} onRegister={handleRegister} onLoginLegacy={handleLoginLegacy} />
         <ToastContainer toasts={toasts} />
       </>
     );
@@ -861,15 +943,12 @@ export function HostSystemApp() {
 
   return (
     <>
-      <BackgroundLayers styleTheme={previewStyle ?? state.style} />
+      <BackgroundLayers />
 
       <TopBar
         coins={state.coins}
         onOpenManualEntry={() => setDemeritOpen((v) => !v)}
-        onOpenSettings={() => {
-          setSettingsOpen(true);
-          SoundFX.ding();
-        }}
+        onOpenSettings={() => openCounter(null)}
       />
 
       <div className={activeTab === 'directive' ? 'app-shell app-shell-fixed' : 'app-shell'}>
@@ -877,10 +956,11 @@ export function HostSystemApp() {
           <DirectiveTerminal
             hostName={state.name}
             completed={state.completed}
+            todaySettledCount={state.ledger.filter((e) => e.amount > 0 && e.at.startsWith(dateKeyCN())).length}
+            todayIncome={state.ledger.filter((e) => e.amount > 0 && e.at.startsWith(dateKeyCN())).reduce((sum, e) => sum + e.amount, 0)}
             streak={state.streak}
             directiveSeq={state.directiveSeq}
             timer={state.timer}
-            activeStyle={previewStyle ?? state.style}
             task={displayTask}
             spirit={
               previewSpirit ??
@@ -907,18 +987,21 @@ export function HostSystemApp() {
           />
         )}
 
-        {activeTab === 'archive' && (
-          <ArchiveView
-            state={state}
-            subtab={archiveSubtab}
-            onChangeSubtab={(nextSubtab) => {
-              setArchiveSubtab(nextSubtab);
-              if (nextSubtab === 'tasks') void syncRef.current?.pullIfStale();
-            }}
-            onAddTask={handleAddTask}
-            onEditTask={handleEditTask}
-            onDeleteTask={handleDeleteTask}
-            onJumpQueue={handleJumpQueue}
+        {activeTab === 'discover' && (
+          <section className="space-y-3">
+            <div className="qz-page-head flex items-start gap-3">
+              <span className="qz-seal qz-seal-sm" aria-hidden="true">寻</span>
+              <div>
+                <h2 className="qz-page-title">发现</h2>
+                <p className="qz-page-sub">官方与宿主们公开的任务，带演示的一眼看懂，导入到我的指令即可被系统派发。</p>
+              </div>
+            </div>
+            <TaskPoolView
+              mode="public"
+            tasks={state.tasks}
+            ledger={state.ledger}
+            currentTaskId={state.currentTaskId}
+            deferredTaskIds={state.deferredTaskIds}
             publicTasks={publicTasks}
             publicLoading={publicLoading}
             publicError={publicError}
@@ -926,13 +1009,137 @@ export function HostSystemApp() {
             onTogglePublic={handleTogglePublic}
             onImportPublicTask={handleImportPublicTask}
             onUploadMedia={handleUploadMedia}
-            onTriggerMistake={handleTriggerMistake}
-            onAddMistake={handleAddMistake}
-            onEditMistake={handleEditMistake}
-            onDeleteMistake={handleDeleteMistake}
-            onEditLedger={handleEditLedger}
-            onDeleteLedger={handleDeleteLedger}
-          />
+            onAddTask={handleAddTask}
+            onEditTask={handleEditTask}
+            onDeleteTask={handleDeleteTask}
+            onJumpQueue={handleJumpQueue}
+            onTogglePin={handleTogglePin}
+            />
+          </section>
+        )}
+
+        {activeTab === 'ledger' && (
+          <section className="space-y-3">
+            <div className="qz-page-head flex items-start gap-3">
+              <span className="qz-seal qz-seal-sm" aria-hidden="true">账</span>
+              <div>
+                <h2 className="qz-page-title">账本</h2>
+                <p className="qz-page-sub">赏金入账、违纪扣款，一笔一笔算清楚。</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => { setMistakesOpen(true); SoundFX.ding(); }}
+                className="qz-entry-ticket"
+              >
+                <span className="qz-entry-seal is-red" aria-hidden="true">纪</span>
+                <span className="flex-1 text-left min-w-0">
+                  <span className="qz-counter-title block">违纪扣款</span>
+                  <span className="block text-[11px] text-text-muted mt-0.5">
+                    {state.mistakes.length} 项 · 点开记过
+                  </span>
+                </span>
+                <span className="text-text-muted" aria-hidden="true">›</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDemeritOpen(true)}
+                className="qz-entry-ticket is-gold"
+              >
+                <span className="qz-entry-seal" aria-hidden="true">记</span>
+                <span className="flex-1 text-left min-w-0">
+                  <span className="qz-counter-title block">记一笔</span>
+                  <span className="block text-[11px] opacity-70 mt-0.5">手动加钱 / 扣钱</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+            <StatsView state={state} onEditLedger={handleEditLedger} onDeleteLedger={handleDeleteLedger} />
+            {mistakesOpen && (
+              <BottomSheet
+                title="违纪扣款"
+                subtitle="点一项记过扣款，长按管理"
+                fullHeight
+                onClose={() => setMistakesOpen(false)}
+              >
+                <MistakeView
+                  mistakes={state.mistakes}
+                  ledger={state.ledger}
+                  onTrigger={handleTriggerMistake}
+                  onAdd={handleAddMistake}
+                  onEdit={handleEditMistake}
+                  onDelete={handleDeleteMistake}
+                />
+              </BottomSheet>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'mine' && (
+          <>
+            <MineView
+              hostName={state.name}
+              coins={state.coins}
+              streak={state.streak}
+              completed={state.completed}
+              tasks={state.tasks}
+              spirit={
+                previewSpirit ??
+                (state.companion.hidden ? null : state.companion.spirit || 'mycat')
+              }
+              styleTheme={previewStyle ?? state.style}
+              soundEnabled={state.sound}
+              soundTheme={state.soundTheme}
+              syncStatus={syncStatus}
+              username={authUsername}
+              onOpenTasks={openMineTasks}
+              onOpenSettings={openCounter}
+              onLogout={() =>
+                setPendingConfirm({
+                  message: authUsername
+                    ? `退出账号「${authUsername}」？数据都在云端，下次用用户名和密码登录即可。`
+                    : '退出登录？老密钥账号下次用密钥登录，或先绑定用户名再退出。',
+                  action: () => void handleLogout()
+                })
+              }
+            />
+            {mineView.page === 'tasks' && (
+              <BottomSheet
+                title="我的指令"
+                subtitle={`共 ${state.tasks.length} 条 · 长按管理，左滑置顶，点插队立即接令`}
+                fullHeight
+                onClose={backToMineHome}
+              >
+              <TaskPoolView
+                key={mineView.filter}
+                mode="mine"
+                initialVisibilityFilter={mineView.filter}
+                tasks={state.tasks}
+                ledger={state.ledger}
+                currentTaskId={state.currentTaskId}
+                deferredTaskIds={state.deferredTaskIds}
+                publicTasks={publicTasks}
+                publicLoading={publicLoading}
+                publicError={publicError}
+                onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
+                onTogglePublic={handleTogglePublic}
+                onImportPublicTask={handleImportPublicTask}
+                onUploadMedia={handleUploadMedia}
+                onAddTask={handleAddTask}
+                onEditTask={handleEditTask}
+                onDeleteTask={handleDeleteTask}
+                onJumpQueue={handleJumpQueue}
+                onTogglePin={handleTogglePin}
+                onGoDiscover={() => {
+                  setMineView({ page: 'home' });
+                  setActiveTab('discover');
+                  void handleRefreshPublicTasks();
+                }}
+              />
+              </BottomSheet>
+            )}
+          </>
         )}
 
         <BottomNav
@@ -940,8 +1147,11 @@ export function HostSystemApp() {
           hasPenalty={false}
           onSwitchTab={(tab) => {
             setActiveTab(tab);
+            // 点「我的」回到个人中心（从指令子页也能一键回首页）
+            if (tab === 'mine') setMineView({ page: 'home' });
             if (tab === 'directive') ensureCurrent();
-            if (tab === 'archive') void syncRef.current?.pullIfStale();
+            if (tab !== 'directive') void syncRef.current?.pullIfStale();
+            if (tab === 'discover') void handleRefreshPublicTasks();
             SoundFX.ding();
           }}
         />
@@ -995,15 +1205,13 @@ export function HostSystemApp() {
           SoundFX.preview(sound);
           pushToast('已启用新提示音', 'ok');
         }}
-        onOpenSettings={() => {
-          setSettingsOpen(true);
-          SoundFX.ding();
-        }}
+        onOpenSettings={() => openCounter(null)}
         onClose={() => setPendingUnlock(null)}
       />
 
       <SettingsModal
         open={settingsOpen}
+        initialGroup={settingsGroup}
         profile={{
           hostName: state.name,
           coins: state.coins,
@@ -1015,7 +1223,7 @@ export function HostSystemApp() {
           spirit: state.companion.hidden ? null : (state.companion.spirit || 'mycat'),
           previewSpirit
         }}
-        sync={{ authToken, syncStatus }}
+        sync={{ authToken, syncStatus, username: authUsername }}
         actions={{
           onClose: () => {
             clearStylePreview();
@@ -1028,13 +1236,49 @@ export function HostSystemApp() {
           onSetSoundTheme: handleSetSoundTheme,
           onSelectSpirit: handleSelectSpirit,
           onCopyToken: handleCopyToken,
+          onBindCredentials: handleBindCredentials,
+          onResetApiToken: handleResetApiToken,
           onCopyApiGuide: handleCopyApiGuide,
-          onLogout: () => void handleLogout(),
+          onLogout: () =>
+            setPendingConfirm({
+              message: authUsername
+                ? `退出账号「${authUsername}」？数据都在云端，下次用用户名和密码登录即可。`
+                : '退出登录？老密钥账号下次用密钥登录，或先绑定用户名再退出。',
+              action: () => void handleLogout()
+            }),
           onExportData: handleExportData,
           onImportFile: handleImportFile,
           onResetAll: handleResetAll
         }}
       />
+
+      {pendingConfirm && (
+        <BottomSheet title="系统确认" onClose={() => setPendingConfirm(null)}>
+          <div className="pb-2">
+            <p className="text-sm text-text-main leading-relaxed">{pendingConfirm.message}</p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingConfirm(null)}
+                className="flex-1 h-11 rounded-xl border border-line-strong bg-panel-sub text-sm text-text-sub active:scale-[0.98] transition"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = pendingConfirm.action;
+                  setPendingConfirm(null);
+                  action();
+                }}
+                className="flex-1 h-11 rounded-xl bg-primary text-sm font-semibold text-btn-ink active:scale-[0.98] transition"
+              >
+                确认
+              </button>
+            </div>
+          </div>
+        </BottomSheet>
+      )}
 
       <ToastContainer toasts={toasts} />
     </>

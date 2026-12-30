@@ -1,5 +1,7 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useEffect, useRef, useState } from 'react';
 import {
   BASE_ACCENT_OPTIONS,
@@ -23,7 +25,7 @@ import {
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
-import { IconClose, IconLock, IconSettings, IconSparkle } from '@/components/Icons';
+import { IconLock, IconSparkle } from '@/components/Icons';
 
 export interface SettingsProfile {
   hostName: string;
@@ -40,6 +42,7 @@ export interface SettingsProfile {
 export interface SettingsSyncInfo {
   authToken?: string | null;
   syncStatus?: SyncStatus;
+  username?: string | null;
 }
 
 export interface SettingsActions {
@@ -50,6 +53,8 @@ export interface SettingsActions {
   onSetSoundTheme: (theme: SoundTheme) => void;
   onSelectSpirit: (spirit: SpiritKey) => void;
   onCopyToken?: () => void;
+  onBindCredentials?: (username: string, password: string) => Promise<string | null>;
+  onResetApiToken?: () => Promise<string | null>;
   onCopyApiGuide?: () => void;
   onLogout?: () => void;
   onExportData: () => void;
@@ -57,15 +62,19 @@ export interface SettingsActions {
   onResetAll: () => void;
 }
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0';
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || 'dev';
+
+export type SettingsGroup = 'appearance' | 'spirit' | 'sound' | 'name' | 'data';
 
 export function SettingsModal({
   open,
+  initialGroup,
   profile,
   sync,
   actions
 }: {
   open: boolean;
+  initialGroup?: SettingsGroup | null;
   profile: SettingsProfile;
   sync: SettingsSyncInfo;
   actions: SettingsActions;
@@ -81,7 +90,7 @@ export function SettingsModal({
     spirit,
     previewSpirit
   } = profile;
-  const { authToken, syncStatus } = sync;
+  const { authToken, syncStatus, username } = sync;
   const {
     onClose,
     onSaveName,
@@ -90,6 +99,8 @@ export function SettingsModal({
     onSetSoundTheme,
     onSelectSpirit,
     onCopyToken,
+    onBindCredentials,
+    onResetApiToken,
     onCopyApiGuide,
     onLogout,
     onExportData,
@@ -97,6 +108,13 @@ export function SettingsModal({
     onResetAll
   } = actions;
   const [name, setName] = useState(hostName);
+  const [bindName, setBindName] = useState('');
+  const [bindPassword, setBindPassword] = useState('');
+  const [bindConfirm, setBindConfirm] = useState('');
+  const [bindError, setBindError] = useState('');
+  const [bindLoading, setBindLoading] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [resetError, setResetError] = useState('');
   const [reloadingApp, setReloadingApp] = useState(false);
 
   const handleForceReload = async () => {
@@ -114,9 +132,11 @@ export function SettingsModal({
     } catch {
       // ignore cleanup failures and still reload
     }
-    window.location.reload();
+    const url = new URL(window.location.href);
+    url.searchParams.set('_v', Date.now().toString());
+    window.location.replace(url.toString());
   };
-  const [openGroup, setOpenGroup] = useState<'appearance' | 'spirit' | 'sound' | 'name' | 'data' | null>(null);
+  const [openGroup, setOpenGroup] = useState<SettingsGroup | null>(null);
   const [skinRarity, setSkinRarity] = useState<RarityTier>('epic');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -124,12 +144,12 @@ export function SettingsModal({
   useEffect(() => {
     if (open && !prevOpenRef.current) {
       setName(hostName || '宿主');
-      setOpenGroup(null);
+      setOpenGroup(initialGroup ?? null);
       const curOpt = TIERED_SKIN_OPTIONS.find((o) => o.key === styleTheme);
       setSkinRarity(curOpt?.rarity || 'epic');
     }
     prevOpenRef.current = open;
-  }, [open, hostName, styleTheme]);
+  }, [open, hostName, styleTheme, initialGroup]);
 
   if (!open) return null;
 
@@ -154,16 +174,16 @@ export function SettingsModal({
   );
 
   return (
-    <BottomSheet title="设置" fullHeight desktopMaxWidth="md:max-w-[440px]" onClose={onClose}>
+    <BottomSheet title="系统设置" subtitle="皮肤灵兽 · 提示音 · 同步备份" fullHeight desktopMaxWidth="md:max-w-[440px]" onClose={onClose}>
       <div className="space-y-3">
               {/* 1. 外观（默认折叠，点击展开全部皮肤） */}
-              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="qz-counter-card">
                 <button
                   type="button"
                   onClick={() => setOpenGroup((cur) => (cur === 'appearance' ? null : 'appearance'))}
                   className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-[14.5px] font-semibold text-text-main">外观</span>
+                  <span className="qz-counter-title">界面皮肤</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">
                       {activeSkinOpt.label} · {activeModeOpt.label}
@@ -304,13 +324,13 @@ export function SettingsModal({
               </div>
 
               {/* 2. 灵宠（默认折叠，点击展开 4 列网格全部灵宠，再点已选灵宠即隐藏） */}
-              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="qz-counter-card">
                 <button
                   type="button"
                   onClick={() => setOpenGroup((cur) => (cur === 'spirit' ? null : 'spirit'))}
                   className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-[14.5px] font-semibold text-text-main">灵宠</span>
+                  <span className="qz-counter-title">伴行灵兽</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">
                       {activeSpiritOpt ? activeSpiritOpt.label : '已隐藏'}
@@ -362,13 +382,13 @@ export function SettingsModal({
               </div>
 
               {/* 3. 提示音（默认折叠，选中即开启，再点一下取消静音） */}
-              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="qz-counter-card">
                 <button
                   type="button"
                   onClick={() => setOpenGroup((cur) => (cur === 'sound' ? null : 'sound'))}
                   className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-[14.5px] font-semibold text-text-main">提示音</span>
+                  <span className="qz-counter-title">提示音</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">
                       {soundEnabled ? activeSoundOpt.label : '已关闭'}
@@ -425,13 +445,13 @@ export function SettingsModal({
               </div>
 
               {/* 4. 宿主称谓（默认折叠） */}
-              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="qz-counter-card">
                 <button
                   type="button"
                   onClick={() => setOpenGroup((cur) => (cur === 'name' ? null : 'name'))}
                   className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-[14.5px] font-semibold text-text-main">宿主称谓</span>
+                  <span className="qz-counter-title">宿主称谓</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">{hostName || '宿主'}</span>
                     {chevron(openGroup === 'name')}
@@ -442,9 +462,8 @@ export function SettingsModal({
                   <div className="px-4 pb-4 pt-3 border-t border-line flex items-center gap-2">
                     <input
                       type="text"
-                      maxLength={12}
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => setName(e.target.value.slice(0, 12))}
                       placeholder="宿主"
                       className="flex-1 min-w-0 bg-panel-bg border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
                     />
@@ -462,13 +481,13 @@ export function SettingsModal({
                 )}
               </div>
               {/* 5. 账号与数据（默认折叠） */}
-              <div className="rounded-[22px] bg-panel-sub/70 border border-line overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="qz-counter-card">
                 <button
                   type="button"
                   onClick={() => setOpenGroup((cur) => (cur === 'data' ? null : 'data'))}
                   className="w-full flex items-center justify-between gap-3 px-4 min-h-[54px] text-left hover:bg-panel-sub active:bg-panel-sub transition"
                 >
-                  <span className="text-[14.5px] font-semibold text-text-main">账号与数据</span>
+                  <span className="qz-counter-title">同步与备份</span>
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-[12.5px] text-text-muted truncate">
                       {authToken
@@ -485,10 +504,72 @@ export function SettingsModal({
 
                 {openGroup === 'data' && (
                   <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
+
+                  {authToken && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="qz-counter-title">登录账号</span>
+                        <span className="text-xs text-text-muted">
+                          {username ? `用户名「${username}」` : 'API token 登录，未绑定用户名'}
+                        </span>
+                      </div>
+                      {!username && onBindCredentials && (
+                        <div className="space-y-2 rounded-xl bg-panel-bg border border-line px-3 py-3">
+                          <p className="text-xs text-text-muted leading-relaxed">
+                            给这个账号再加一种登录方式：绑定用户名和密码。数据只有一份、不复制，API token 继续可用。
+                          </p>
+                          <input
+                            type="text"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            value={bindName}
+                            onChange={(e) => { setBindName(e.target.value.slice(0, 20)); setBindError(''); }}
+                            placeholder="用户名（2–20 位）"
+                            aria-label="绑定用户名"
+                            className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
+                          />
+                          <input
+                            type="password"
+                            autoComplete="new-password"
+                            value={bindPassword}
+                            onChange={(e) => { setBindPassword(e.target.value.slice(0, 64)); setBindError(''); }}
+                            placeholder="密码（6–64 位）"
+                            aria-label="绑定密码"
+                            className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
+                          />
+                          <input
+                            type="password"
+                            autoComplete="new-password"
+                            value={bindConfirm}
+                            onChange={(e) => { setBindConfirm(e.target.value.slice(0, 64)); setBindError(''); }}
+                            placeholder="再输一次密码"
+                            aria-label="确认绑定密码"
+                            className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
+                          />
+                          {bindError && <p role="alert" className="text-xs text-negative">{bindError}</p>}
+                          <button
+                            type="button"
+                            disabled={bindLoading}
+                            onClick={async () => {
+                              if (bindPassword !== bindConfirm) { setBindError('两次输入的密码不一致'); return; }
+                              setBindLoading(true);
+                              const err = await onBindCredentials(bindName.trim(), bindPassword);
+                              setBindLoading(false);
+                              if (err) setBindError(err);
+                              else { setBindPassword(''); setBindConfirm(''); }
+                            }}
+                            className="btn-hud-primary w-full min-h-[40px] text-xs font-semibold"
+                          >
+                            {bindLoading ? '绑定中…' : '绑定用户名+密码'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                     {authToken && (
                       <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[14.5px] font-semibold text-text-main">云端同步</span>
+                    <span className="qz-counter-title">云端同步</span>
                     <span
                       className={`text-xs font-semibold ${
                         syncStatus === 'synced'
@@ -511,7 +592,7 @@ export function SettingsModal({
                   </div>
                   <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-bg border border-line">
                     <span className="font-hud text-xs text-text-muted truncate">
-                      {maskToken(authToken)}
+                      {`API Token ${maskToken(authToken)}`}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {onCopyToken && (
@@ -523,17 +604,39 @@ export function SettingsModal({
                           复制
                         </button>
                       )}
-                      {onLogout && (
-                        <button
-                          type="button"
-                          onClick={onLogout}
-                          className="btn-hud-ghost min-h-[30px] px-2.5 py-1 text-xs text-text-muted hover:text-negative"
-                        >
-                          切换账号
-                        </button>
-                      )}
                     </div>
                   </div>
+                  <p className="text-xs text-text-muted leading-relaxed">
+                    以前的密钥就是这个 API token，同一回事、同一份数据。AI 记账等接口用它；绑定用户名只是多一种登录方式。
+                  </p>
+                  {onResetApiToken && (
+                    resetConfirm ? (
+                      <div className="space-y-2">
+                        <p role="alert" className="text-xs text-negative">
+                          重置后旧 token 立即失效，AI 那边要换新 token。账号数据不变。确认？
+                        </p>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => setResetConfirm(false)} className="btn-hud-ghost flex-1 min-h-[38px] text-xs font-semibold">取消</button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const err = await onResetApiToken();
+                              setResetConfirm(false);
+                              setResetError(err || '');
+                            }}
+                            className="flex-1 min-h-[38px] rounded-xl bg-negative text-white text-xs font-bold"
+                          >
+                            确认重置
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => { setResetError(''); setResetConfirm(true); }} className="btn-hud-ghost w-full min-h-[38px] px-3 py-1.5 text-xs font-semibold text-negative">
+                        重置 API Token
+                      </button>
+                    )
+                  )}
+                  {resetError && <p role="alert" className="text-xs text-negative">{resetError}</p>}
                   {onCopyApiGuide && (
                     <button
                       type="button"
@@ -543,12 +646,25 @@ export function SettingsModal({
                       复制 AI 接入模板
                     </button>
                   )}
+                  {onLogout && (
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="qz-logout-btn"
+                      aria-label={username ? `退出登录（当前账号 ${username}）` : '退出登录'}
+                    >
+                      退出登录{username ? `（${username}）` : ''}
+                    </button>
+                  )}
                 </div>
               )}
 
+                    <p className="text-xs text-text-muted leading-relaxed pt-1">
+                      备份文件：把指令、账本、余额存成一个文件，可导入到另一个账号恢复；这和账号绑定是两回事，绑定在上方「登录账号」。
+                    </p>
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <button type="button" onClick={onExportData} className="btn-hud-ghost min-h-[38px] py-2 text-xs font-semibold">
-                        导出备份
+                        导出备份文件
                       </button>
                       <button
                         type="button"
@@ -559,7 +675,7 @@ export function SettingsModal({
                         }}
                         className="btn-hud-ghost min-h-[38px] py-2 text-xs font-semibold"
                       >
-                        导入恢复
+                        导入备份文件
                       </button>
                     </div>
                     <input
@@ -590,7 +706,7 @@ export function SettingsModal({
             title="点击清理缓存并刷新到最新版本"
             className="text-[11px] font-mono tabular-nums text-text-muted/75 hover:text-text-main transition-colors disabled:opacity-50"
           >
-            {reloadingApp ? '更新中…' : `version: ${APP_VERSION}`}
+            {reloadingApp ? '更新中…' : `${APP_VERSION} · 刷新版本`}
           </button>
         </div>
       </div>

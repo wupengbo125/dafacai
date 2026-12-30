@@ -48,6 +48,8 @@ interface R2BucketLike {
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  // Preview-only: read-only fallback for unchanged large assets not re-uploaded.
+  PROD_ASSETS?: Fetcher;
   MEDIA_BUCKET?: R2BucketLike;
 }
 
@@ -75,6 +77,113 @@ interface AuthedAccount {
   state: Record<string, unknown>;
   rawParsed: unknown;
   updatedAt: number;
+  username: string | null;
+}
+
+const USERNAME_RE = /^[\u4e00-\u9fffA-Za-z0-9_]{2,20}$/;
+
+function validateCredentials(
+  username: string,
+  password: string
+): { error?: string; username: string } {
+  const name = username.trim();
+  if (!USERNAME_RE.test(name)) {
+    return { error: '用户名需为 2–20 位中文、字母、数字或下划线', username: name };
+  }
+  if (password.length < 6 || password.length > 64) {
+    return { error: '密码需为 6–64 位，自己记得住就行', username: name };
+  }
+  return { username: name };
+}
+
+function randomToken(length = 40): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < length; i++) out += chars[(bytes[i] ?? 0) % chars.length];
+  return out;
+}
+
+function bytesToB64(bytes: Uint8Array): string {
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const PBKDF2_ITERATIONS = 100_000;
+
+async function hashPassword(password: string): Promise<string> {
+  const salt: Uint8Array<ArrayBuffer> = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITERATIONS },
+    key,
+    256
+  );
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToB64(salt)}$${bytesToB64(new Uint8Array(bits))}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isFinite(iterations) || iterations <= 0) return false;
+  try {
+    const salt = b64ToBytes(parts[2] ?? '');
+    const expected = b64ToBytes(parts[3] ?? '');
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+      key,
+      expected.length * 8
+    );
+    const actual = new Uint8Array(bits);
+    if (actual.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < actual.length; i++) diff |= (actual[i] ?? 0) ^ (expected[i] ?? 0);
+    return diff === 0;
+  } catch {
+    return false;
+  }
+}
+
+async function createSession(store: AccountStore, accountHash: string): Promise<string> {
+  const token = randomToken(40);
+  await store.createSession(await sha256Hex(token), accountHash, Date.now());
+  return token;
+}
+
+/** 令牌 → 账号内部键：先认旧密钥（哈希即账号键，未被重置禁用时），再认登录会话令牌。 */
+async function resolveAccountHash(
+  store: AccountStore,
+  token: string
+): Promise<string | null> {
+  if (!TOKEN_RE.test(token)) return null;
+  const hash = await sha256Hex(token);
+  const direct = await store.findByHash(hash);
+  if (direct && !direct.legacyTokenDisabled) return hash;
+  return store.findSessionAccountHash(hash);
 }
 
 function json(data: unknown, status = 200): Response {
@@ -144,10 +253,10 @@ async function loadAuthedAccount(
     return { response: json({ error: '未登录或密钥无效' }, 401) };
   }
 
-  const hash = await sha256Hex(token);
-  const row = await store.findByHash(hash);
-  if (!row) {
-    return { response: json({ error: '密钥不存在或已失效' }, 401) };
+  const hash = await resolveAccountHash(store, token);
+  const row = hash ? await store.findByHash(hash) : null;
+  if (!hash || !row) {
+    return { response: json({ error: '登录已失效，请重新登录' }, 401) };
   }
 
   const { rawParsed, record } = parseStateJson(row.stateJson);
@@ -156,7 +265,8 @@ async function loadAuthedAccount(
       hash,
       state: record,
       rawParsed,
-      updatedAt: row.updatedAt
+      updatedAt: row.updatedAt,
+      username: row.username
     }
   };
 }
@@ -281,7 +391,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes.status === 404 && env.PROD_ASSETS && /\.[a-z0-9]+$/i.test(url.pathname)) {
+        return env.PROD_ASSETS.fetch(request);
+      }
+      return assetRes;
     }
 
     if (request.method === 'OPTIONS') {
@@ -295,16 +409,6 @@ export default {
 
       if (url.pathname === '/api/auth/register' && request.method === 'POST') {
         const body = await readJsonBody(request);
-        const token = typeof body?.token === 'string' ? body.token.trim() : '';
-        if (!TOKEN_RE.test(token)) {
-          return json({ error: '密钥需为 20–60 位数字或字母' }, 400);
-        }
-
-        const hash = await sha256Hex(token);
-        if (await store.exists(hash)) {
-          return json({ error: '该密钥已被注册，请直接登录或更换' }, 409);
-        }
-
         const rawState = body?.state ?? null;
         if (
           rawState !== null &&
@@ -312,40 +416,152 @@ export default {
         ) {
           return json({ error: '初始数据格式无效' }, 400);
         }
-
         const stateJson = JSON.stringify(rawState);
         if (stateJson.length > MAX_STATE_CHARS) {
           return json({ error: '数据体过大' }, 413);
         }
-
         const now = Date.now();
-        await store.create(hash, stateJson, now);
-        if (rawState && typeof rawState === 'object' && !Array.isArray(rawState)) {
-          await syncPublicTasksForAccount(store, hash, rawState as Record<string, unknown>, now);
+
+        // 旧版密钥注册（兼容老客户端）：密钥本身就是 API token。
+        const legacyToken = typeof body?.token === 'string' ? body.token.trim() : '';
+        if (legacyToken && typeof body?.username !== 'string') {
+          if (!TOKEN_RE.test(legacyToken)) {
+            return json({ error: '密钥需为 20–60 位数字或字母' }, 400);
+          }
+          const hash = await sha256Hex(legacyToken);
+          if (await store.exists(hash)) {
+            return json({ error: '该密钥已被注册，请直接登录或更换' }, 409);
+          }
+          await store.create(hash, stateJson, now);
+          if (rawState && typeof rawState === 'object' && !Array.isArray(rawState)) {
+            await syncPublicTasksForAccount(store, hash, rawState as Record<string, unknown>, now);
+          }
+          return json({ ok: true, state: rawState, updatedAt: now, username: null }, 201);
         }
-        return json({ ok: true, state: rawState, updatedAt: now }, 201);
+
+        const cred = validateCredentials(
+          typeof body?.username === 'string' ? body.username : '',
+          typeof body?.password === 'string' ? body.password : ''
+        );
+        if (cred.error) return json({ error: cred.error }, 400);
+        const username = cred.username;
+        if (await store.findByUsernameLower(username.toLowerCase())) {
+          return json({ error: '这个用户名已被占用，换一个试试' }, 409);
+        }
+        const accountHash = await sha256Hex(randomToken(48));
+        try {
+          await store.createWithCredentials(
+            accountHash,
+            stateJson,
+            now,
+            username,
+            await hashPassword(String(body?.password ?? ''))
+          );
+        } catch {
+          return json({ error: '这个用户名已被占用，换一个试试' }, 409);
+        }
+        if (rawState && typeof rawState === 'object' && !Array.isArray(rawState)) {
+          await syncPublicTasksForAccount(store, accountHash, rawState as Record<string, unknown>, now);
+        }
+        const sessionToken = await createSession(store, accountHash);
+        return json(
+          { ok: true, state: rawState, updatedAt: now, sessionToken, username },
+          201
+        );
       }
 
       if (url.pathname === '/api/auth/login' && request.method === 'POST') {
         const body = await readJsonBody(request);
+
+        // 用户名+密码登录（与 API token 同一账号、同一份数据）。
+        if (typeof body?.username === 'string' && body.username.trim()) {
+          const username = body.username.trim();
+          const password = typeof body?.password === 'string' ? body.password : '';
+          if (!password) return json({ error: '请输入用户名和密码' }, 400);
+          const found = await store.findByUsernameLower(username.toLowerCase());
+          if (!found || !found.row.passwordHash) {
+            return json({ error: '用户名不存在，检查一下或先注册' }, 404);
+          }
+          if (!(await verifyPassword(password, found.row.passwordHash))) {
+            return json({ error: '密码不对，再想想' }, 401);
+          }
+          const { rawParsed, record } = parseStateJson(found.row.stateJson);
+          const resolved = await resolveLinkedTasksForAccount(
+            store,
+            found.tokenHash,
+            record,
+            rawParsed
+          );
+          const sessionToken = await createSession(store, found.tokenHash);
+          return json({
+            ok: true,
+            state: resolved.rawParsed,
+            updatedAt: resolved.updatedAt ?? found.row.updatedAt,
+            sessionToken,
+            username: found.row.username
+          });
+        }
+
+        // API Token（旧密钥）登录。
         const token = typeof body?.token === 'string' ? body.token.trim() : '';
         if (!TOKEN_RE.test(token)) {
-          return json({ error: '密钥需为 20–60 位数字或字母' }, 400);
+          return json({ error: '旧密钥需为 20–60 位数字或字母' }, 400);
         }
-
-        const hash = await sha256Hex(token);
-        const row = await store.findByHash(hash);
-        if (!row) {
-          return json({ error: '密钥未注册，请检查或先注册' }, 404);
+        const hash = await resolveAccountHash(store, token);
+        const row = hash ? await store.findByHash(hash) : null;
+        if (!hash || !row) {
+          return json({ error: '这个密钥对应的账号不存在' }, 404);
         }
-
         const { rawParsed, record } = parseStateJson(row.stateJson);
         const resolved = await resolveLinkedTasksForAccount(store, hash, record, rawParsed);
         return json({
           ok: true,
           state: resolved.rawParsed,
-          updatedAt: resolved.updatedAt ?? row.updatedAt
+          updatedAt: resolved.updatedAt ?? row.updatedAt,
+          sessionToken: token,
+          username: row.username
         });
+      }
+
+      if (url.pathname === '/api/auth/bind' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        if (loaded.account.username) {
+          return json({ error: `已绑定用户名「${loaded.account.username}」` }, 409);
+        }
+        const body = await readJsonBody(request);
+        const cred = validateCredentials(
+          typeof body?.username === 'string' ? body.username : '',
+          typeof body?.password === 'string' ? body.password : ''
+        );
+        if (cred.error) return json({ error: cred.error }, 400);
+        const username = cred.username;
+        if (await store.findByUsernameLower(username.toLowerCase())) {
+          return json({ error: '这个用户名已被占用，换一个试试' }, 409);
+        }
+        try {
+          await store.bindCredentials(
+            loaded.account.hash,
+            username,
+            await hashPassword(String(body?.password ?? ''))
+          );
+        } catch {
+          return json({ error: '这个用户名已被占用，换一个试试' }, 409);
+        }
+        return json({ ok: true, username });
+      }
+
+      if (url.pathname === '/api/auth/reset-token' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        await store.setLegacyTokenDisabled(loaded.account.hash);
+        await store.deleteSessions(loaded.account.hash);
+        const sessionToken = await createSession(store, loaded.account.hash);
+        return json({ ok: true, sessionToken });
       }
 
       if (url.pathname === '/api/state' && request.method === 'GET') {
@@ -362,13 +578,14 @@ export default {
         return json({
           ok: true,
           state: resolved.rawParsed,
-          updatedAt: resolved.updatedAt ?? loaded.account.updatedAt
+          updatedAt: resolved.updatedAt ?? loaded.account.updatedAt,
+          username: loaded.account.username
         });
       }
 
       if (url.pathname === '/api/public-tasks' && request.method === 'GET') {
         const token = readToken(request);
-        const viewerHash = TOKEN_RE.test(token) ? await sha256Hex(token) : '';
+        const viewerHash = (await resolveAccountHash(store, token)) ?? '';
         const rows = await store.listPublicTasks();
         const tasks = [];
         for (const row of rows) {
@@ -484,7 +701,10 @@ export default {
           return json({ error: '缺少有效的状态数据' }, 400);
         }
 
-        const hash = await sha256Hex(token);
+        const hash = await resolveAccountHash(store, token);
+        if (!hash) {
+          return json({ error: '登录已失效，请重新登录' }, 401);
+        }
         const saved = await saveAuthedState(store, hash, rawState as Record<string, unknown>);
         if (saved.response) return saved.response;
 

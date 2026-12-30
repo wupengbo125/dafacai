@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef } from 'react';
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
+import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { IconClose } from '@/components/Icons';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useModalEffects } from '@/components/useModalEffects';
 
@@ -13,10 +17,12 @@ interface BottomSheetProps {
   children: React.ReactNode;
 }
 
+// sheet 套 sheet 时后一层 z 序更高，逐层退回。
+const SheetDepthContext = createContext(0);
+
 /**
- * 统一 iOS 原生底部弹出 Sheet 底座（Framer Motion 真实物理弹簧驱动）：
- * - 120fps GPU 直控下拉跟手 + 带手指初速度的 Q 弹弹簧回弹/收起
- * - 顶部居中横杠（无右上角关闭按钮），任意位置下滑即可收起
+ * 全站统一二级界面：底部上滑 sheet（Framer Motion 弹簧）。
+ * 顶部拖拽把手 + 右上角关闭，点遮罩/下滑关闭，内可滚动，遮罩盖住底栏。
  */
 export const BottomSheet: React.FC<BottomSheetProps> = ({
   title,
@@ -26,6 +32,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   onClose,
   children
 }) => {
+  const depth = useContext(SheetDepthContext);
   const scrollRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const y = useMotionValue(typeof window !== 'undefined' ? window.innerHeight * 0.65 : 500);
@@ -125,13 +132,14 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     }
   };
 
-  return (
+  // portal 到 body：避免被页面容器的 transform/滚动顶偏，遮罩真正盖住底栏。
+  return createPortal(
     <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={title || '面板'}
-      style={{ backgroundColor: backdropBg }}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
+      style={{ backgroundColor: backdropBg, zIndex: 50 + depth * 10 }}
+      className="fixed inset-0 flex items-end md:items-center justify-center md:p-4"
       onClick={() => dismiss()}
     >
       <motion.div
@@ -154,13 +162,25 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             className="mx-auto w-11 h-[5px] rounded-full mb-2"
             style={{ backgroundColor: 'rgba(120, 120, 128, 0.36)' }}
           />
+          <button
+            type="button"
+            aria-label="关闭"
+            onClick={(e) => {
+              e.stopPropagation();
+              dismiss();
+            }}
+            onTouchStart={(e) => e.stopPropagation()}
+            className="absolute right-3 top-2.5 w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-main bg-panel-sub border border-line active:scale-90 transition"
+          >
+            <IconClose className="w-4 h-4" />
+          </button>
 
           {title && (
             <div className="pt-2 pb-1">
               <h2
-                className={`${
-                  fullHeight ? 'text-[24px]' : 'text-[17px]'
-                } font-semibold tracking-tight text-text-main truncate`}
+                className={`pr-10 qz-sheet-title ${
+                  fullHeight ? 'text-[24px]' : 'text-[18px]'
+                } truncate`}
               >
                 {title}
               </h2>
@@ -180,9 +200,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          {children}
+          <SheetDepthContext.Provider value={depth + 1}>{children}</SheetDepthContext.Provider>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 };

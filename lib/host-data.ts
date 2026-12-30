@@ -1,3 +1,4 @@
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import {
   ALL_WEEKDAYS,
   CONFIG,

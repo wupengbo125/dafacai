@@ -12,3 +12,7 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "dafacai"
 database_id = "e3e4544e-291e-413e-847c-9e2591c0199e"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "dafacai-media"

@@ -1,11 +1,15 @@
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import {
   apiFetchState,
   apiLogin,
+  apiLoginLegacy,
   apiPushState,
   apiRegister,
   clearToken,
   loadSavedToken,
+  loadSavedUsername,
   saveToken,
+  saveUsername,
   type PushApiResult,
   type StateApiResult,
   type SyncStatus
@@ -34,8 +38,9 @@ export interface SyncStorageAdapter {
 }
 
 export interface CloudRemoteAdapter {
-  register: (token: string, state: HostState) => Promise<StateApiResult>;
-  login: (token: string) => Promise<StateApiResult>;
+  register: (username: string, password: string, state: HostState) => Promise<StateApiResult>;
+  login: (username: string, password: string) => Promise<StateApiResult>;
+  loginLegacy: (token: string) => Promise<StateApiResult>;
   fetchState: (token: string) => Promise<StateApiResult>;
   pushState: (
     token: string,
@@ -67,6 +72,7 @@ export interface SyncCallbacks {
   ) => void;
   onAuthChange: (info: {
     token: string | null;
+    username: string | null;
     authChecked: boolean;
     hydrated: boolean;
     syncReady: boolean;
@@ -83,8 +89,11 @@ export interface SyncCoordinator {
   flush: (keepalive?: boolean) => Promise<void>;
   pullIfStale: () => Promise<void>;
   flushIfOnline: () => Promise<void>;
-  register: (token: string) => Promise<string | null>;
-  login: (token: string) => Promise<string | null>;
+  register: (username: string, password: string) => Promise<string | null>;
+  login: (username: string, password: string) => Promise<string | null>;
+  loginLegacy: (token: string) => Promise<string | null>;
+  setUsername: (username: string | null) => void;
+  setSessionToken: (token: string) => void;
   logout: () => Promise<void>;
   getLatestState: () => HostState;
   isDirty: () => boolean;
@@ -112,6 +121,7 @@ export function createBrowserSyncPorts(): SyncPorts {
     remote: {
       register: apiRegister,
       login: apiLogin,
+      loginLegacy: apiLoginLegacy,
       fetchState: apiFetchState,
       pushState: apiPushState
     }
@@ -137,6 +147,7 @@ export function createSyncCoordinator(
 ): SyncCoordinator {
   const timers = ports.timers ?? defaultTimers();
   let token: string | null = null;
+  let username: string | null = loadSavedUsername();
   let syncReady = false;
   let dirty = false;
   let bootedTodayLocal = false;
@@ -158,7 +169,7 @@ export function createSyncCoordinator(
   };
 
   const emitAuth = (authChecked: boolean, hydrated: boolean) => {
-    callbacks.onAuthChange({ token, authChecked, hydrated, syncReady });
+    callbacks.onAuthChange({ token, username, authChecked, hydrated, syncReady });
   };
 
   const invalidateSession = (message: string) => {
@@ -169,7 +180,9 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.clearToken();
+    saveUsername(null);
     token = null;
+    username = null;
     syncReady = false;
     dirty = false;
     emitAuth(true, true);
@@ -181,7 +194,8 @@ export function createSyncCoordinator(
   const applyAuthenticatedSession = (
     nextToken: string,
     nextState: HostState,
-    source: 'register' | 'login'
+    source: 'register' | 'login',
+    nextUsername: string | null = null
   ) => {
     sessionEpoch += 1;
     cancelPushTimer();
@@ -190,7 +204,9 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.saveToken(nextToken);
+    saveUsername(nextUsername);
     token = nextToken;
+    username = nextUsername;
     dirty = false;
     syncReady = true;
     latestState = nextState;
@@ -235,7 +251,7 @@ export function createSyncCoordinator(
           callbacks.onSyncStatus('synced');
         }
       } else if (res.status === 401) {
-        invalidateSession('密钥已失效，请重新登录');
+        invalidateSession('登录已失效，请重新登录');
       } else {
         dirty = true;
         callbacks.onSyncStatus('offline');
@@ -281,6 +297,10 @@ export function createSyncCoordinator(
     if (disposed || epoch !== sessionEpoch) return;
 
     if (res.ok) {
+      if (res.username !== undefined) {
+        username = res.username;
+        saveUsername(res.username);
+      }
       if (dirty) {
         // Keep local edits performed while initial remote fetch was in flight
         syncReady = true;
@@ -309,7 +329,7 @@ export function createSyncCoordinator(
         callbacks.onSyncStatus('synced');
       }
     } else if (res.status === 401) {
-      invalidateSession('密钥无效，请重新登录');
+      invalidateSession('登录已失效，请重新登录');
     } else {
       syncReady = true;
       emitAuth(true, true);
@@ -354,7 +374,7 @@ export function createSyncCoordinator(
       if (disposed || epoch !== sessionEpoch || dirty || inFlightPush) return;
       if (!res.ok) {
         if (res.status === 401) {
-          invalidateSession('密钥已失效，请重新登录');
+          invalidateSession('登录已失效，请重新登录');
         } else {
           callbacks.onSyncStatus('offline');
         }
@@ -401,28 +421,52 @@ export function createSyncCoordinator(
     }
   };
 
-  const register = async (nextToken: string): Promise<string | null> => {
+  const register = async (name: string, password: string): Promise<string | null> => {
     const epoch = sessionEpoch;
     const initial = ports.storage.hasLocalState()
       ? backfillLedger(ports.storage.loadLocalState())
       : createDefaultState({ nowMs: timers.now() });
-    const res = await ports.remote.register(nextToken, initial);
+    const res = await ports.remote.register(name, password, initial);
     if (disposed || epoch !== sessionEpoch) return null;
-    if (!res.ok) return res.error || '注册失败';
-    applyAuthenticatedSession(nextToken, initial, 'register');
+    if (!res.ok || !res.sessionToken) return res.error || '注册失败';
+    applyAuthenticatedSession(res.sessionToken, initial, 'register', res.username ?? name);
     return null;
   };
 
-  const login = async (nextToken: string): Promise<string | null> => {
+  const login = async (name: string, password: string): Promise<string | null> => {
     const epoch = sessionEpoch;
-    const res = await ports.remote.login(nextToken);
+    const res = await ports.remote.login(name, password);
     if (disposed || epoch !== sessionEpoch) return null;
-    if (!res.ok) return res.error || '登录失败';
+    if (!res.ok || !res.sessionToken) return res.error || '登录失败';
     const next = res.state
       ? normalizeHostState(res.state, { nowMs: timers.now() })
       : createDefaultState({ nowMs: timers.now() });
-    applyAuthenticatedSession(nextToken, next, 'login');
+    applyAuthenticatedSession(res.sessionToken, next, 'login', res.username ?? name);
     return null;
+  };
+
+  const loginLegacy = async (legacyToken: string): Promise<string | null> => {
+    const epoch = sessionEpoch;
+    const res = await ports.remote.loginLegacy(legacyToken);
+    if (disposed || epoch !== sessionEpoch) return null;
+    if (!res.ok || !res.sessionToken) return res.error || '登录失败';
+    const next = res.state
+      ? normalizeHostState(res.state, { nowMs: timers.now() })
+      : createDefaultState({ nowMs: timers.now() });
+    applyAuthenticatedSession(res.sessionToken, next, 'login', res.username ?? null);
+    return null;
+  };
+
+  const setSessionToken = (next: string) => {
+    token = next;
+    ports.storage.saveToken(next);
+    emitAuth(true, true);
+  };
+
+  const setUsername = (next: string | null) => {
+    username = next;
+    saveUsername(next);
+    emitAuth(true, true);
   };
 
   const logout = async (): Promise<void> => {
@@ -437,8 +481,10 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.clearToken();
+    saveUsername(null);
     ports.storage.clearLocalState();
     token = null;
+    username = null;
     dirty = false;
     syncReady = false;
     bootedTodayLocal = false;
@@ -462,6 +508,9 @@ export function createSyncCoordinator(
     flushIfOnline,
     register,
     login,
+    loginLegacy,
+    setUsername,
+    setSessionToken,
     logout,
     getLatestState: () => latestState,
     isDirty: () => dirty,

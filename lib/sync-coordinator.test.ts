@@ -40,8 +40,9 @@ function makeHarness(opts: {
   };
 
   const remote: CloudRemoteAdapter = {
-    register: vi.fn(async (_t, s) => ({ ok: true, state: s, updatedAt: now })),
-    login: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
+    register: vi.fn(async (_u, _p, s) => ({ ok: true, state: s, updatedAt: now, sessionToken: 'S'.repeat(28) })),
+    login: vi.fn(async () => ({ ok: true, state: null, updatedAt: now, sessionToken: 'S'.repeat(28) })),
+    loginLegacy: vi.fn(async (tok: string) => ({ ok: true, state: null, updatedAt: now, sessionToken: tok })),
     fetchState: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
     pushState: vi.fn(async () => ({ ok: true, updatedAt: now })),
     ...opts.remote
@@ -102,6 +103,7 @@ describe('SyncCoordinator ports & adapters', () => {
     expect(h.remote.fetchState).not.toHaveBeenCalled();
     expect(h.events.auth.at(-1)).toEqual({
       token: null,
+      username: null,
       authChecked: true,
       hydrated: true,
       syncReady: false
@@ -407,10 +409,12 @@ describe('SyncCoordinator ports & adapters', () => {
       savedToken: 'A'.repeat(28),
       remote: {
         fetchState: fetchMock,
-        login: vi.fn(async (tok: string) => ({
+        loginLegacy: vi.fn(async (tok: string) => ({
           ok: true,
           state: tok === 'B'.repeat(28) ? stateB : stateC,
-          updatedAt: NOW_MS
+          updatedAt: NOW_MS,
+          sessionToken: tok,
+          username: null
         })),
         pushState: vi.fn(() => pushBPromise)
       }
@@ -419,7 +423,7 @@ describe('SyncCoordinator ports & adapters', () => {
     // 1. Account A hydrate is in-flight -> logout -> login Account B
     const hydrateA = h.coordinator.hydrate();
     await h.coordinator.logout();
-    expect(await h.coordinator.login('B'.repeat(28))).toBeNull();
+    expect(await h.coordinator.loginLegacy('B'.repeat(28))).toBeNull();
 
     // Stale Account A hydrate resolves late -> must not overwrite Account B
     resolveHydrateA({ ok: true, state: stateA, updatedAt: NOW_MS });
@@ -435,7 +439,7 @@ describe('SyncCoordinator ports & adapters', () => {
     const pushB = h.coordinator.flush(false);
 
     await h.coordinator.logout();
-    expect(await h.coordinator.login('C'.repeat(28))).toBeNull();
+    expect(await h.coordinator.loginLegacy('C'.repeat(28))).toBeNull();
 
     // Stale Account B pull (with old data) & push (with 401) resolve late -> must not pollute or invalidate Account C
     resolvePullB({ ok: true, state: stateB, updatedAt: NOW_MS + 3_000 });

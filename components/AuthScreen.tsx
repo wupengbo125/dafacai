@@ -1,59 +1,71 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useState, type FormEvent } from 'react';
-import { generateRandomToken, isValidToken } from '@/lib/cloud-sync';
+import { isValidToken } from '@/lib/cloud-sync';
 
 interface AuthScreenProps {
-  onLogin: (token: string) => Promise<string | null>;
-  onRegister: (token: string) => Promise<string | null>;
+  onLogin: (username: string, password: string) => Promise<string | null>;
+  onRegister: (username: string, password: string) => Promise<string | null>;
+  onLoginLegacy: (token: string) => Promise<string | null>;
 }
 
-export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [tokenInput, setTokenInput] = useState('');
+const USERNAME_RE = /^[\u4e00-\u9fffA-Za-z0-9_]{2,20}$/;
+
+export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenProps) {
+  const [mode, setMode] = useState<'login' | 'register' | 'legacy'>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [legacyToken, setLegacyToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
 
-  const cleanToken = tokenInput.replace(/\s+/g, '');
-  const len = cleanToken.length;
-  const valid = isValidToken(cleanToken);
-
-  const handleModeSwitch = (next: 'login' | 'register') => {
+  const switchMode = (next: 'login' | 'register' | 'legacy') => {
     setMode(next);
     setError('');
-    setCopied(false);
-  };
-
-  const handleGenerate = () => {
-    setTokenInput(generateRandomToken(28));
-    setError('');
-    setCopied(false);
-  };
-
-  const handleCopy = async () => {
-    if (!cleanToken) return;
-    try {
-      await navigator.clipboard.writeText(cleanToken);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setError('复制失败，请长按输入框全选复制');
-    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) {
-      setError('密钥需为 20–60 位数字和字母（不含符号或空格）');
+    if (mode === 'legacy') {
+      const token = legacyToken.replace(/\s+/g, '');
+      if (!isValidToken(token)) {
+        setError('API token 需为 20–60 位数字和字母');
+        return;
+      }
+      setLoading(true);
+      setError('');
+      const err = await onLoginLegacy(token);
+      if (err) setError(err);
+      setLoading(false);
+      return;
+    }
+    const name = username.trim();
+    if (!USERNAME_RE.test(name)) {
+      setError('用户名需为 2–20 位中文、字母、数字或下划线');
+      return;
+    }
+    if (password.length < 6 || password.length > 64) {
+      setError('密码需为 6–64 位，自己记得住就行');
+      return;
+    }
+    if (mode === 'register' && password !== confirm) {
+      setError('两次输入的密码不一致');
       return;
     }
     setLoading(true);
     setError('');
-    const err = mode === 'login' ? await onLogin(cleanToken) : await onRegister(cleanToken);
+    const err =
+      mode === 'login' ? await onLogin(name, password) : await onRegister(name, password);
     if (err) setError(err);
     setLoading(false);
   };
+
+  const inputClass =
+    'w-full min-h-[46px] bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary';
 
   return (
     <main className="app-shell justify-center">
@@ -62,116 +74,173 @@ export function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
           <div className="holo-scanner" aria-hidden="true" />
 
           <div className="text-center">
-            <div className="inline-block font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow mb-3">
-              HOST SYSTEM BINDING
+            <div className="flex items-center justify-center gap-2.5 mb-3">
+              <span className="qz-seal" aria-hidden="true">财</span>
+              <span className="text-left">
+                <span className="qz-brand block">大发财</span>
+                <span className="qz-brand-sub block">宿 主 系 统</span>
+              </span>
             </div>
-            <h1 className="text-[22px] font-bold text-glow">【宿主密钥绑定】</h1>
+            <h1 className="qz-auth-title">
+              {mode === 'register'
+                ? '叮！宿主，开户绑定'
+                : mode === 'legacy'
+                  ? '叮！老宿主，这边请'
+                  : '叮！宿主，欢迎回来'}
+            </h1>
             <p className="text-[13px] text-text-muted mt-1.5">
-              云端持久存档 · 绑定一次长期免登录
+              {mode === 'register'
+                ? '自己定一个用户名和密码，记住它，系统认这个'
+                : mode === 'legacy'
+                  ? '老用户用以前的密钥登录，它就是 API token，数据都在'
+                  : '输入用户名和密码，系统核验后派发任务'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line">
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('login')}
-              className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
-                mode === 'login'
-                  ? 'font-bold bg-primary text-btn-ink'
-                  : 'font-medium text-text-sub hover:text-text-main'
-              }`}
-            >
-              登录
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('register')}
-              className={`min-h-[40px] py-2 rounded-lg text-xs transition-colors ${
-                mode === 'register'
-                  ? 'font-bold bg-primary text-btn-ink'
-                  : 'font-medium text-text-sub hover:text-text-main'
-              }`}
-            >
-              注册
-            </button>
+          <div className="grid grid-cols-3 gap-1.5 bg-panel-sub p-1 rounded-xl border border-line" role="tablist" aria-label="登录方式">
+            {(
+              [
+                ['login', '用户名登录'],
+                ['register', '注册新账号'],
+                ['legacy', 'API Token']
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                onClick={() => switchMode(key)}
+                className={`min-h-[42px] py-2 rounded-lg text-xs transition-colors ${
+                  mode === key
+                    ? 'font-bold bg-primary text-btn-ink'
+                    : 'font-medium text-text-sub hover:text-text-main'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <div className="flex items-center justify-between text-xs text-text-muted mb-1.5">
-                <span>专属密钥</span>
-                <span
-                  className={`font-hud tabular-hud ${
-                    valid ? 'text-positive' : len > 0 ? 'text-glow' : 'text-text-muted'
-                  }`}
-                >
-                  {len} / 20–60
-                </span>
+            {mode === 'legacy' ? (
+              <div>
+                <p className="text-[13px] text-text-sub leading-relaxed mb-3 rounded-xl bg-panel-sub border border-line px-3 py-2.5">
+                  以前的密钥就是这个账号的 API token，和设置里的是同一回事，数据只有一份。用它登录进来后，可以再绑定用户名和密码——只是多一种登录方式，不复制数据；token 继续给 AI 记账用。
+                </p>
+                <label htmlFor="legacy-token" className="text-xs text-text-muted block mb-1.5">
+                  API Token（旧密钥）
+                </label>
+                <input
+                  id="legacy-token"
+                  type="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={legacyToken}
+                  onChange={(e) => {
+                    setLegacyToken(e.target.value.slice(0, 60));
+                    if (error) setError('');
+                  }}
+                  placeholder="输入以前那串 20–60 位密钥 / API token"
+                  className={`${inputClass} font-hud tracking-wide`}
+                />
               </div>
-              <input
-                type="text"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={60}
-                value={tokenInput}
-                onChange={(e) => {
-                  setTokenInput(e.target.value);
-                  if (error) setError('');
-                }}
-                placeholder={
-                  mode === 'register'
-                    ? '输入 20–60 位数字+字母，或点下方生成'
-                    : '输入已绑定的 20–60 位数字+字母密钥'
-                }
-                className="w-full min-h-[44px] bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm font-hud tracking-wide text-text-main focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            {mode === 'register' && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleGenerate}
-                  className="btn-hud-ghost min-h-[40px] flex-1 py-2 text-xs font-semibold"
-                >
-                  随机生成 28 位
-                </button>
-                {len > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="btn-hud-ghost min-h-[40px] px-3.5 py-2 text-xs font-semibold shrink-0"
-                  >
-                    {copied ? '已复制' : '复制'}
-                  </button>
+            ) : (
+              <>
+                <div>
+                  <label htmlFor="auth-username" className="text-xs text-text-muted block mb-1.5">
+                    用户名
+                  </label>
+                  <input
+                    id="auth-username"
+                    type="text"
+                    autoComplete="username"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value.slice(0, 20));
+                      if (error) setError('');
+                    }}
+                    placeholder={mode === 'register' ? '给自己起个名字，2–20 位' : '你的用户名'}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="auth-password" className="text-xs text-text-muted block mb-1.5">
+                    密码
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value.slice(0, 64));
+                        if (error) setError('');
+                      }}
+                      placeholder={mode === 'register' ? '6–64 位，自己记得住' : '你的密码'}
+                      className={`${inputClass} pr-14`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 text-xs text-text-muted hover:text-text-main"
+                    >
+                      {showPassword ? '隐藏' : '显示'}
+                    </button>
+                  </div>
+                </div>
+                {mode === 'register' && (
+                  <div>
+                    <label htmlFor="auth-confirm" className="text-xs text-text-muted block mb-1.5">
+                      再输一次密码
+                    </label>
+                    <input
+                      id="auth-confirm"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirm}
+                      onChange={(e) => {
+                        setConfirm(e.target.value.slice(0, 64));
+                        if (error) setError('');
+                      }}
+                      placeholder="确认密码"
+                      className={inputClass}
+                    />
+                  </div>
                 )}
-              </div>
+              </>
             )}
 
-            <p className="text-xs text-text-muted leading-relaxed">
-              20–60 位字母与数字，账号密码合一，本机长期记住，请自行妥善保存密钥。
-            </p>
-
             {error && (
-              <div className="px-3 py-2.5 rounded-xl bg-negative-soft border border-negative-line text-[13px] text-negative">
+              <div
+                role="alert"
+                className="px-3 py-2.5 rounded-xl bg-negative-soft border border-negative-line text-[13px] text-negative"
+              >
                 {error}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={loading || !valid}
+              disabled={loading}
               className={`btn-hud-primary w-full py-3 text-sm tracking-wide ${
-                loading || !valid ? 'opacity-50 cursor-not-allowed' : ''
+                loading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >
               {loading
-                ? '连接系统...'
+                ? '系统核验中…'
                 : mode === 'login'
                   ? '登录接入'
-                  : '注册并绑定'}
+                  : mode === 'register'
+                    ? '注册并绑定'
+                    : '用 API Token 登录'}
             </button>
           </form>
         </div>

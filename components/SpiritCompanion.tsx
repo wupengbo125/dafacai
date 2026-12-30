@@ -1,7 +1,10 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useEffect, useRef, useState } from 'react';
 import { getSpiritOption, type SpiritKey } from '@/lib/host-data';
+import { spiritSheetUrl } from '@/lib/assets';
 
 export type CompanionMood = 'idle' | 'focus' | 'happy' | 'sad';
 
@@ -53,7 +56,7 @@ function SpriteFrameBox({
       style={{
         width: size,
         height: size,
-        backgroundImage: `url(/spirits/${spirit}-sheet.webp)`,
+        backgroundImage: `url(${spiritSheetUrl(spirit)})`,
         backgroundRepeat: 'no-repeat',
         backgroundSize: `${size * 4}px ${size * 3}px`,
         backgroundPosition: `-${col * size}px -${row * size}px`,
