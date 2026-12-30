@@ -218,7 +218,9 @@ body {
 .app-shell-fixed {
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 640px) {
@@ -1294,12 +1296,11 @@ html[data-mode="dark"] .rarity-pill-mythic {
   max-height: 240px;
 }
 
-/* Built-in transparent line-art demos adapt seamlessly to dark and light themes */
-.task-demo-ink {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95);
+/* Demo stage is always light paper: line-art demos never invert in dark mode */
+.task-media-paper {
+  background: #f7f3ea !important;
 }
-html[data-mode="light"] .task-demo-ink,
-body[data-mode="light"] .task-demo-ink {
+.task-demo-ink {
   filter: none;
 }
 

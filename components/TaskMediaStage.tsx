@@ -105,7 +105,7 @@ export function TaskMediaStage({
       <div
         data-no-dbltap
         onClick={togglePlay}
-        className={`relative w-full overflow-hidden rounded-xl border border-line bg-panel-sub/45 select-none cursor-pointer ${
+        className={`relative w-full overflow-hidden rounded-xl border border-line task-media-paper select-none cursor-pointer ${
           centered ? 'max-w-[300px] mx-auto' : ''
         } ${className}`}
       >
@@ -150,7 +150,7 @@ export function TaskMediaStage({
   return (
     <div
       data-no-dbltap
-      className={`relative w-full overflow-hidden rounded-xl border border-line/70 bg-panel-sub/40 select-none ${
+      className={`relative w-full overflow-hidden rounded-xl border border-line/70 task-media-paper select-none ${
         centered ? 'max-w-[300px] mx-auto' : ''
       } ${className}`}
     >

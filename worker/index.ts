@@ -53,15 +53,11 @@ export interface Env {
   MEDIA_BUCKET?: R2BucketLike;
 }
 
-const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' | 'video' }> = {
+const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
+// Demos are animated images only (GIF / animated WebP); video uploads are rejected.
+const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' }> = {
   'image/gif': { ext: 'gif', kind: 'image' },
-  'image/webp': { ext: 'webp', kind: 'image' },
-  'image/png': { ext: 'png', kind: 'image' },
-  'image/jpeg': { ext: 'jpg', kind: 'image' },
-  'video/mp4': { ext: 'mp4', kind: 'video' },
-  'video/webm': { ext: 'webm', kind: 'video' },
-  'video/quicktime': { ext: 'mov', kind: 'video' }
+  'image/webp': { ext: 'webp', kind: 'image' }
 };
 
 const TOKEN_RE = /^[A-Za-z0-9]{20,60}$/;
@@ -622,18 +618,18 @@ export default {
         const rawType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
         const meta = ALLOWED_MEDIA_MIME[rawType];
         if (!meta) {
-          return json({ error: '仅支持图片、动图或 MP4/WebM 视频' }, 415);
+          return json({ error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB' }, 415);
         }
         const lenHeader = Number(request.headers.get('Content-Length') || '0');
         if (lenHeader > MAX_MEDIA_BYTES) {
-          return json({ error: '文件不能超过 5MB' }, 413);
+          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）' }, 413);
         }
         const buf = await request.arrayBuffer();
         if (buf.byteLength === 0) {
           return json({ error: '文件内容为空' }, 400);
         }
         if (buf.byteLength > MAX_MEDIA_BYTES) {
-          return json({ error: '文件不能超过 5MB' }, 413);
+          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）' }, 413);
         }
         const key = `${loaded.account.hash.slice(0, 12)}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${meta.ext}`;
         await env.MEDIA_BUCKET.put(key, buf, {
