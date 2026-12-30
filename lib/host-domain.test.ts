@@ -321,7 +321,7 @@ describe('eligibility invariant, mistakes & ledger transitions', () => {
     const edited = editLedgerEntry(added.state, added.entry.id, { title: '外快修正', amount: -300 });
     expect(edited).not.toBeNull();
     expect(edited!.state.coins).toBe(200);
-    expect(edited!.state.style).toBe('mist'); // downgraded because 200 < 300
+    expect(edited!.state.style).toBe('qianzhuang'); // downgraded because 200 < 300
 
     const deleted = deleteLedgerEntry(edited!.state, added.entry.id);
     expect(deleted).not.toBeNull();
@@ -363,6 +363,19 @@ describe('Worker record helpers & normalization parity', () => {
     const deleted = deleteLedgerEntryOnRecord(added.state, added.entry.id);
     expect(deleted).not.toBeNull();
     expect(deleted!.coins).toBe(10_000);
+  });
+
+  it('falls back to qianzhuang when stored style is locked at current coins', () => {
+    const normalized = normalizeHostState(
+      { coins: 0, completed: 0, style: 'lab_canola' },
+      { nowMs: MON_10_00_CN, rng: () => 0 }
+    );
+    expect(normalized.style).toBe('qianzhuang');
+    const unlocked = normalizeHostState(
+      { coins: 500, style: 'lab_canola' },
+      { nowMs: MON_10_00_CN, rng: () => 0 }
+    );
+    expect(unlocked.style).toBe('lab_canola');
   });
 
   it('does not coerce null timer.endsAt or rerollLockedId to 0 during normalization', () => {
@@ -1212,7 +1225,7 @@ describe('system inactive-day mistake & automatic settlement', () => {
     const state = makeState({
       coins: 350,
       streak: 5,
-      style: 'lab_canola', // requires 300 -> drops to 250 so downgrades to mist
+      style: 'lab_canola', // requires 300 -> drops to 250 so downgrades to qianzhuang
       lastActivityCheckDate: '2026-12-13',
       ledger: [{ id: 1, title: '刷短视频', amount: -30, at: '2026-12-13 21:00', mistakeId: 2 }]
     });
@@ -1222,7 +1235,7 @@ describe('system inactive-day mistake & automatic settlement', () => {
     expect(res.totalPenalty).toBe(100);
     expect(res.state.coins).toBe(250);
     expect(res.state.streak).toBe(0);
-    expect(res.state.style).toBe('mist');
+    expect(res.state.style).toBe('qianzhuang');
     expect(res.eligibility.styleDowngradedFrom).toBe('lab_canola');
     expect(res.state.lastActivityCheckDate).toBe('2026-12-14');
 

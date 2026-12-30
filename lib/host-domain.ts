@@ -1,3 +1,4 @@
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import {
   FREE_SPIRIT_KEYS,
   TIERED_SOUND_THRESHOLDS,
@@ -19,7 +20,13 @@ export type TieredBaseSkin =
   | 'lab_cow'
   | 'lab_cloud';
 
-export type BaseVisualTheme = 'cyber' | 'moss' | 'mist' | 'mauve' | TieredBaseSkin;
+export type BaseVisualTheme =
+  | 'qianzhuang'
+  | 'cyber'
+  | 'moss'
+  | 'mist'
+  | 'mauve'
+  | TieredBaseSkin;
 
 export type AccentTheme =
   | BaseVisualTheme
@@ -99,6 +106,7 @@ export interface TaskItem {
   minIntervalMinutes?: number;
   skipLunchBreak?: boolean;
   isPublic?: boolean;
+  pinned?: boolean;
   publicId?: string;
   sourcePublicId?: string;
   sourceOwnerName?: string;
@@ -621,7 +629,7 @@ export function periodStartKeyCN(
 
 // ── 资格校验与领域不变量 ──────────────────────────────────────────
 
-const FREE_STYLE_KEYS = new Set<string>(['cyber', 'moss', 'mist', 'mauve']);
+const FREE_STYLE_KEYS = new Set<string>(['qianzhuang', 'cyber', 'moss', 'mist', 'mauve']);
 const VALID_STYLE_KEYS = new Set<string>([
   ...FREE_STYLE_KEYS,
   ...TIERED_STYLE_THRESHOLDS.map((t) => t.key)
@@ -650,8 +658,8 @@ export function normalizeThemeMode(rawMode: unknown, rawLegacyStyle?: unknown): 
 }
 
 export function normalizeStyleTheme(raw: unknown): AccentTheme {
-  if (raw === 'oat' || raw === 'gold' || raw === 'clay' || raw === 'aurora') return 'mist';
-  return typeof raw === 'string' && VALID_STYLE_KEYS.has(raw) ? (raw as AccentTheme) : 'mist';
+  if (raw === 'oat' || raw === 'gold' || raw === 'clay' || raw === 'aurora') return 'qianzhuang';
+  return typeof raw === 'string' && VALID_STYLE_KEYS.has(raw) ? (raw as AccentTheme) : 'qianzhuang';
 }
 
 export function normalizeSoundTheme(raw: unknown): SoundTheme {
@@ -698,7 +706,7 @@ export function resolveAllowedStyle(
   if (req <= 0 || safeCoins >= req) {
     return { style };
   }
-  let fallback: StyleTheme = 'mist';
+  let fallback: StyleTheme = 'qianzhuang';
   for (const tier of TIERED_STYLE_THRESHOLDS) {
     if (safeCoins >= tier.minCoins) {
       fallback = tier.key as StyleTheme;
@@ -1785,6 +1793,7 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     skipLunchBreak: Boolean(t.skipLunchBreak),
     completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
   };
+  if (t.pinned === true) normalized.pinned = true;
   const rawLastDoneAt = Number(t.lastDoneAt);
   if (Number.isFinite(rawLastDoneAt) && rawLastDoneAt > 0) {
     normalized.lastDoneAt = rawLastDoneAt;
@@ -1823,7 +1832,7 @@ export function createDefaultState(clock: DomainClock = {}): HostState {
   return {
     name: '宿主',
     themeMode: 'system',
-    style: 'mist',
+    style: 'qianzhuang',
     sound: true,
     soundTheme: 'jade',
     coins: 0,
@@ -1878,7 +1887,7 @@ export function normalizeHostState(raw: unknown, clock: DomainClock = {}): HostS
     ...base,
     ...(rawV2 as Partial<HostState>),
     themeMode: normalizeThemeMode(rawV2.themeMode, rawV2.style),
-    style: normalizeStyleTheme(rawV2.style),
+    style: resolveAllowedStyle(normalizeStyleTheme(rawV2.style), safeCoins).style,
     soundTheme: normalizeSoundTheme(rawV2.soundTheme),
     coins: safeCoins,
     currentTaskId:

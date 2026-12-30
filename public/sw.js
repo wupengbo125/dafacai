@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dafacai-shell-v2';
+const CACHE_NAME = 'dafacai-shell-v3';
 const SHELL_URL = '/';
 const SHELL_REFRESH_DELAY_MS = 2500;
 const SHELL_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -167,11 +167,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. HTML navigation: pure Cache-First return, then deferred & throttled background refresh
+  // 1. HTML navigation: network-first (short timeout) so a fresh deploy shows
+  // immediately; fall back to the cached shell only when offline/slow.
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
         const cached = await cache.match(SHELL_URL);
+        try {
+          const fresh = await Promise.race([
+            refreshAppShell(),
+            new Promise((resolve) => setTimeout(() => resolve(null), 3500)),
+          ]);
+          if (fresh) return fresh;
+        } catch {
+          // fall through to cache
+        }
         if (cached) {
           event.waitUntil(scheduleDeferredShellRefresh());
           return cached;
@@ -179,7 +190,7 @@ self.addEventListener('fetch', (event) => {
         const fresh = await refreshAppShell().catch(() => null);
         if (fresh) return fresh;
         return fetch(request);
-      })
+      })()
     );
     return;
   }

@@ -1,0 +1,17 @@
+# Preview deployment for the qianzhuang skin branch.
+# Deploys to a SEPARATE Worker (dafacai-qianzhuang) with its own D1 database.
+# Never point this at the production Worker (dafacai) or production D1.
+name = "dafacai-qianzhuang"
+main = "worker/index.ts"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./out"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dafacai-qianzhuang-preview"
+database_id = "fb44f175-1632-4d5f-8df7-e89b6837d2cb"

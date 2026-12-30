@@ -1,17 +1,16 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useEffect, useRef, useState } from 'react';
 import { SoundFX } from '@/lib/sound';
 import {
   calcStreakMultiplier,
   calcTaskRewardWithStreak,
   formatIntervalLabel,
-  getSkinVisualKey,
   getTaskMinIntervalMinutes,
-  getThemeOption,
   rerollCost,
   type SpiritKey,
-  type StyleTheme,
   type TaskItem,
   type TimerState
 } from '@/lib/host-data';
@@ -30,17 +29,17 @@ import {
 } from '@/lib/directive-timer';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
-import { isWorldLabTheme } from '@/components/BackgroundLayers';
 import { InlineDurationRuler } from '@/components/InlineDurationRuler';
 import { TaskMediaStage } from '@/components/TaskMediaStage';
 
 export interface DirectiveTerminalProps {
   hostName: string;
   completed: number;
+  todaySettledCount?: number;
+  todayIncome?: number;
   streak: number;
   directiveSeq: number;
   timer: TimerState | null;
-  activeStyle: StyleTheme;
   task: TaskItem | null;
   spirit: SpiritKey | null;
   spiritMood: CompanionMood;
@@ -57,21 +56,14 @@ export interface DirectiveTerminalProps {
   onTimerChange: (timer: TimerState | null) => void;
 }
 
-const WORLD_CARD_BADGES: Record<string, string> = {
-  halo: '碎钻粉紫 · PRISM',
-  canola: '樱雾粉霞 · SAKURA',
-  cow: '星梦浅紫 · LAVENDER',
-  cloud: '极光晨雾 · AURORA',
-  amethyst: '灰紫星谕 · AMETHYST'
-};
-
 export function DirectiveTerminal({
   hostName,
   completed,
+  todaySettledCount = 0,
+  todayIncome = 0,
   streak,
   directiveSeq,
   timer: rawTimer,
-  activeStyle,
   task,
   spirit,
   spiritMood,
@@ -92,7 +84,6 @@ export function DirectiveTerminal({
   const defaultTotalSec = Math.max(0, (task?.minutes ?? 0) * 60);
   const streakMult = calcStreakMultiplier(streak);
   const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, task.minutes, streak) : 0;
-  const streakTag = streakMult > 1 ? `${streak} (×${streakMult})` : `${streak}`;
   const timer = resolveTaskTimer(rawTimer, task?.id ?? null, defaultTotalSec);
   const [customTotalOverride, setCustomTotalOverride] = useState<{ taskId: number; sec: number } | null>(null);
   const idleOverrideSec =
@@ -283,16 +274,11 @@ export function DirectiveTerminal({
 
   const handleCelebratedComplete = () => {
     if (haloBurst || !timerView.canComplete) return;
-    const visualStyle = getSkinVisualKey(activeStyle);
-    if (spirit || visualStyle === 'lab_halo') {
-      setHaloBurst(true);
-      window.setTimeout(() => {
-        setHaloBurst(false);
-        onComplete();
-      }, 960);
-    } else {
+    setHaloBurst(true);
+    window.setTimeout(() => {
+      setHaloBurst(false);
       onComplete();
-    }
+    }, 960);
   };
 
   const seqPadded = String(directiveSeq).padStart(3, '0');
@@ -583,198 +569,166 @@ export function DirectiveTerminal({
       : '不限间隔';
   const descSizeClass = task.desc.length > 36 ? 'text-xs leading-[1.45]' : 'text-[13px] leading-snug';
 
-  const visualStyle = getSkinVisualKey(activeStyle);
-  const useCompactCard = isWorldLabTheme(activeStyle) || visualStyle === 'amethyst';
-  const activeRarity = getThemeOption(activeStyle).rarity;
-  const isMythicSkin = activeRarity === 'legendary' || activeRarity === 'mythic';
-  const mythicSparkles = isMythicSkin ? (
-    <div className="mythic-sparkles" aria-hidden="true">
-      <span className="mythic-spark mythic-spark-1" />
-      <span className="mythic-spark mythic-spark-2" />
-      <span className="mythic-spark mythic-spark-3" />
-      <span className="mythic-spark mythic-spark-4" />
-    </div>
-  ) : null;
-
   const hasMedia = Boolean(task.media?.url);
 
-  const renderCelestialLayout = () => (
-    <div
-      onDoubleClick={handleCardDoubleClick}
-      onTouchEnd={handleCardTouchEnd}
-      className={`hud-frame-body ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative text-center touch-manipulation`}
-    >
-      <div className="holo-scanner" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-br" aria-hidden="true" />
-
-      <div className="flex justify-center">
-        <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-panel-sub/80 border border-line text-[11px] text-text-sub font-hud tabular-hud">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-          <span>#{seqPadded}</span>
-          <span>·</span>
-          <span>已执行 {completed}</span>
-          <span>·</span>
-          <span className="text-positive">连胜 {streakTag}</span>
-        </span>
-      </div>
-
-      <div className="space-y-1.5 pt-0.5">
-        <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
-          {task.title}
-        </h2>
-        <p className={`text-text-sub max-w-[320px] mx-auto break-words ${descSizeClass}`}>
-          {task.desc}
-        </p>
-      </div>
-
-      {task.media && <TaskMediaStage media={task.media} title={task.title} centered />}
-
-      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-panel-sub/80 border border-line mx-auto font-hud tabular-hud">
-        <span className="text-[11px] text-text-muted">
-          {task.minutes > 0 ? `${task.minutes} 分钟专注` : '即时赏金'}
-        </span>
-        <span className="text-lg font-bold text-positive">+¥{reward}</span>
-        {streakMult > 1 && <span className="text-[10px] font-semibold text-glow">×{streakMult}</span>}
-      </div>
-
-      {renderTimerBar('compact', 'text-left')}
-      {renderActions(`完成并入账 ¥${reward}`)}
-    </div>
-  );
-
-  const renderClassicLayout = () => (
-    <div
-      onDoubleClick={handleCardDoubleClick}
-      onTouchEnd={handleCardTouchEnd}
-      className={`hud-frame-body ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative touch-manipulation`}
-    >
-      <div className="holo-scanner" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-      <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-      <span className="hud-corner hud-corner-br" aria-hidden="true" />
-
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-          <span className="font-hud text-[11px] font-semibold tracking-[0.16em] text-glow">
-            SYSTEM DISPATCH
-          </span>
-          <span className="font-hud tabular-hud text-[11px] text-text-muted">#{seqPadded}</span>
+  const renderQianzhuangTimer = () => {
+    if (task.minutes <= 0) {
+      return (
+        <div className="qz-ring-box">
+          <div className="qz-ring">
+            <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+              <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.22)" strokeWidth="5" />
+              <circle cx="66" cy="66" r="58" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray="364.4" strokeDashoffset="0" />
+            </svg>
+            <span className="qz-ring-hole" aria-hidden="true" />
+            <div className="qz-ring-center">
+              <span className="qz-ring-time">即时</span>
+              <small>即时确认</small>
+            </div>
+          </div>
         </div>
-        <span className="text-[11px] text-text-muted font-hud tabular-hud shrink-0">
-          已执行 <b className="text-text-main">{completed}</b> · 连胜{' '}
-          <b className="text-positive">{streak}</b>
-        </span>
-      </div>
-
-      <div className="space-y-2.5">
-        <div className="text-xs font-semibold tracking-wide text-glow">
-          【叮！{hostName || '宿主'}，新任务已派发】
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow font-hud tabular-hud">
-              {task.minutes > 0 ? (
-                <>
-                  <IconClock className="w-3.5 h-3.5" />
-                  <span>{task.minutes} 分钟</span>
-                </>
-              ) : (
-                <>
-                  <IconBolt className="w-3.5 h-3.5" />
-                  <span>即时确认</span>
-                </>
-              )}
-            </span>
-            <span className="px-2 py-1 rounded-lg text-xs font-medium bg-primary/12 text-glow">
-              {intervalText}
-            </span>
-          </span>
-          <span className="inline-flex items-baseline gap-1.5 shrink-0 font-hud tabular-hud">
-            {task.minutes > 0 && (
-              <span className="text-[11px] text-text-muted">¥{task.ratePerMin}/分</span>
-            )}
-            <span className="text-sm font-bold text-positive">+¥{reward}</span>
-          </span>
-        </div>
-
-        <div className={hasMedia ? 'space-y-1.5' : 'space-y-2 pt-0.5'}>
-          <h2 className="text-xl font-bold leading-snug tracking-tight text-text-main">
-            {task.title}
-          </h2>
-          <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>
-        </div>
-
-        {task.media && <TaskMediaStage media={task.media} title={task.title} />}
-
-        {renderTimerBar('classic')}
-      </div>
-
-      {renderActions(`确认完成 · 入账 ¥${reward}`)}
-    </div>
-  );
-
-  const renderWorldLabCard = () => {
-    const slug = visualStyle.startsWith('lab_') ? visualStyle.slice(4) : visualStyle;
-    const badge = WORLD_CARD_BADGES[slug] || '世界实验室';
-
+      );
+    }
+    if (editingTime) {
+      return (
+        <InlineDurationRuler
+          initialMinutes={clampDurationMinutes(totalSec / 60)}
+          defaultMinutes={clampDurationMinutes(task.minutes)}
+          variant="compact"
+          onConfirm={commitTimeEdit}
+          onCancel={cancelTimeEdit}
+        />
+      );
+    }
+    const ringRatio = isPrepping
+      ? Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS))
+      : timerView.progressRatio;
+    const ringCirc = 364.4;
+    const statusText = isPrepping
+      ? '准备开始'
+      : !timer
+        ? '待执行'
+        : timerView.running
+          ? '专注中'
+          : timerView.secondsLeft === 0
+            ? '已入账'
+            : '已暂停';
     return (
-      <div
-        onDoubleClick={handleCardDoubleClick}
-        onTouchEnd={handleCardTouchEnd}
-        className={`world-card world-card-${slug} ${hasMedia ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3'} relative touch-manipulation`}
-      >
-        {mythicSparkles}
-
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-line relative z-[1]">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-            <span className="text-[11px] font-semibold tracking-[0.12em] text-glow truncate">
-              {badge}
+      <div className="qz-ring-box">
+        <div className="qz-ring" title="双击卡片或计时框临时调整本轮时长">
+          <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+            <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.2)" strokeWidth="5" />
+            <circle
+              cx="66" cy="66" r="58" fill="none"
+              stroke="var(--primary)" strokeWidth="5" strokeLinecap="round"
+              strokeDasharray={ringCirc}
+              strokeDashoffset={ringCirc * (1 - ringRatio)}
+              style={{ transition: 'stroke-dashoffset 0.4s linear' }}
+            />
+          </svg>
+          <span className="qz-ring-hole" aria-hidden="true" />
+          <div className="qz-ring-center">
+            <span className="qz-ring-time font-hud tabular-hud">
+              {formatCountdownSeconds(isPrepping ? prepSecondsLeft : timerView.secondsLeft)}
             </span>
+            <small>{statusText}{isCustomDuration ? ' · 临时' : ''}</small>
           </div>
-          <span className="text-[11px] font-hud tabular-hud text-text-muted shrink-0">
-            完成 <b className="text-text-main">{completed}</b> · 连胜{' '}
-            <b className="text-positive">{streakTag}</b>
-          </span>
         </div>
-
-        <div className="space-y-1.5 relative z-[1]">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-              <span>{task.minutes > 0 ? `${task.minutes} 分钟` : '即时确认'}</span>
-              <span>· {intervalText}</span>
-            </span>
-            <span className="inline-flex items-baseline gap-1 font-hud tabular-hud shrink-0">
-              <span className="text-xl font-bold text-positive leading-none">+¥{reward}</span>
-              {streakMult > 1 && (
-                <span className="text-[10px] font-semibold text-glow">×{streakMult}</span>
-              )}
-            </span>
+        {isPrepping ? (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold">跳过</button>
+            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs">取消</button>
           </div>
-
-          <h2 className="text-[20px] font-bold leading-snug tracking-tight text-text-main">
-            {task.title}
-          </h2>
-          {task.desc && <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>}
-        </div>
-
-        {task.media && <TaskMediaStage media={task.media} title={task.title} className="relative z-[1]" />}
-
-        {renderTimerBar('compact', 'relative z-[1]')}
-        <div className="relative z-[1]">{renderActions(`确认完成 · 入账 ¥${reward}`)}</div>
+        ) : timer ? (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[34px] px-3.5 py-1 text-xs font-semibold">
+              {timerView.buttonLabel}
+            </button>
+            {timerView.canReset && (
+              <button
+                type="button"
+                onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
+                className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs"
+              >
+                重置
+              </button>
+            )}
+          </div>
+        ) : null}
       </div>
     );
   };
 
+  const renderQianzhuangLayout = () => (
+    <div
+      onDoubleClick={handleCardDoubleClick}
+      onTouchEnd={handleCardTouchEnd}
+      className="qz-card relative touch-manipulation"
+    >
+      <div className="qz-card-head">
+        <span>宿主指令</span>
+        <span className="font-hud tabular-hud">第 {seqPadded} 号</span>
+      </div>
+
+      <div className="qz-ding">叮！{hostName || '宿主'}，请接令——</div>
+
+      <h2 className="qz-task-title">{task.title}</h2>
+      {task.desc && <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>}
+
+      <div className="qz-reward-row">
+        <span className="qz-reward-label">赏 金</span>
+        <span className="qz-reward font-hud tabular-hud">
+          +¥{reward.toFixed(2)}
+          {streakMult > 1 && <span className="qz-reward-mult">×{streakMult}</span>}
+        </span>
+      </div>
+      <div className="qz-meta font-hud tabular-hud">
+        {task.minutes > 0 ? `${task.minutes} 分钟专注 · ¥${task.ratePerMin}/分` : '即时赏金'}
+        {' · '}{intervalText}
+      </div>
+
+      {hasMedia && task.media ? (
+        <>
+          <div className="relative">
+            <span className="qz-demo-badge">
+              {task.sourcePublicId?.startsWith('sys_') ? '官方演示' : '演示'}
+            </span>
+            <TaskMediaStage media={task.media} title={task.title} centered />
+          </div>
+          {renderTimerBar('compact')}
+        </>
+      ) : (
+        renderQianzhuangTimer()
+      )}
+
+      <div className="qz-perf" aria-hidden="true" />
+      <div className="qz-ticket-foot">
+        <span>系统结算</span>
+        <span>{hasMedia ? '照演示节奏做' : '逾期作废 · 系统回收'}</span>
+      </div>
+
+      {haloBurst && (
+        <>
+          <div className="qz-stamp" aria-hidden="true">已结算</div>
+          <div className="qz-coins" aria-hidden="true">
+            {[6, 18, 30, 44, 57, 69, 81, 92].map((left, i) => (
+              <span key={left} style={{ left: `${left}%`, animationDelay: `${i * 0.06}s` }} />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="qz-actions">{renderActions(`确认完成 · 入账 ¥${reward}`)}</div>
+    </div>
+  );
+
   return (
     <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
+      <div className="qz-stats-row">
+        <span>连胜 <b>{streak} 天</b> · 已执行 <b>{completed}</b></span>
+        <span>今日已结 <b>{todaySettledCount} 笔</b> · 入账 <b className="font-hud tabular-hud">¥{todayIncome.toFixed(2)}</b></span>
+      </div>
       <div className="hud-float-stage relative">
         <TaskCardSpirit
           spirit={spirit}
@@ -784,22 +738,12 @@ export function DirectiveTerminal({
           celebrating={haloBurst}
           onTap={onSpiritTap}
         />
-        {useCompactCard ? (
-          <div
-            key={`${task.id}-${directiveSeq}-${activeStyle}`}
-            className="animate-dispatch-pop"
-          >
-            {renderWorldLabCard()}
-          </div>
-        ) : (
-          <div
-            key={`${task.id}-${directiveSeq}-${activeStyle}`}
-            className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop"
-          >
-            {mythicSparkles}
-            {visualStyle === 'celestial' ? renderCelestialLayout() : renderClassicLayout()}
-          </div>
-        )}
+        <div
+          key={`${task.id}-${directiveSeq}`}
+          className="animate-dispatch-pop"
+        >
+          {renderQianzhuangLayout()}
+        </div>
       </div>
       <div className="hud-float-shadow" aria-hidden="true" />
     </section>

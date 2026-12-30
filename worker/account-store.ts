@@ -18,6 +18,9 @@ export interface D1Database {
 export interface AccountRow {
   stateJson: string;
   updatedAt: number;
+  username: string | null;
+  passwordHash: string | null;
+  legacyTokenDisabled: boolean;
 }
 
 export interface PublicTaskRow {
@@ -40,7 +43,26 @@ export interface AccountStore {
   ensureReady: () => Promise<void>;
   exists: (tokenHash: string) => Promise<boolean>;
   findByHash: (tokenHash: string) => Promise<AccountRow | null>;
+  findByUsernameLower: (
+    usernameLower: string
+  ) => Promise<{ tokenHash: string; row: AccountRow } | null>;
   create: (tokenHash: string, stateJson: string, now: number) => Promise<void>;
+  createWithCredentials: (
+    tokenHash: string,
+    stateJson: string,
+    now: number,
+    username: string,
+    passwordHash: string
+  ) => Promise<void>;
+  bindCredentials: (
+    tokenHash: string,
+    username: string,
+    passwordHash: string
+  ) => Promise<void>;
+  setLegacyTokenDisabled: (tokenHash: string) => Promise<void>;
+  createSession: (sessionHash: string, accountHash: string, now: number) => Promise<void>;
+  findSessionAccountHash: (sessionHash: string) => Promise<string | null>;
+  deleteSessions: (accountHash: string) => Promise<void>;
   updateState: (tokenHash: string, stateJson: string, now: number) => Promise<boolean>;
   listPublicTasks: () => Promise<PublicTaskRow[]>;
   findPublicTasksByIds: (publicIds: string[]) => Promise<PublicTaskRow[]>;
@@ -98,6 +120,34 @@ export function createD1AccountStore(db: D1Database): AccountStore {
               'CREATE INDEX IF NOT EXISTS idx_public_tasks_owner ON public_tasks (owner_hash)'
             )
             .run();
+          // 用户名+密码登录：旧密钥账号补列即可绑定，数据只有一份。
+          for (const ddl of [
+            'ALTER TABLE host_accounts ADD COLUMN username TEXT',
+            'ALTER TABLE host_accounts ADD COLUMN username_lower TEXT',
+            'ALTER TABLE host_accounts ADD COLUMN password_hash TEXT',
+            'ALTER TABLE host_accounts ADD COLUMN legacy_token_disabled INTEGER NOT NULL DEFAULT 0'
+          ]) {
+            try {
+              await db.prepare(ddl).run();
+            } catch {
+              // 列已存在
+            }
+          }
+          await db
+            .prepare(
+              'CREATE UNIQUE INDEX IF NOT EXISTS idx_host_accounts_username_lower ON host_accounts (username_lower)'
+            )
+            .run();
+          await db
+            .prepare(
+              'CREATE TABLE IF NOT EXISTS host_sessions (session_hash TEXT PRIMARY KEY, account_hash TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)'
+            )
+            .run();
+          await db
+            .prepare(
+              'CREATE INDEX IF NOT EXISTS idx_host_sessions_account ON host_sessions (account_hash)'
+            )
+            .run();
           tableReady = true;
         })().finally(() => {
           tableReadyPromise = null;
@@ -116,11 +166,52 @@ export function createD1AccountStore(db: D1Database): AccountStore {
 
     async findByHash(tokenHash: string) {
       const row = await db
-        .prepare('SELECT state_json, updated_at FROM host_accounts WHERE token_hash = ?')
+        .prepare(
+          'SELECT state_json, updated_at, username, password_hash, legacy_token_disabled FROM host_accounts WHERE token_hash = ?'
+        )
         .bind(tokenHash)
-        .first<{ state_json: string; updated_at: number }>();
+        .first<{
+          state_json: string;
+          updated_at: number;
+          username: string | null;
+          password_hash: string | null;
+          legacy_token_disabled: number | null;
+        }>();
       if (!row) return null;
-      return { stateJson: row.state_json, updatedAt: row.updated_at };
+      return {
+        stateJson: row.state_json,
+        updatedAt: Number(row.updated_at),
+        username: row.username ?? null,
+        passwordHash: row.password_hash ?? null,
+        legacyTokenDisabled: Boolean(row.legacy_token_disabled)
+      };
+    },
+
+    async findByUsernameLower(usernameLower: string) {
+      const row = await db
+        .prepare(
+          'SELECT token_hash, state_json, updated_at, username, password_hash, legacy_token_disabled FROM host_accounts WHERE username_lower = ?'
+        )
+        .bind(usernameLower)
+        .first<{
+          token_hash: string;
+          state_json: string;
+          updated_at: number;
+          username: string | null;
+          password_hash: string | null;
+          legacy_token_disabled: number | null;
+        }>();
+      if (!row) return null;
+      return {
+        tokenHash: row.token_hash,
+        row: {
+          stateJson: row.state_json,
+          updatedAt: Number(row.updated_at),
+          username: row.username ?? null,
+          passwordHash: row.password_hash ?? null,
+          legacyTokenDisabled: Boolean(row.legacy_token_disabled)
+        }
+      };
     },
 
     async create(tokenHash: string, stateJson: string, now: number) {
@@ -129,6 +220,61 @@ export function createD1AccountStore(db: D1Database): AccountStore {
           'INSERT INTO host_accounts (token_hash, state_json, updated_at, created_at) VALUES (?, ?, ?, ?)'
         )
         .bind(tokenHash, stateJson, now, now)
+        .run();
+    },
+
+    async createWithCredentials(
+      tokenHash: string,
+      stateJson: string,
+      now: number,
+      username: string,
+      passwordHash: string
+    ) {
+      await db
+        .prepare(
+          'INSERT INTO host_accounts (token_hash, state_json, updated_at, created_at, username, username_lower, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+        .bind(tokenHash, stateJson, now, now, username, username.toLowerCase(), passwordHash)
+        .run();
+    },
+
+    async bindCredentials(tokenHash: string, username: string, passwordHash: string) {
+      await db
+        .prepare(
+          'UPDATE host_accounts SET username = ?, username_lower = ?, password_hash = ? WHERE token_hash = ?'
+        )
+        .bind(username, username.toLowerCase(), passwordHash, tokenHash)
+        .run();
+    },
+
+    async setLegacyTokenDisabled(tokenHash: string) {
+      await db
+        .prepare('UPDATE host_accounts SET legacy_token_disabled = 1 WHERE token_hash = ?')
+        .bind(tokenHash)
+        .run();
+    },
+
+    async createSession(sessionHash: string, accountHash: string, now: number) {
+      await db
+        .prepare(
+          'INSERT INTO host_sessions (session_hash, account_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?)'
+        )
+        .bind(sessionHash, accountHash, now, now)
+        .run();
+    },
+
+    async findSessionAccountHash(sessionHash: string) {
+      const row = await db
+        .prepare('SELECT account_hash FROM host_sessions WHERE session_hash = ?')
+        .bind(sessionHash)
+        .first<{ account_hash: string }>();
+      return row?.account_hash ?? null;
+    },
+
+    async deleteSessions(accountHash: string) {
+      await db
+        .prepare('DELETE FROM host_sessions WHERE account_hash = ?')
+        .bind(accountHash)
         .run();
     },
 

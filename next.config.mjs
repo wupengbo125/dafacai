@@ -10,7 +10,7 @@ function resolveBuildVersion() {
     hour12: false,
   }).formatToParts(now);
   const get = (type) => parts.find((p) => p.type === type)?.value || '00';
-  return `${get('year')}.${get('month')}${get('day')}.${get('hour')}${get('minute')}`;
+  return `v${get('year')}.${get('month')}${get('day')}.${get('hour')}${get('minute')}`;
 }
 
 /** @type {import('next').NextConfig} */

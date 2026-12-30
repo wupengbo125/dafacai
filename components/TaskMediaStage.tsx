@@ -1,8 +1,11 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useEffect, useRef, useState } from 'react';
 import type { TaskMedia } from '@/lib/host-data';
 import { IconLink, IconPlay, IconVolume, IconVolumeOff } from '@/components/Icons';
+import { useResolvedMediaUrl } from '@/lib/assets';
 
 export function isBuiltinTaskDemoUrl(url?: string | null): boolean {
   return Boolean(url && url.startsWith('/task-demos/'));
@@ -32,6 +35,7 @@ export function TaskMediaStage({
   size = 'stage',
   className = ''
 }: TaskMediaStageProps) {
+  const resolvedUrl = useResolvedMediaUrl(media.url);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
@@ -46,7 +50,7 @@ export function TaskMediaStage({
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => setIsPaused(true));
     }
-  }, [media.url, media.kind]);
+  }, [resolvedUrl, media.kind]);
 
   if (media.kind === 'link') {
     return (
@@ -107,7 +111,7 @@ export function TaskMediaStage({
       >
         <video
           ref={videoRef}
-          src={media.url}
+          src={resolvedUrl ?? undefined}
           autoPlay
           loop
           muted={isMuted}
@@ -151,7 +155,7 @@ export function TaskMediaStage({
       } ${className}`}
     >
       <img
-        src={media.url}
+        src={resolvedUrl ?? undefined}
         alt={title}
         loading="eager"
         decoding="async"

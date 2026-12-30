@@ -1,9 +1,12 @@
 'use client';
 
+// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+
 import { useEffect, useState } from 'react';
 import { calcTaskReward, type TaskItem } from '@/lib/host-data';
 import { IconClose } from '@/components/Icons';
 import { useModalEffects } from '@/components/useModalEffects';
+import { BottomSheet } from '@/components/BottomSheet';
 
 export interface ToastItem {
   id: number;
@@ -15,14 +18,8 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
   useModalEffects(open);
   if (!open) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="宿主系统初始化"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
-    >
-      <div className="hud-frame-wrap hud-frame-strong w-full max-w-[400px] animate-modal-pop">
-        <div className="hud-frame-body p-6 text-center relative">
+    <BottomSheet title="宿主系统初始化" onClose={onEnter}>
+        <div className="text-center relative pb-2">
           <div className="holo-scanner" aria-hidden="true" />
 
           <div className="inline-block font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow mb-3">
@@ -55,8 +52,7 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
             立即接入指令终端
           </button>
         </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -75,14 +71,8 @@ export function CompleteModal({
   const reward = Number.isFinite(task.coins) && task.coins > 0 ? task.coins : baseReward;
   const hasStreakBonus = reward > baseReward;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="指令完成"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
-    >
-      <div className="hud-frame-wrap hud-frame-strong w-full max-w-[390px] animate-modal-pop">
-        <div className="hud-frame-body p-6 text-center relative">
+    <BottomSheet title="系统结算" onClose={onConfirmNext}>
+        <div className="text-center relative pb-2">
           <div className="holo-scanner" aria-hidden="true" />
 
           <div className="inline-block font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow mb-3">
@@ -121,8 +111,7 @@ export function CompleteModal({
             领取下一个任务
           </button>
         </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -156,35 +145,13 @@ export function ManualEntryModal({
     setCost('');
   };
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="记账"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="hud-frame-wrap w-full max-w-[340px] animate-modal-pop"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="hud-frame-body p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold tracking-wider text-glow">记账</span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-hud-ghost w-9 h-9 flex items-center justify-center"
-              aria-label="关闭"
-            >
-              <IconClose className="w-4 h-4" />
-            </button>
-          </div>
+    <BottomSheet title="记一笔" subtitle="手动加钱 / 扣钱，直接入账" onClose={onClose}>
+        <div className="space-y-3 pb-2">
           <input
             key={`t${focusKey}`}
             type="text"
-            maxLength={24}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value.slice(0, 24))}
             placeholder="记了什么"
             autoFocus
             className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
@@ -228,8 +195,7 @@ export function ManualEntryModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 

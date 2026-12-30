@@ -108,6 +108,27 @@ export interface StateApiResult {
   error?: string;
   state?: unknown;
   updatedAt?: number;
+  sessionToken?: string;
+  username?: string | null;
+}
+
+export const USERNAME_STORAGE_KEY = 'host_system_username_v1';
+
+export function loadSavedUsername(): string | null {
+  try {
+    return localStorage.getItem(USERNAME_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveUsername(username: string | null): void {
+  try {
+    if (username) localStorage.setItem(USERNAME_STORAGE_KEY, username);
+    else localStorage.removeItem(USERNAME_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export interface PushApiResult {
@@ -148,43 +169,109 @@ async function requestJson(
   }
 }
 
-export async function apiRegister(token: string, state: HostState): Promise<StateApiResult> {
+function toStateResult(
+  status: number,
+  data: Record<string, unknown>,
+  fallbackError: string
+): StateApiResult {
+  if (status >= 200 && status < 300 && data.ok) {
+    return {
+      ok: true,
+      state: data.state ?? null,
+      updatedAt: Number(data.updatedAt || Date.now()),
+      sessionToken: typeof data.sessionToken === 'string' ? data.sessionToken : undefined,
+      username: typeof data.username === 'string' ? data.username : null
+    };
+  }
+  return { ok: false, status, error: String(data.error || fallbackError) };
+}
+
+export async function apiRegister(
+  username: string,
+  password: string,
+  state: HostState
+): Promise<StateApiResult> {
   try {
     const { status, data } = await requestJson('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, state })
+      body: JSON.stringify({ username, password, state })
     });
-    if (status >= 200 && status < 300 && data.ok) {
-      return {
-        ok: true,
-        state: data.state ?? null,
-        updatedAt: Number(data.updatedAt || Date.now())
-      };
-    }
-    return { ok: false, status, error: String(data.error || '注册失败，请稍后重试') };
+    return toStateResult(status, data, '注册失败，请稍后重试');
   } catch {
     return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
   }
 }
 
-export async function apiLogin(token: string): Promise<StateApiResult> {
+export async function apiLogin(username: string, password: string): Promise<StateApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    return toStateResult(status, data, '登录失败，请稍后重试');
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+/** 旧密钥 = API token 登录，同一账号同一份数据。 */
+export async function apiLoginLegacy(token: string): Promise<StateApiResult> {
   try {
     const { status, data } = await requestJson('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token })
     });
+    const result = toStateResult(status, data, '登录失败，请稍后重试');
+    if (result.ok && !result.sessionToken) result.sessionToken = token;
+    return result;
+  } catch {
+    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export async function apiBindCredentials(
+  token: string,
+  username: string,
+  password: string
+): Promise<{ ok: boolean; error?: string; username?: string | null }> {
+  try {
+    const { status, data } = await requestJson('/api/auth/bind', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ username, password })
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return { ok: true, username: typeof data.username === 'string' ? data.username : username };
+    }
+    return { ok: false, error: String(data.error || '绑定失败，请稍后重试') };
+  } catch {
+    return { ok: false, error: '网络连接失败，请稍后重试' };
+  }
+}
+
+export async function apiResetApiToken(
+  token: string
+): Promise<{ ok: boolean; error?: string; sessionToken?: string }> {
+  try {
+    const { status, data } = await requestJson('/api/auth/reset-token', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` }
+    });
     if (status >= 200 && status < 300 && data.ok) {
       return {
         ok: true,
-        state: data.state ?? null,
-        updatedAt: Number(data.updatedAt || Date.now())
+        sessionToken: typeof data.sessionToken === 'string' ? data.sessionToken : undefined
       };
     }
-    return { ok: false, status, error: String(data.error || '登录失败，请稍后重试') };
+    return { ok: false, error: String(data.error || '重置失败，请稍后重试') };
   } catch {
-    return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
+    return { ok: false, error: '网络连接失败，请稍后重试' };
   }
 }
 
@@ -195,14 +282,7 @@ export async function apiFetchState(token: string): Promise<StateApiResult> {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store'
     });
-    if (status >= 200 && status < 300 && data.ok) {
-      return {
-        ok: true,
-        state: data.state ?? null,
-        updatedAt: Number(data.updatedAt || Date.now())
-      };
-    }
-    return { ok: false, status, error: String(data.error || '拉取云端进度失败') };
+    return toStateResult(status, data, '拉取云端进度失败');
   } catch {
     return { ok: false, status: 0, error: '网络连接失败，请稍后重试' };
   }

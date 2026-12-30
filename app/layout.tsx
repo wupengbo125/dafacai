@@ -2,13 +2,13 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: '宿主系统',
-  description: '宿主系统 · 每次一条指令 · 做完赚取赏金兑换现实奖励',
+  title: '大发财 · 宿主系统',
+  description: '大发财宿主系统 · 系统派发任务 · 完成得赏金 · 违纪受罚',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: '宿主系统'
+    title: '大发财'
   },
   icons: {
     icon: [
@@ -32,13 +32,13 @@ const PRE_PAINT_THEME_SCRIPT = `(function(){try{var raw=localStorage.getItem('ho
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" data-mode="dark" data-accent="mist" suppressHydrationWarning>
+    <html lang="zh-CN" data-mode="dark" data-accent="qianzhuang" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
       </head>
       <body
         data-mode="dark"
-        data-accent="mist"
+        data-accent="qianzhuang"
         className="font-sans antialiased"
         suppressHydrationWarning
       >
