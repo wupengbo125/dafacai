@@ -723,7 +723,7 @@ export function DirectiveTerminal({
   );
 
   return (
-    <section className={`flex-1 flex flex-col justify-center py-1.5 ${spirit ? 'pt-1' : ''}`}>
+    <section className={`flex-1 flex flex-col justify-start py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="qz-stats-row">
         <span>连胜 <b>{streak} 天</b> · 已执行 <b>{completed}</b></span>
