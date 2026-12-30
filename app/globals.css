@@ -218,7 +218,9 @@ body {
 .app-shell-fixed {
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 640px) {
@@ -1294,13 +1296,24 @@ html[data-mode="dark"] .rarity-pill-mythic {
   max-height: 240px;
 }
 
-/* Built-in transparent line-art demos adapt seamlessly to dark and light themes */
-.task-demo-ink {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95);
+/* Demo stage: light mode = light paper + dark lines; dark mode = dark grey
+   stage + softened light lines (never a glaring white slab in dark mode) */
+.task-media-paper {
+  background: #f7f3ea !important;
 }
-html[data-mode="light"] .task-demo-ink,
-body[data-mode="light"] .task-demo-ink {
+.task-demo-ink {
   filter: none;
+}
+html[data-mode="dark"] .task-media-paper,
+body[data-mode="dark"] .task-media-paper {
+  background: #23262d !important;
+}
+html[data-mode="dark"] .task-media-paper img,
+body[data-mode="dark"] .task-media-paper img,
+html[data-mode="dark"] img.task-media-paper,
+body[data-mode="dark"] img.task-media-paper {
+  filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.92);
+  opacity: 0.88;
 }
 
 /* ==========================================================================
@@ -1976,3 +1989,20 @@ input, textarea, select {
   transition: transform .15s ease, border-color .15s ease;
 }
 .qz-logout-btn:active { transform: scale(.985); border-color: var(--negative); }
+
+/* Primary CTA floats above the tab bar, always fully visible */
+.qz-actions {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: min(432px, calc(100% - 28px));
+  z-index: 45;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
+  background: color-mix(in srgb, var(--panel-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 8px;
+}

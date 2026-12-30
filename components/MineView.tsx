@@ -64,7 +64,7 @@ function CoverTile({ task, fallbackChar }: { task?: TaskItem; fallbackChar: stri
           alt=""
           loading="lazy"
           className={`w-full h-full object-contain p-0.5 ${
-            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink' : ''
+            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink task-media-paper' : ''
           }`}
         />
       ) : task && media?.kind === 'video' ? (

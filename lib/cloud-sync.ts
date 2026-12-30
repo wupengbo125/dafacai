@@ -340,7 +340,7 @@ export async function apiFetchPublicTasks(token?: string | null): Promise<Public
   }
 }
 
-export const MAX_MEDIA_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_MEDIA_UPLOAD_BYTES = 2 * 1024 * 1024;
 
 export interface MediaUploadApiResult {
   ok: boolean;
@@ -351,8 +351,11 @@ export interface MediaUploadApiResult {
 }
 
 export async function apiUploadMedia(token: string, file: File): Promise<MediaUploadApiResult> {
+  if (file.type !== 'image/gif' && file.type !== 'image/webp') {
+    return { ok: false, status: 415, error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB' };
+  }
   if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
-    return { ok: false, status: 413, error: '文件不能超过 5MB' };
+    return { ok: false, status: 413, error: '动图不能超过 2MB，建议 640×400（16:10）' };
   }
   try {
     const res = await fetch('/api/media', {

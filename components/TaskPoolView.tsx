@@ -302,7 +302,7 @@ function TaskFormFields({
               <img
                 src={draft.mediaUrl}
                 alt=""
-                className={`w-full h-full object-contain p-0.5 ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-demo-ink' : ''}`}
+                className={`w-full h-full object-contain p-0.5 ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-demo-ink task-media-paper' : ''}`}
               />
             ) : (
               <IconLink className="w-4 h-4 text-glow" />
@@ -342,7 +342,7 @@ function TaskFormFields({
                 const val = e.target.value;
                 onChange({ ...draft, mediaUrl: val, mediaKind: val.trim() ? inferTaskMediaKind(val) : '' });
               }}
-              placeholder="动图 / 图片链接（选填）"
+              placeholder="动图链接 GIF/WebP（选填）"
               className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary"
             />
             {onUploadMedia && (
@@ -354,7 +354,7 @@ function TaskFormFields({
                 {uploadingMedia ? '上传中' : '上传'}
                 <input
                   type="file"
-                  accept="image/*,video/mp4,video/webm,video/quicktime"
+                  accept="image/gif,image/webp"
                   className="hidden"
                   disabled={uploadingMedia}
                   onChange={async (e) => {
@@ -378,6 +378,10 @@ function TaskFormFields({
               </label>
             )}
           </div>
+          <p className="text-[11px] text-text-muted leading-relaxed">
+            演示只收动图：GIF / 动画 WebP，建议 640×400（16:10）、透明底、≤2MB，不收视频。
+            给 AI 的规格：做一张 640×400、透明底、细线条火柴人循环动图（GIF 或动画 WebP，≤2MB），动作完整循环、深色线条。
+          </p>
           {mediaErr && <p className="text-[11px] text-negative">{mediaErr}</p>}
         </div>
       )}
@@ -668,7 +672,7 @@ function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }
           alt={title}
           loading="lazy"
           className={`w-full h-full object-contain p-1 ${
-            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink' : ''
+            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink task-media-paper' : ''
           }`}
         />
       ) : media?.kind === 'video' ? (
