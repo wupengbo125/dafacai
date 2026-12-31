@@ -904,8 +904,7 @@ export function TaskPoolView({
 
   return (
     <>
-      <div className="hud-frame-wrap">
-        <div className="hud-frame-body p-4 space-y-3">
+      <div className="space-y-3">
           <div
             className={
               poolTab === 'mine' && mode !== 'all'
@@ -1342,7 +1341,6 @@ export function TaskPoolView({
             })}
           </div>
           )}
-        </div>
       </div>
 
       <TaskSummaryModal

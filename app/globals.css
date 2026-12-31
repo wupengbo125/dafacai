@@ -1288,7 +1288,6 @@ html[data-rarity="mythic"] .qz-card {
 }
 .task-media-paper img {
   filter: none;
-  mix-blend-mode: multiply;
 }
 html[data-mode="dark"] .task-media-paper,
 body[data-mode="dark"] .task-media-paper {
@@ -1297,7 +1296,6 @@ body[data-mode="dark"] .task-media-paper {
 html[data-mode="dark"] .task-media-paper img,
 body[data-mode="dark"] .task-media-paper img {
   filter: invert(1) hue-rotate(180deg) brightness(0.96) contrast(1.2);
-  mix-blend-mode: lighten;
   opacity: 0.95;
 }
 
