@@ -386,7 +386,7 @@ export function DirectiveTerminal({
 
   if (!task) {
     return (
-      <section className={`flex-1 flex flex-col justify-center pb-1.5 ${spirit ? 'pt-[98px]' : 'pt-1.5'}`}>
+      <section className="flex-1 flex flex-col justify-center py-1.5">
         <div className="hud-float-stage relative">
           <TaskCardSpirit
             spirit={spirit}

@@ -2005,8 +2005,9 @@ html[data-home-locked] nav[aria-label="主导航"] button {
 }
 .app-shell-fixed .hud-float-shadow { display: none; }
 .app-shell-fixed .sprite-runner-track {
-  position: relative; top: auto; left: auto; right: auto;
-  width: auto; height: 92px; margin: 0 8px -10px; flex-shrink: 0;
+  position: absolute; top: auto; left: 8px; right: 8px;
+  bottom: calc(100% - 10px);
+  width: auto; height: 92px; margin: 0; pointer-events: none;
 }
 .app-shell-fixed .sprite-mini-bubble {
   bottom: calc(100% - 4px);
@@ -2094,7 +2095,7 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
     padding-top: calc(52px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
   }
-  .app-shell-fixed .sprite-runner-track { height: 82px; margin: 0 8px -14px; }
+  .app-shell-fixed .sprite-runner-track { height: 82px; bottom: calc(100% - 14px); margin: 0; }
   .app-shell-fixed .sprite-mini-bubble {
     bottom: calc(100% - 4px);
     padding: 3px 8px;
