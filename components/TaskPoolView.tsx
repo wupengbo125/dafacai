@@ -1315,8 +1315,8 @@ export function TaskPoolView({
                         </div>
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-2">
-                        <span className="font-hud tabular-hud text-sm font-bold text-positive">
+                      <div className="shrink-0 flex flex-col items-end gap-1">
+                        <span className="font-hud tabular-hud text-sm font-bold leading-tight text-positive">
                           +¥{reward}
                         </span>
                         {!isCurrent && (
@@ -1328,9 +1328,9 @@ export function TaskPoolView({
                               onJumpQueue(task.id);
                             }}
                             aria-label={isDeferred ? `切回执行 ${task.title}` : `插队执行 ${task.title}`}
-                            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 rounded-full text-xs font-semibold border border-primary/40 bg-primary/12 text-glow hover:bg-primary/20 active:scale-95 transition"
+                            className="inline-flex items-center gap-0.5 min-h-[26px] px-2 py-0.5 rounded-full text-[11px] font-semibold border border-primary/40 bg-primary/12 text-glow hover:bg-primary/20 active:scale-95 transition whitespace-nowrap"
                           >
-                            <IconBolt className="w-3.5 h-3.5" strokeWidth={2.2} />
+                            <IconBolt className="w-3 h-3" strokeWidth={2.2} />
                             <span>{isDeferred ? '切回' : '插队'}</span>
                           </button>
                         )}

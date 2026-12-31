@@ -190,7 +190,7 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
       aria-live="polite"
       aria-atomic="true"
       className="fixed left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-[390px]"
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 54px)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 64px)' }}
     >
       {latest.map((t) => {
         const borderColor =

@@ -1063,11 +1063,16 @@ export default {
           return json({ error: '标题需为 1–40 个字符' }, 400);
         }
 
-        const rawAmount = Number(body?.amount);
-        const amount = round2(rawAmount);
-        if (!Number.isFinite(rawAmount) || amount === 0 || Math.abs(rawAmount) > 1_000_000) {
-          return json({ error: '金额需为非零有效数值（绝对值不超过 1000000）' }, 400);
+        const rawAmount = typeof body?.amount === 'boolean' ? NaN : Number(body?.amount);
+        if (
+          !Number.isFinite(rawAmount) ||
+          !Number.isInteger(rawAmount) ||
+          rawAmount === 0 ||
+          Math.abs(rawAmount) > 1_000_000
+        ) {
+          return json({ error: '金额需为非零整数元（绝对值不超过 1000000）' }, 400);
         }
+        const amount = rawAmount;
 
         const rawAt = typeof body?.at === 'string' ? body.at.trim() : '';
         const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(rawAt) ? rawAt : nowStamp();

@@ -397,7 +397,7 @@ body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled)
 @keyframes toastFloatUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.95);
+    transform: translate3d(0, 10px, 0) scale(0.95);
   }
   14% {
     opacity: 1;
@@ -409,7 +409,7 @@ body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled)
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -8px, 0) scale(0.98);
+    transform: translate3d(0, 8px, 0) scale(0.98);
   }
 }
 .animate-toast-float {
