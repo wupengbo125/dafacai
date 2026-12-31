@@ -1652,6 +1652,21 @@ nav .bg-primary {
 input, textarea, select {
   border-radius: 10px !important;
 }
+.input-hud {
+  background: var(--panel-sub-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--text-main);
+  outline: none;
+}
+.input-hud:focus {
+  border-color: var(--primary);
+}
+.input-hud::placeholder {
+  color: var(--text-muted);
+}
 .btn-hud-ghost {
   border-radius: 10px;
 }

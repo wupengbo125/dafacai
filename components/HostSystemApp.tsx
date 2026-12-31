@@ -393,6 +393,11 @@ export function HostSystemApp() {
     };
   }, [authToken, activeTab]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
   const clearStylePreview = useCallback(() => {
     if (previewTimerRef.current !== null) {
       window.clearTimeout(previewTimerRef.current);

@@ -836,7 +836,7 @@ export function MineView({
                           setDeleteInput('');
                         }
                       }}
-                      className="min-h-[40px] rounded-xl bg-negative text-white py-1.5 text-xs font-semibold disabled:opacity-50"
+                      className="min-h-[40px] rounded-xl bg-negative text-btn-ink py-1.5 text-xs font-semibold disabled:opacity-50"
                     >
                       {deleteBusy ? '注销中…' : '确认注销'}
                     </button>

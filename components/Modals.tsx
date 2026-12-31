@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { calcTaskReward, type TaskItem } from '@/lib/host-data';
 import { BottomSheet } from '@/components/BottomSheet';
 
@@ -109,6 +109,7 @@ export function ManualEntryModal({
   const [title, setTitle] = useState('');
   const [cost, setCost] = useState('');
   const [focusKey, setFocusKey] = useState(0);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     if (open) {
       setTitle('');
@@ -116,6 +117,14 @@ export function ManualEntryModal({
       setFocusKey((k) => k + 1);
     }
   }, [open]);
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    const id = window.requestAnimationFrame(() => {
+      titleInputRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [open, focusKey]);
   if (!open) return null;
   const raw = Number(cost);
   const value = Number.isFinite(raw) ? Math.floor(raw) : 0;
@@ -131,11 +140,11 @@ export function ManualEntryModal({
       <div className="space-y-3 pb-2">
         <input
           key={`t${focusKey}`}
+          ref={titleInputRef}
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 24))}
           placeholder="记了什么"
-          autoFocus
           className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
         />
         <div className="flex items-center gap-2 bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 focus-within:border-primary">

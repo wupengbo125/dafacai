@@ -38,7 +38,6 @@ import {
 } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { BottomSheet } from '@/components/BottomSheet';
-import { useModalEffects } from '@/components/useModalEffects';
 import { TaskMediaStage, isBuiltinTaskDemoUrl } from '@/components/TaskMediaStage';
 import { useResolvedMediaUrl } from '@/lib/assets';
 
@@ -94,14 +93,7 @@ function loadSortKey(): TaskSortKey {
   }
 }
 
-/** 发现分类：按标题关键词粗分，不做算法假装。 */
-function discoverCategory(title: string, desc: string): string {
-  const text = `${title} ${desc}`;
-  if (/臀|站桩|踮脚|提踵|甩手|静蹲|深蹲|俯卧撑|开合跳|跑|走|拉伸|健身|运动|瑜伽|平板/.test(text)) return '健身';
-  if (/睡|起床|作息|早起|午休|熬夜/.test(text)) return '作息';
-  if (/读|书|学习|背|写|练字|英语|复盘|冥想|专注/.test(text)) return '学习';
-  return '其他';
-}
+const DEFAULT_BOILERPLATE_DESC = '按指令认真执行，完成后自动抽下一条。';
 
 type IntervalUnit = 'min' | 'hour' | 'day';
 
@@ -185,17 +177,29 @@ function TaskFormFields({
   draft,
   onChange,
   titlePlaceholder,
+  autoFocusTitle = false,
   onUploadMedia
 }: {
   draft: TaskDraft;
   onChange: (next: TaskDraft) => void;
   titlePlaceholder?: string;
+  autoFocusTitle?: boolean;
   onUploadMedia?: (file: File) => Promise<{ ok: boolean; media?: TaskMedia; error?: string }>;
 }) {
   const [descExpanded, setDescExpanded] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaErr, setMediaErr] = useState<string | null>(null);
+  const titleRef = useRef<HTMLInputElement | null>(null);
   const descRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (!autoFocusTitle || typeof window === 'undefined') return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    const id = window.requestAnimationFrame(() => {
+      titleRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [autoFocusTitle]);
 
   useEffect(() => {
     if (descExpanded && descRef.current) {
@@ -242,12 +246,12 @@ function TaskFormFields({
   return (
     <>
       <input
+        ref={titleRef}
         type="text"
         required
         value={draft.title}
         onChange={(e) => onChange({ ...draft, title: e.target.value.slice(0, 36) })}
         placeholder={titlePlaceholder || '指令名称'}
-        autoFocus
         className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
       />
       {descExpanded ? (
@@ -597,6 +601,7 @@ function TaskFormModal({
   submitLabel,
   draft,
   canSubmit,
+  autoFocusTitle = false,
   onChange,
   onUploadMedia,
   onClose,
@@ -608,6 +613,7 @@ function TaskFormModal({
   submitLabel: string;
   draft: TaskDraft;
   canSubmit: boolean;
+  autoFocusTitle?: boolean;
   onChange: (next: TaskDraft) => void;
   onUploadMedia?: (file: File) => Promise<{ ok: boolean; media?: TaskMedia; error?: string }>;
   onClose: () => void;
@@ -623,7 +629,7 @@ function TaskFormModal({
     >
         <form onSubmit={onSubmit} className="space-y-3 pb-2">
 
-          <TaskFormFields draft={draft} onChange={onChange} titlePlaceholder="输入指令名称" onUploadMedia={onUploadMedia} />
+          <TaskFormFields draft={draft} onChange={onChange} titlePlaceholder="输入指令名称" autoFocusTitle={autoFocusTitle} onUploadMedia={onUploadMedia} />
 
           <div className="flex items-center gap-2 pt-1">
             <button
@@ -696,9 +702,21 @@ function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }
 interface TaskSummaryTarget {
   title: string;
   desc: string;
+  reward: number;
+  durationLabel: string;
+  timeLabel: string;
+  dayLabel: string;
+  intervalLabel: string;
+  statusLabel?: string;
+  ownerName?: string;
   media?: TaskMedia | null;
   publicItem?: PublicTaskRecord;
   canImport?: boolean;
+}
+
+function isCustomDesc(desc?: string | null): boolean {
+  const clean = desc?.trim() ?? '';
+  return Boolean(clean && clean !== DEFAULT_BOILERPLATE_DESC);
 }
 
 function TaskSummaryModal({
@@ -711,6 +729,7 @@ function TaskSummaryModal({
   onImport?: (item: PublicTaskRecord) => void;
 }) {
   if (!target) return null;
+  const showDesc = isCustomDesc(target.desc);
 
   return (
     <BottomSheet title={target.title} onClose={onClose}>
@@ -719,9 +738,39 @@ function TaskSummaryModal({
           <TaskMediaStage media={target.media} title={target.title} size="summary" />
         )}
 
-        <p className="text-sm text-text-sub leading-relaxed whitespace-pre-wrap break-words">
-          {target.desc?.trim() || '暂无介绍'}
-        </p>
+        {showDesc && (
+          <p className="text-sm text-text-sub leading-relaxed whitespace-pre-wrap break-words">
+            {target.desc.trim()}
+          </p>
+        )}
+
+        <div className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-muted shrink-0">赏金</span>
+            <span className="font-hud tabular-hud text-right">
+              <b className="text-positive">+¥{target.reward}</b>
+              <span className="text-text-muted"> · {target.durationLabel}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-muted shrink-0">时段</span>
+            <span className="font-hud tabular-hud text-text-main text-right">{target.timeLabel}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-muted shrink-0">星期</span>
+            <span className="text-text-main text-right">{target.dayLabel}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-muted shrink-0">间隔</span>
+            <span className="font-hud tabular-hud text-text-main text-right">{target.intervalLabel}</span>
+          </div>
+          {(target.ownerName || target.statusLabel) && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-text-muted shrink-0">{target.ownerName ? '来源' : '状态'}</span>
+              <span className="text-text-main text-right">{target.ownerName || target.statusLabel}</span>
+            </div>
+          )}
+        </div>
 
         {target.canImport && target.publicItem && onImport && (
           <button
@@ -730,7 +779,7 @@ function TaskSummaryModal({
               onImport(target.publicItem!);
               onClose();
             }}
-            className="btn-hud-primary w-full min-h-[40px] text-xs font-semibold"
+            className="btn-hud-primary w-full min-h-[42px] text-xs font-semibold"
           >
             导入
           </button>
@@ -773,7 +822,6 @@ export function TaskPoolView({
     useState<TaskVisibilityFilter>(initialVisibilityFilter);
   const [sortKey, setSortKey] = useState<TaskSortKey>(loadSortKey);
   const [discoverQuery, setDiscoverQuery] = useState('');
-  const [discoverCat, setDiscoverCat] = useState('全部');
 
   const changeSort = (key: TaskSortKey) => {
     setSortKey(key);
@@ -891,16 +939,63 @@ export function TaskPoolView({
     if (sortKey === 'added') return b.id - a.id;
     return (b.lastDoneAt ?? 0) - (a.lastDoneAt ?? 0) || b.id - a.id;
   });
-  // 发现放全部公开指令，包括自己公开的（卡片上标「我的公开指令」，不可重复导入）。
+  // 发现放全部公开指令，包括自己公开的（卡片上标「已公开」，不可重复导入）。
   const discoverAll = publicTasks;
-  const discoverCats = ['全部', '健身', '学习', '作息', '其他'];
   const discoverTasks = discoverAll.filter((item) => {
-    if (discoverCat !== '全部' &&
-        discoverCategory(item.task.title, item.task.desc) !== discoverCat) return false;
     const q = discoverQuery.trim();
     if (q && !`${item.task.title} ${item.task.desc} ${item.ownerName}`.includes(q)) return false;
     return true;
   });
+
+  const openPublicSummary = (item: PublicTaskRecord, isMine: boolean, isImported: boolean) => {
+    const def = item.task;
+    const reward = calcTaskReward(def.ratePerMin, def.minutes);
+    const minInterval = def.minIntervalMinutes ?? 0;
+    setSummaryTarget({
+      title: def.title,
+      desc: def.desc,
+      reward,
+      durationLabel: def.minutes > 0 ? `${def.minutes} 分钟` : '即时任务',
+      timeLabel: taskTimeWindowsLabel(def),
+      dayLabel: weekdaysLabel(def.weekdays),
+      intervalLabel: minInterval > 0 ? `≥${formatIntervalLabel(minInterval)}` : '不限间隔',
+      ownerName: isMine ? `${item.ownerName}（我）` : item.ownerName,
+      media: def.media ?? null,
+      publicItem: item,
+      canImport: !isMine && !isImported
+    });
+  };
+
+  const openMineSummary = (task: TaskItem) => {
+    const reward = calcTaskReward(task.ratePerMin, task.minutes);
+    const minInterval = getTaskMinIntervalMinutes(task);
+    const isLinked = Boolean(task.sourcePublicId);
+    const isPublic = !isLinked && Boolean(task.isPublic);
+    const isCurrent = task.id === currentTaskId;
+    const isDeferred = !isCurrent && deferredTaskIds.includes(task.id);
+    const cooldownMs = getTaskCooldownRemainingMs(task);
+    const stats = taskStatsById.get(task.id);
+    const parts: string[] = [];
+    if (isCurrent) parts.push('当前执行');
+    else if (isDeferred) parts.push('已暂存');
+    if (isPublic) parts.push('已公开');
+    else if (isLinked) parts.push('已导入');
+    else parts.push('私有');
+    if (cooldownMs > 0) parts.push(`冷却剩 ${formatCooldownRemaining(cooldownMs)}`);
+    parts.push(`今日 ${stats?.todayCount ?? 0} 次 · 累计 ${stats?.totalCount ?? 0} 次`);
+    setSummaryTarget({
+      title: task.title,
+      desc: task.desc,
+      reward,
+      durationLabel: task.minutes > 0 ? `${task.minutes} 分钟` : '即时任务',
+      timeLabel: taskTimeWindowsLabel(task),
+      dayLabel: weekdaysLabel(task.weekdays),
+      intervalLabel: minInterval > 0 ? `≥${formatIntervalLabel(minInterval)}` : '不限间隔',
+      ownerName: task.sourceOwnerName || undefined,
+      statusLabel: parts.join(' · '),
+      media: task.media ?? null
+    });
+  };
 
   return (
     <>
@@ -913,7 +1008,7 @@ export function TaskPoolView({
             }
           >
             {mode === 'all' ? (
-            <div className="inline-flex items-center gap-0.5 bg-panel-sub p-1 rounded-xl border border-line" role="tablist" aria-label="指令范围">
+            <div className="inline-flex items-center gap-0.5 bg-panel-sub p-1 rounded-xl border border-line shrink-0" role="tablist" aria-label="指令范围">
               <button
                 type="button"
                 role="tab"
@@ -922,7 +1017,7 @@ export function TaskPoolView({
                   setOpenSwipeId(null);
                   setPoolTab('mine');
                 }}
-                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors ${
+                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors whitespace-nowrap ${
                   poolTab === 'mine'
                     ? 'font-semibold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
@@ -939,7 +1034,7 @@ export function TaskPoolView({
                   setPoolTab('public');
                   onRefreshPublicTasks();
                 }}
-                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors ${
+                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors whitespace-nowrap ${
                   poolTab === 'public'
                     ? 'font-semibold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
@@ -975,7 +1070,7 @@ export function TaskPoolView({
                 ))}
               </div>
             ) : (
-              <h2 className="qz-page-title">发现 · 公开指令</h2>
+              <h2 className="qz-page-title shrink-0">发现</h2>
             )}
             {poolTab === 'mine' ? (
               <button
@@ -993,16 +1088,52 @@ export function TaskPoolView({
                 新增指令
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={onRefreshPublicTasks}
-                disabled={publicLoading}
-                className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition disabled:opacity-50"
-                aria-label="刷新"
-                title="刷新"
-              >
-                <IconRefresh className={`w-4 h-4 ${publicLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
-              </button>
+              <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                <div className="flex-1 min-w-0 min-h-[38px] rounded-xl bg-panel-sub border border-line px-2.5 flex items-center gap-1.5 focus-within:border-primary">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-3.5 h-3.5 text-text-muted shrink-0"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input
+                    type="text"
+                    inputMode="search"
+                    value={discoverQuery}
+                    onChange={(e) => setDiscoverQuery(e.target.value)}
+                    placeholder="搜公开指令"
+                    aria-label="搜索公开指令"
+                    className="w-full min-w-0 bg-transparent text-xs text-text-main placeholder:text-text-muted focus:outline-none"
+                  />
+                  {discoverQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setDiscoverQuery('')}
+                      aria-label="清空搜索"
+                      className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-text-muted hover:text-text-main transition"
+                    >
+                      <IconClose className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={onRefreshPublicTasks}
+                  disabled={publicLoading}
+                  className="w-9 h-9 rounded-xl border border-line bg-panel-sub flex items-center justify-center shrink-0 text-text-sub hover:text-glow active:scale-90 transition disabled:opacity-50"
+                  aria-label="刷新"
+                  title="刷新"
+                >
+                  <IconRefresh className={`w-4 h-4 ${publicLoading ? 'animate-spin' : ''}`} strokeWidth={2} />
+                </button>
+              </div>
             )}
           </div>
 
@@ -1051,34 +1182,6 @@ export function TaskPoolView({
 
           {poolTab === 'public' ? (
             <>
-            <div className="space-y-2.5">
-              <input
-                type="search"
-                value={discoverQuery}
-                onChange={(e) => setDiscoverQuery(e.target.value)}
-                placeholder="搜指令、动作或宿主"
-                aria-label="搜索公开指令"
-                className="qz-search-input"
-              />
-              <div className="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="发现分类">
-                {discoverCats.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="tab"
-                    aria-selected={discoverCat === cat}
-                    onClick={() => setDiscoverCat(cat)}
-                    className={`min-h-[32px] px-3 rounded-full text-xs border transition-colors ${
-                      discoverCat === cat
-                        ? 'border-primary bg-primary/15 text-glow font-bold'
-                        : 'border-line bg-panel-sub text-text-muted hover:text-text-main'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
             {publicLoading && publicTasks.length === 0 ? (
               <div className="text-center text-sm text-text-muted py-10">加载中…</div>
             ) : publicError && publicTasks.length === 0 ? (
@@ -1099,67 +1202,65 @@ export function TaskPoolView({
                   : '暂无可导入的公开指令'}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {discoverTasks.map((item) => {
                   const def = item.task;
                   const reward = calcTaskReward(def.ratePerMin, def.minutes);
-                  const durText = def.minutes > 0 ? `${def.minutes} 分钟` : '即时';
+                  const durText = def.minutes > 0 ? `${def.minutes}m` : '即时';
                   const timeText = taskTimeWindowsLabel(def);
                   const dayText = weekdaysLabel(def.weekdays);
                   const isMine = item.isMine || ownPublicIds.has(item.publicId);
                   const isImported = importedPublicIds.has(item.publicId);
+                  const showDesc = isCustomDesc(def.desc);
                   return (
-                    <article key={item.publicId} className="qz-discover-card">
-                      <div className="flex items-start gap-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSummaryTarget({
-                              title: def.title,
-                              desc: def.desc,
-                              media: def.media ?? null,
-                              publicItem: item,
-                              canImport: !isMine && !isImported
-                            })
-                          }
-                          className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer active:opacity-85 transition-opacity"
-                        >
-                          <TaskThumb title={def.title} media={def.media} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <h3 className="qz-discover-title min-w-0 flex-1 truncate">{def.title}</h3>
-                              <span className="qz-discover-reward font-hud tabular-hud shrink-0">+¥{reward}</span>
-                            </div>
-                            {def.desc && (
-                              <p className="text-[12px] text-text-sub leading-snug mt-1 line-clamp-2">{def.desc}</p>
-                            )}
-                            <div className="text-[11px] text-text-muted mt-1.5 font-hud tabular-hud truncate">
-                              {item.ownerName} · {durText} · {timeText} · {dayText}
-                            </div>
+                    <div
+                      key={item.publicId}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openPublicSummary(item, isMine, isImported)}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openPublicSummary(item, isMine, isImported);
+                        }
+                      }}
+                      className="qz-stub flex items-center justify-between gap-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 active:opacity-90 transition-opacity"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <TaskThumb title={def.title} media={def.media} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+                            <span className="qz-stub-title truncate min-w-0">{def.title}</span>
+                            {isMine && <span className="qz-badge-seal">已公开</span>}
+                            {isImported && <span className="qz-badge-imported">已导入</span>}
                           </div>
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-line">
-                        <span className="text-[11px] text-text-muted whitespace-nowrap">
-                          {isMine ? '我公开的指令' : isImported ? '已收录到我的指令' : '点卡片查看详情'}
-                        </span>
-                        <span className="flex items-center gap-2 shrink-0">
-                          {isMine ? (
-                            <span className="text-xs text-text-muted font-medium">已公开</span>
-                          ) : isImported ? (
-                            <span className="text-xs text-positive font-semibold">已导入</span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => onImportPublicTask(item)}
-                              className="btn-hud-primary min-h-[36px] px-4 text-xs font-semibold active:scale-95 transition"
-                            >
-                              导入
-                            </button>
+                          {showDesc && (
+                            <p className="text-[12px] text-text-sub truncate mt-0.5">{def.desc.trim()}</p>
                           )}
-                        </span>
+                          <div className="text-xs text-text-muted mt-0.5 font-hud tabular-hud truncate">
+                            {item.ownerName} · {durText} · {timeText} · {dayText}
+                          </div>
+                        </div>
                       </div>
-                    </article>
+                      <div className="shrink-0 flex flex-col items-end gap-1">
+                        <span className="font-hud tabular-hud text-sm font-bold leading-tight text-positive">
+                          +¥{reward}
+                        </span>
+                        {!isMine && !isImported && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onImportPublicTask(item);
+                            }}
+                            className="min-h-[26px] px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary text-btn-ink active:scale-95 transition whitespace-nowrap"
+                          >
+                            导入
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -1176,8 +1277,19 @@ export function TaskPoolView({
                       ? '还没创建过指令，系统等你下第一道令'
                       : '指令库是空的，创建第一条或去发现导入'}
               </p>
-              {visibilityFilter === 'imported' && onGoDiscover ? (
-                <button type="button" onClick={onGoDiscover} className="btn-hud-primary min-h-[40px] px-5 text-xs font-bold tracking-[0.18em]">
+              {visibilityFilter === 'imported' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onGoDiscover) {
+                      onGoDiscover();
+                    } else {
+                      setPoolTab('public');
+                      onRefreshPublicTasks();
+                    }
+                  }}
+                  className="btn-hud-primary min-h-[40px] px-5 text-xs font-bold tracking-[0.18em]"
+                >
                   去发现
                 </button>
               ) : visibilityFilter !== 'public' ? (
@@ -1255,11 +1367,7 @@ export function TaskPoolView({
                           setOpenSwipeId(null);
                           return;
                         }
-                        setSummaryTarget({
-                          title: task.title,
-                          desc: task.desc,
-                          media: task.media ?? null
-                        });
+                        openMineSummary(task);
                       }}
                       onKeyDown={(e) => {
                         if (e.target !== e.currentTarget) return;
@@ -1269,11 +1377,7 @@ export function TaskPoolView({
                             setOpenSwipeId(null);
                             return;
                           }
-                          setSummaryTarget({
-                            title: task.title,
-                            desc: task.desc,
-                            media: task.media ?? null
-                          });
+                          openMineSummary(task);
                         }
                       }}
                       className="qz-stub flex items-center justify-between gap-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/65"
@@ -1356,6 +1460,7 @@ export function TaskPoolView({
         submitLabel={modalMode === 'edit' ? '保存修改' : '添加指令'}
         draft={formDraft}
         canSubmit={canSubmit}
+        autoFocusTitle={modalMode === 'add'}
         onChange={setFormDraft}
         onUploadMedia={onUploadMedia}
         onClose={closeModal}

@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   deriveMistakeLedgerStats,
   isSystemMistake,
   type LedgerEntry,
   type MistakeItem
 } from '@/lib/host-data';
-import { IconClose, IconEdit, IconPlus, IconTrash } from '@/components/Icons';
+import { IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
-import { useModalEffects } from '@/components/useModalEffects';
 
 interface MistakeViewProps {
   mistakes: MistakeItem[];
@@ -40,6 +39,16 @@ export function MistakeView({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formTitle, setFormTitle] = useState('');
   const [formCost, setFormCost] = useState('20');
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (modalMode !== 'add' || typeof window === 'undefined') return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    const id = window.requestAnimationFrame(() => {
+      titleInputRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [modalMode]);
 
   const { byId: statsById, todayHits, todayCost } = deriveMistakeLedgerStats(mistakes, ledger);
 
@@ -206,9 +215,9 @@ export function MistakeView({
             <form onSubmit={handleModalSubmit} className="space-y-3 pb-2">
 
               <input
+                ref={titleInputRef}
                 type="text"
                 required
-                autoFocus
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value.slice(0, 30))}
                 placeholder="违纪项名称（如：刷短剧）"

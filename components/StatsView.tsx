@@ -11,6 +11,7 @@ import {
 } from '@/lib/host-data';
 import { IconChevronLeft, IconChevronRight, IconEdit, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
+import { BottomSheet } from '@/components/BottomSheet';
 
 interface StatsViewProps {
   state: HostState;
@@ -41,9 +42,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   const [detailTab, setDetailTab] = useState<DetailTab>('ledger');
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const [editSign, setEditSign] = useState<1 | -1>(1);
@@ -83,19 +82,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     setOffset(0);
     setFilter('all');
     setEditingId(null);
-    setConfirmDeleteId(null);
     setOpenSwipeId(null);
-    setExpandedIds(new Set());
-  };
-
-  const toggleExpand = (id: number) => {
-    setConfirmDeleteId(null);
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   };
 
   const startEdit = (e: LedgerEntry) => {
@@ -318,7 +305,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   onClick={() => {
                     setDetailTab('summary');
                     setEditingId(null);
-                    setConfirmDeleteId(null);
                   }}
                   className={`qz-filter-item ${detailTab === 'summary' ? 'is-active' : ''}`}
                 >
@@ -331,7 +317,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   aria-selected={detailTab === 'ledger'}
                   onClick={() => {
                     setDetailTab('ledger');
-                    setConfirmDeleteId(null);
                   }}
                   className={`qz-filter-item ${detailTab === 'ledger' ? 'is-active' : ''}`}
                 >
@@ -353,7 +338,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       setFilter(f.key);
                       setOpenSwipeId(null);
                       setEditingId(null);
-                      setConfirmDeleteId(null);
                     }}
                     className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs transition-colors ${
                       active
@@ -421,14 +405,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   >
                     {filteredEntries.map((e) => {
                       const rowId = String(e.id);
-                      const isExpanded = expandedIds.has(e.id);
                       const swipeActions: SwipeAction[] = [
                         {
                           key: 'edit',
                           label: '编辑',
                           icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
                           tone: 'blue',
-                          onAction: () => (editingId === e.id ? setEditingId(null) : startEdit(e))
+                          onAction: () => startEdit(e)
                         },
                         {
                           key: 'delete',
@@ -448,26 +431,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           actions={swipeActions}
                           roundedClass="rounded-[16px]"
                         >
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            aria-expanded={isExpanded}
-                            onClick={() => {
-                              if (openSwipeId) return;
-                              toggleExpand(e.id);
-                            }}
-                            onKeyDown={(ev) => {
-                              if (ev.key === 'Enter' || ev.key === ' ') {
-                                ev.preventDefault();
-                                if (openSwipeId) {
-                                  setOpenSwipeId(null);
-                                  return;
-                                }
-                                toggleExpand(e.id);
-                              }
-                            }}
-                            className={`qz-stub flex ${isExpanded ? 'items-start' : 'items-center'} justify-between gap-2 cursor-pointer`}
-                          >
+                          <div className="qz-stub flex items-center justify-between gap-2">
                             <span
                               className={`qz-entry-seal is-sm ${e.amount >= 0 ? 'is-positive' : 'is-red'}`}
                               aria-hidden="true"
@@ -475,11 +439,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                               {e.amount >= 0 ? '入' : '扣'}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div
-                                className={`qz-stub-title ${
-                                  isExpanded ? 'whitespace-normal break-words' : 'truncate'
-                                }`}
-                              >
+                              <div className="qz-stub-title truncate">
                                 {resolveLedgerEntryTitle(e, state.tasks, state.mistakes)}
                               </div>
                               <div className="text-[11px] text-text-muted font-hud tabular-hud mt-0.5">
@@ -495,98 +455,6 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                             </span>
                           </div>
                         </SwipeRow>
-
-                        {isExpanded && editingId !== e.id && (
-                          <div className="mt-2 flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => startEdit(e)}
-                              className="flex-1 min-h-[38px] rounded-xl border border-line-strong bg-panel-sub text-sm font-bold text-text-main"
-                            >
-                              编辑这笔
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (confirmDeleteId === e.id) {
-                                  setConfirmDeleteId(null);
-                                  onDeleteLedger(e.id);
-                                } else {
-                                  setConfirmDeleteId(e.id);
-                                }
-                              }}
-                              className="flex-1 min-h-[38px] rounded-xl border border-line-strong bg-panel-sub text-sm font-bold text-negative"
-                            >
-                              {confirmDeleteId === e.id ? '确认撤销' : '撤销这笔'}
-                            </button>
-                          </div>
-                        )}
-
-                        {editingId === e.id && (
-                          <form
-                            onSubmit={handleEditSubmit}
-                            className="mt-2.5 pt-2.5 border-t border-line space-y-2"
-                          >
-                            <input
-                              type="text"
-                              value={editTitle}
-                              onChange={(ev) => setEditTitle(ev.target.value.slice(0, 36))}
-                              placeholder="名称"
-                              aria-label="账目名称"
-                              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
-                            />
-                            <div className="flex items-center gap-1.5">
-                              <div className="flex items-center bg-panel-sub border border-line-strong rounded-xl p-0.5 text-xs shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditSign(1)}
-                                  className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
-                                    editSign > 0
-                                      ? 'bg-positive text-btn-ink font-bold'
-                                      : 'text-text-muted'
-                                  }`}
-                                >
-                                  +
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditSign(-1)}
-                                  className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
-                                    editSign < 0
-                                      ? 'bg-negative text-btn-ink font-bold'
-                                      : 'text-text-muted'
-                                  }`}
-                                >
-                                  −
-                                </button>
-                              </div>
-                              <div className="flex-1 flex items-center gap-1 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 focus-within:border-primary">
-                                <span className="text-primary font-bold text-sm">¥</span>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  aria-label="金额（整数元）"
-                                  value={editAmount}
-                                  onChange={(ev) => setEditAmount(ev.target.value.replace(/[^0-9]/g, ''))}
-                                  className="w-full bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
-                                />
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                className="btn-hud-ghost min-h-[38px] px-2.5 py-1.5 text-xs shrink-0"
-                              >
-                                取消
-                              </button>
-                              <button
-                                type="submit"
-                                className="btn-hud-primary min-h-[38px] px-3.5 py-1.5 text-xs shrink-0"
-                              >
-                                保存
-                              </button>
-                            </div>
-                          </form>
-                        )}
                       </div>
                       );
                     })}
@@ -596,6 +464,73 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             )}
           </div>
         </div>
+      )}
+
+      {editingId !== null && (
+        <BottomSheet title="编辑账目" onClose={() => setEditingId(null)}>
+          <form onSubmit={handleEditSubmit} className="space-y-3 pb-2">
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(ev) => setEditTitle(ev.target.value.slice(0, 36))}
+              placeholder="名称"
+              aria-label="账目名称"
+              className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+            />
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-panel-sub border border-line-strong rounded-xl p-1 text-xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditSign(1)}
+                  className={`min-h-[34px] px-2.5 py-1 rounded-lg transition-colors ${
+                    editSign > 0
+                      ? 'bg-positive text-btn-ink font-bold'
+                      : 'text-text-muted'
+                  }`}
+                >
+                  + 入账
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditSign(-1)}
+                  className={`min-h-[34px] px-2.5 py-1 rounded-lg transition-colors ${
+                    editSign < 0
+                      ? 'bg-negative text-btn-ink font-bold'
+                      : 'text-text-muted'
+                  }`}
+                >
+                  − 扣款
+                </button>
+              </div>
+              <div className="flex-1 flex items-center gap-1.5 bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 focus-within:border-primary">
+                <span className="text-primary font-bold text-sm shrink-0">¥</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="金额（整数元）"
+                  value={editAmount}
+                  onChange={(ev) => setEditAmount(ev.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full min-w-0 bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="btn-hud-ghost flex-1 min-h-[42px] text-xs font-semibold"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                className="btn-hud-primary flex-1 min-h-[42px] text-xs font-semibold"
+              >
+                保存
+              </button>
+            </div>
+          </form>
+        </BottomSheet>
       )}
     </div>
   );

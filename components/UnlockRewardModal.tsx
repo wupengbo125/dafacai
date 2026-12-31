@@ -7,7 +7,6 @@ import {
   type StyleTheme,
   type UnlockRewardPayload
 } from '@/lib/host-data';
-import { IconClose, IconSparkle } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
 import { BottomSheet } from '@/components/BottomSheet';
 

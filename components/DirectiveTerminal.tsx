@@ -211,8 +211,10 @@ export function DirectiveTerminal({
     onTimerChange(null);
   };
 
+  const canEditDuration = !isPrepping && (!timer || (!timerView.running && timerView.secondsLeft > 0));
+
   const openTimeEditor = () => {
-    if (!task || defaultTotalSec <= 0 || isPrepping) return;
+    if (!task || defaultTotalSec <= 0 || !canEditDuration) return;
     const nowTs = Date.now();
     if (nowTs - lastOpenTsRef.current < 350) return;
     lastOpenTsRef.current = nowTs;
@@ -420,7 +422,6 @@ export function DirectiveTerminal({
   const isFlipped = isFocusActive && !peekFront;
   const DEFAULT_BOILERPLATE_DESC = '按指令认真执行，完成后自动抽下一条。';
   const showCustomDesc = Boolean(task.desc && task.desc.trim() && task.desc.trim() !== DEFAULT_BOILERPLATE_DESC);
-  const canEditDuration = !isPrepping && (!timer || (!timerView.running && timerView.secondsLeft > 0));
 
   const renderCelebrationOverlay = () =>
     haloBurst ? (
