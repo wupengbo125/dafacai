@@ -1936,15 +1936,9 @@ input, textarea, select {
   font-size: 14px; color: var(--text-main); outline: none;
 }
 .qz-search-input:focus { border-color: var(--primary); }
-.qz-badge-seal, .qz-badge-private, .qz-badge-imported, /* 未绑定横幅 + 退出登录 */
-.qz-bind-banner {
-  display: flex; align-items: center; gap: 11px; width: 100%;
-  padding: 13px 14px; border-radius: 16px; text-align: left;
-  background: rgba(var(--primary-rgb), .08);
-  border: 1px solid rgba(var(--primary-rgb), .36);
-  transition: transform .15s ease;
-}
-.qz-bind-banner:active { transform: scale(.985); }
+.qz-badge-seal, .qz-badge-imported { flex-shrink: 0; white-space: nowrap; }
+
+/* 退出登录 */
 .qz-logout-btn {
   display: block; width: 100%; min-height: 48px; border-radius: 14px;
   font-size: 14.5px; font-weight: 600; letter-spacing: .06em;
