@@ -2420,3 +2420,126 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
     animation: none !important;
   }
 }
+
+/* === 双面专注卡片（正面接令 / 背面翻页专注） === */
+.qz-flip-stage {
+  perspective: 1200px;
+}
+
+.qz-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.qz-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.qz-flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.qz-flip-face-back {
+  transform: rotateY(180deg);
+}
+
+.qz-reward-inline {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--primary-bright);
+  letter-spacing: -0.01em;
+}
+
+.qz-front-duration-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 24px 16px;
+  border-radius: 16px;
+  background: var(--panel-sub-bg);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.18s ease, transform 0.16s ease;
+}
+
+.qz-front-duration-stage:active {
+  transform: scale(0.985);
+}
+
+.qz-front-duration-num {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+}
+
+.qz-front-duration-num small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.qz-front-duration-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.qz-demo-wrap.is-front {
+  margin-top: 4px;
+}
+
+.qz-demo-wrap.is-focus {
+  margin-top: 0;
+}
+
+/* 背面专注态：大号有分量感的机械翻页时钟 */
+.flip-timer-box.is-focus-media .flip-card {
+  --flip-h: 88px;
+  --flip-w: 102px;
+  --flip-fs: 52px;
+}
+
+.flip-timer-box.is-focus-solo .flip-card {
+  --flip-h: 112px;
+  --flip-w: 126px;
+  --flip-fs: 66px;
+}
+
+.flip-timer-box.is-focus-solo .flip-clock-stage {
+  gap: 14px;
+}
+
+.flip-timer-box.is-focus-solo .flip-colon span {
+  width: 7px;
+  height: 7px;
+}
+
+@media (max-height: 700px) {
+  .flip-timer-box.is-focus-media .flip-card {
+    --flip-h: 74px;
+    --flip-w: 88px;
+    --flip-fs: 44px;
+  }
+  .flip-timer-box.is-focus-solo .flip-card {
+    --flip-h: 96px;
+    --flip-w: 110px;
+    --flip-fs: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qz-flip-inner {
+    transition: none !important;
+  }
+}

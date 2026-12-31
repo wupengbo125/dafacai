@@ -109,12 +109,14 @@ export function DirectiveTerminal({
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
+  const [peekFront, setPeekFront] = useState(false);
   const lastTapRef = useRef<{ ts: number; x: number; y: number }>({ ts: 0, x: 0, y: 0 });
   const lastOpenTsRef = useRef(0);
   const timerView = computeTimerView(timer, totalSec, now);
 
   useEffect(() => {
     setEditingTime(false);
+    setPeekFront(false);
     setCustomTotalOverride(null);
   }, [task?.id, directiveSeq]);
 
@@ -260,10 +262,12 @@ export function DirectiveTerminal({
   const commitTimeEdit = (minutes: number) => {
     if (!task) {
       setEditingTime(false);
+    setPeekFront(false);
       return;
     }
     const nextSec = clampDurationMinutes(minutes) * 60;
     setEditingTime(false);
+    setPeekFront(false);
 
     // Not started yet: only update local pre-start duration so CTA stays "开始任务"
     if (!timer) {
@@ -279,6 +283,7 @@ export function DirectiveTerminal({
 
   const cancelTimeEdit = () => {
     setEditingTime(false);
+    setPeekFront(false);
   };
 
   const handleCelebratedComplete = () => {
@@ -423,102 +428,273 @@ export function DirectiveTerminal({
 
   const hasMedia = Boolean(task.media?.url);
 
-  const renderQianzhuangTimer = (compact = false) => {
-    if (task.minutes <= 0) {
-      if (compact) return null;
-      return (
-        <div className="flip-instant-pill">
-          <span className="flip-status-dot is-done" aria-hidden="true" />
-          <span className="text-sm font-semibold text-text-main">即时任务</span>
-          <span className="text-xs text-text-muted">· 做完即可确认</span>
+  const isFocusActive = task.minutes > 0 && (isPrepping || Boolean(timer));
+  const isFlipped = isFocusActive && !peekFront;
+  const DEFAULT_BOILERPLATE_DESC = '按指令认真执行，完成后自动抽下一条。';
+  const showCustomDesc = Boolean(task.desc && task.desc.trim() && task.desc.trim() !== DEFAULT_BOILERPLATE_DESC);
+  const canEditDuration = !isPrepping && (!timer || (!timerView.running && timerView.secondsLeft > 0));
+
+  const renderCelebrationOverlay = () =>
+    haloBurst ? (
+      <>
+        <div className="qz-stamp" aria-hidden="true">已结算</div>
+        <div className="qz-reward-pop font-hud tabular-hud" aria-hidden="true">
+          +¥{Math.round(reward).toLocaleString('zh-CN')}
         </div>
-      );
-    }
-    if (editingTime) {
-      return (
-        <InlineDurationRuler
-          initialMinutes={clampDurationMinutes(totalSec / 60)}
-          defaultMinutes={clampDurationMinutes(task.minutes)}
-          variant="compact"
-          onConfirm={commitTimeEdit}
-          onCancel={cancelTimeEdit}
-        />
-      );
-    }
-    const canEditDuration = !isPrepping && (!timer || (!timerView.running && timerView.secondsLeft > 0));
+        <div className="qz-coins" aria-hidden="true">
+          {COIN_DROPS.map((c, i) => (
+            <span
+              key={i}
+              style={
+                {
+                  left: `${c.left}%`,
+                  width: `${c.size}px`,
+                  height: `${c.size}px`,
+                  animationDelay: `${c.delay}s`,
+                  '--coin-drift': `${c.drift}px`
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      </>
+    ) : null;
+
+  const renderFocusActions = () => {
+    const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
+    const isPaused = Boolean(timer && !isPrepping && !timerView.running && timerView.secondsLeft > 0);
+    const primaryText = isPrepping
+      ? '立即开始'
+      : isReadyToComplete
+        ? `确认完成 · +¥${Math.round(reward).toLocaleString('zh-CN')}`
+        : timerView.running
+          ? '暂停'
+          : '继续';
+
+    const handlePrimary = () => {
+      if (isPrepping) handleSkipPrep();
+      else if (isReadyToComplete) handleCelebratedComplete();
+      else handleTimerToggle();
+    };
+
     return (
-      <div className={`flip-timer-box ${compact ? 'is-compact' : ''}`}>
-        <FlipCountdownClock
-          secondsLeft={isPrepping ? prepSecondsLeft : timerView.secondsLeft}
-          running={timerView.running}
-          isPrepping={isPrepping}
-          onEditDuration={canEditDuration ? openTimeEditor : undefined}
-        />
+      <div className="pt-0.5 space-y-1.5">
+        <button
+          type="button"
+          disabled={haloBurst}
+          onClick={handlePrimary}
+          className={`btn-hud-primary ${
+            isReadyToComplete ? 'btn-hud-primary-complete' : ''
+          } w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2`}
+        >
+          {isReadyToComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
+          <span>{primaryText}</span>
+        </button>
+
+        {isPrepping ? (
+          <button
+            type="button"
+            onClick={handleCancelPrep}
+            disabled={haloBurst}
+            className="w-full min-h-[40px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center text-text-muted hover:text-text-main hover:bg-panel-sub/70"
+          >
+            取消
+          </button>
+        ) : (
+          <div className="flex items-center justify-center gap-2">
+            {isPaused && (
+              <button
+                type="button"
+                onClick={openTimeEditor}
+                disabled={haloBurst}
+                className="flex-1 min-h-[40px] px-3 py-1 rounded-xl text-xs font-medium transition-colors text-text-muted hover:text-text-main hover:bg-panel-sub/70"
+              >
+                调整时长
+              </button>
+            )}
+            {timerView.canReset && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomTotalOverride(null);
+                  setPeekFront(false);
+                  onTimerChange(null);
+                }}
+                disabled={haloBurst}
+                className="flex-1 min-h-[40px] px-3 py-1 rounded-xl text-xs font-medium transition-colors text-text-muted hover:text-text-main hover:bg-panel-sub/70"
+              >
+                重置
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   };
 
   const renderQianzhuangLayout = () => (
-    <div
-      onDoubleClick={handleCardDoubleClick}
-      onTouchEnd={handleCardTouchEnd}
-      className="qz-card relative touch-manipulation"
-    >
-      <div className="qz-card-head">
-        <span>叮！{hostName || '宿主'}，请接令</span>
-        <span className="font-hud tabular-hud">第 {seqPadded} 号</span>
-      </div>
+    <div className="qz-flip-stage">
+      <div className={`qz-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+        {/* 正面：接令面（干净赏金任务卡，不塞静止小翻页块） */}
+        <div
+          onDoubleClick={handleCardDoubleClick}
+          onTouchEnd={handleCardTouchEnd}
+          aria-hidden={isFlipped}
+          className={`qz-card qz-flip-face qz-flip-face-front relative touch-manipulation ${
+            isFlipped ? 'pointer-events-none' : ''
+          }`}
+        >
+          <div>
+            <div className="flex items-baseline justify-between gap-2.5">
+              <h2 className="qz-task-title min-w-0 truncate">{task.title}</h2>
+              <span className="qz-reward-inline font-hud tabular-hud shrink-0">
+                +¥{Math.round(reward).toLocaleString('zh-CN')}
+                {streakMult > 1 && <span className="qz-reward-mult">×{streakMult}</span>}
+              </span>
+            </div>
 
-      <h2 className="qz-task-title">{task.title}</h2>
-      {task.desc && <p className={`text-text-sub break-words mt-0.5 ${descSizeClass}`}>{task.desc}</p>}
+            {showCustomDesc && (
+              <p className={`text-text-sub break-words mt-1 ${descSizeClass}`}>{task.desc}</p>
+            )}
 
-      <div className="qz-reward-row">
-        <span className="qz-reward-label">赏 金</span>
-        <span className="qz-reward font-hud tabular-hud">
-          +¥{Math.round(reward).toLocaleString('zh-CN')}
-          {streakMult > 1 && <span className="qz-reward-mult">×{streakMult}</span>}
-        </span>
-      </div>
-      <div className="qz-meta font-hud tabular-hud">
-        {task.minutes > 0 ? `${Math.round(totalSec / 60)} 分钟专注 · ¥${task.ratePerMin}/分` : '即时赏金'}
-        {' · '}{intervalText}
-      </div>
-
-      {hasMedia && task.media && (
-        <div className="qz-demo-wrap relative">
-          <TaskMediaStage media={task.media} title={task.title} centered />
-        </div>
-      )}
-      {renderQianzhuangTimer(hasMedia)}
-
-      <div className="qz-perf" aria-hidden="true" />
-
-      {haloBurst && (
-        <>
-          <div className="qz-stamp" aria-hidden="true">已结算</div>
-          <div className="qz-reward-pop font-hud tabular-hud" aria-hidden="true">
-            +¥{Math.round(reward).toLocaleString('zh-CN')}
+            <div className="flex items-center justify-between gap-2 mt-1.5">
+              <div className="qz-meta font-hud tabular-hud truncate">
+                {task.minutes > 0 ? `${Math.round(totalSec / 60)} 分钟 · ¥${task.ratePerMin}/分` : '即时赏金'}
+                {' · '}{intervalText}
+              </div>
+              {task.minutes > 0 && canEditDuration && !editingTime && (
+                <button
+                  type="button"
+                  onClick={openTimeEditor}
+                  className="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full border border-line bg-panel-sub text-text-sub hover:text-text-main transition"
+                >
+                  调时
+                </button>
+              )}
+            </div>
           </div>
-          <div className="qz-coins" aria-hidden="true">
-            {COIN_DROPS.map((c, i) => (
-              <span
-                key={i}
-                style={
-                  {
-                    left: `${c.left}%`,
-                    width: `${c.size}px`,
-                    height: `${c.size}px`,
-                    animationDelay: `${c.delay}s`,
-                    '--coin-drift': `${c.drift}px`
-                  } as React.CSSProperties
-                }
+
+          <div className="flex-1 flex flex-col justify-center my-2">
+            {editingTime && !isFlipped ? (
+              <InlineDurationRuler
+                initialMinutes={clampDurationMinutes(totalSec / 60)}
+                defaultMinutes={clampDurationMinutes(task.minutes)}
+                variant="compact"
+                onConfirm={commitTimeEdit}
+                onCancel={cancelTimeEdit}
               />
-            ))}
+            ) : hasMedia && task.media ? (
+              <div className="qz-demo-wrap is-front relative">
+                <TaskMediaStage media={task.media} title={task.title} centered />
+              </div>
+            ) : task.minutes <= 0 ? (
+              <div className="flip-instant-pill">
+                <span className="flip-status-dot is-done" aria-hidden="true" />
+                <span className="text-sm font-semibold text-text-main">即时任务</span>
+                <span className="text-xs text-text-muted">· 做完即可确认</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={canEditDuration ? openTimeEditor : undefined}
+                className="qz-front-duration-stage"
+                title={canEditDuration ? '点击调整专注时长' : undefined}
+              >
+                <span className="qz-front-duration-num font-hud tabular-hud">
+                  {Math.round(totalSec / 60)}
+                  <small>分钟</small>
+                </span>
+                <span className="qz-front-duration-sub">
+                  {customTotalOverride !== null ? '已临时调时 · 点开始进入翻页专注' : '点开始进入翻页专注'}
+                </span>
+              </button>
+            )}
           </div>
-        </>
-      )}
 
-      <div className="qz-actions">{renderActions('确认完成')}</div>
+          <div>
+            <div className="qz-perf" aria-hidden="true" />
+            <div className="qz-actions">
+              {isFocusActive ? (
+                <div className="pt-0.5 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPeekFront(false)}
+                    className="btn-hud-primary w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2"
+                  >
+                    <IconClock className="w-4 h-4" />
+                    <span>返回专注计时</span>
+                  </button>
+                </div>
+              ) : (
+                renderActions('确认完成')
+              )}
+            </div>
+          </div>
+
+          {!isFlipped && renderCelebrationOverlay()}
+        </div>
+
+        {/* 背面：专注翻页面（省掉冗余文字，突出大翻页时钟 + 动作图 + 克制操作区） */}
+        <div
+          aria-hidden={!isFlipped}
+          className={`qz-card qz-flip-face qz-flip-face-back relative touch-manipulation ${
+            !isFlipped ? 'pointer-events-none' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-sm font-bold text-text-main truncate">{task.title}</span>
+              <span className="text-xs font-bold font-hud tabular-hud text-glow shrink-0">
+                +¥{Math.round(reward).toLocaleString('zh-CN')}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPeekFront(true)}
+              className="shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full border border-line bg-panel-sub text-text-sub hover:text-text-main transition"
+            >
+              翻回正面
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 my-2">
+            {editingTime && isFlipped ? (
+              <div className="w-full">
+                <InlineDurationRuler
+                  initialMinutes={clampDurationMinutes(totalSec / 60)}
+                  defaultMinutes={clampDurationMinutes(task.minutes)}
+                  variant="compact"
+                  onConfirm={commitTimeEdit}
+                  onCancel={cancelTimeEdit}
+                />
+              </div>
+            ) : (
+              <>
+                {hasMedia && task.media && (
+                  <div className="qz-demo-wrap is-focus relative w-full">
+                    <TaskMediaStage media={task.media} title={task.title} centered />
+                  </div>
+                )}
+                <div className={`flip-timer-box ${hasMedia ? 'is-focus-media' : 'is-focus-solo'}`}>
+                  <FlipCountdownClock
+                    secondsLeft={isPrepping ? prepSecondsLeft : timerView.secondsLeft}
+                    running={timerView.running}
+                    isPrepping={isPrepping}
+                    onEditDuration={canEditDuration ? openTimeEditor : undefined}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          <div>
+            <div className="qz-perf" aria-hidden="true" />
+            <div className="qz-actions">{renderFocusActions()}</div>
+          </div>
+
+          {isFlipped && renderCelebrationOverlay()}
+        </div>
+      </div>
     </div>
   );
 
