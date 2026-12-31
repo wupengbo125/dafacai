@@ -1211,13 +1211,13 @@ export function TaskPoolView({
                   ? [
                       {
                         key: 'visibility',
-                        label: isPublic ? '公开' : '私有',
+                        label: isPublic ? '设私有' : '公开',
                         icon: isPublic ? (
-                          <IconUnlock className="w-[15px] h-[15px]" strokeWidth={2.1} />
-                        ) : (
                           <IconLock className="w-[15px] h-[15px]" strokeWidth={2.1} />
+                        ) : (
+                          <IconUnlock className="w-[15px] h-[15px]" strokeWidth={2.1} />
                         ),
-                        tone: isPublic ? ('green' as const) : ('neutral' as const),
+                        tone: isPublic ? ('neutral' as const) : ('green' as const),
                         onAction: () => onTogglePublic(task.id)
                       },
                       {
