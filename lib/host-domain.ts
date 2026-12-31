@@ -3349,7 +3349,7 @@ export function reconcileLinkedTasksOnRecord(
 export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   {
     publicId: 'sys_glute_bridge',
-    ownerName: '系统',
+    ownerName: '官方',
     isMine: false,
     updatedAt: 1767000008000,
     task: {
@@ -3370,7 +3370,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_zhan_zhuang',
-    ownerName: '系统',
+    ownerName: '官方',
     isMine: false,
     updatedAt: 1767000003000,
     task: {
@@ -3391,7 +3391,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_heel_raise',
-    ownerName: '系统',
+    ownerName: '官方',
     isMine: false,
     updatedAt: 1767000007000,
     task: {
@@ -3412,7 +3412,7 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
   },
   {
     publicId: 'sys_arm_swing',
-    ownerName: '系统',
+    ownerName: '官方',
     isMine: false,
     updatedAt: 1767000001000,
     task: {
@@ -3429,6 +3429,27 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
       minIntervalMinutes: 180,
       skipLunchBreak: true,
       media: { url: '/task-demos/arm-swing.webp', kind: 'image' }
+    }
+  },
+  {
+    publicId: 'sys_meditation',
+    ownerName: '官方',
+    isMine: false,
+    updatedAt: 1767000009000,
+    task: {
+      title: '正念冥想',
+      desc: '盘坐闭目，放松肩颈，专注当下每一次呼吸。',
+      minutes: 10,
+      ratePerMin: 10,
+      coins: 100,
+      startTime: '06:00',
+      endTime: '23:30',
+      timeWindows: [{ startTime: '06:00', endTime: '23:30' }],
+      weekdays: [...ALL_WEEKDAYS],
+      repeatMode: 'multi',
+      minIntervalMinutes: 360,
+      skipLunchBreak: false,
+      media: { url: '/api/media/170e9c8c2db6-1798715323173-59db30ea.webp', kind: 'image' }
     }
   }
 ];
