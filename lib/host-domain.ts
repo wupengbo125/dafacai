@@ -443,20 +443,6 @@ export const DEFAULT_TASKS: TaskItem[] = [
     completedCount: 0
   },
   {
-    id: 15,
-    title: '臀桥 30 次',
-    desc: '仰卧屈膝慢抬顶髋，顶峰停顿 1 秒夹紧臀部。',
-    minutes: 3,
-    ratePerMin: 8,
-    coins: 24,
-    startTime: '07:00',
-    endTime: '22:00',
-    weekdays: [...ALL_WEEKDAYS],
-    repeatMode: 'multi',
-    minIntervalMinutes: 360,
-    completedCount: 0
-  },
-  {
     id: 16,
     title: '颈肩拉伸 5 分钟',
     desc: '绕肩、斜方肌拉伸与缩下巴，对抗低头看屏。',
@@ -3347,27 +3333,6 @@ export function reconcileLinkedTasksOnRecord(
 }
 
 export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
-  {
-    publicId: 'sys_glute_bridge',
-    ownerName: '官方',
-    isMine: false,
-    updatedAt: 1767000008000,
-    task: {
-      title: '臀桥 30 次',
-      desc: '仰卧屈膝慢抬顶髋，顶峰停顿 1 秒夹紧臀部。',
-      minutes: 3,
-      ratePerMin: 8,
-      coins: 24,
-      startTime: '07:00',
-      endTime: '22:00',
-      timeWindows: [{ startTime: '07:00', endTime: '22:00' }],
-      weekdays: [...ALL_WEEKDAYS],
-      repeatMode: 'multi',
-      minIntervalMinutes: 360,
-      skipLunchBreak: true,
-      media: { url: '/task-demos/glute-bridge.webp', kind: 'image' }
-    }
-  },
   {
     publicId: 'sys_zhan_zhuang',
     ownerName: '官方',
