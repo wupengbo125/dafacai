@@ -1,4 +1,3 @@
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 export interface UnlockThreshold {
   key: string;
   minCoins: number;

@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useEffect, useRef, useState } from 'react';
 import type { TaskMedia } from '@/lib/host-data';
 import { IconLink, IconPlay, IconVolume, IconVolumeOff } from '@/components/Icons';

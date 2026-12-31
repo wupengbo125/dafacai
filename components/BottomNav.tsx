@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { IconBolt, IconLayers, IconReceipt, IconUser } from '@/components/Icons';
 
 export type TabKey = 'directive' | 'tasks' | 'ledger' | 'mine';

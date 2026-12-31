@@ -1,6 +1,6 @@
 ---
 name: one-dafacai
-description: 大发财 · 宿主系统的 AI 全功能操作入口。支持查看余额/连胜/账单、新建与编辑任务、上传并嵌入动作动图、插队派活、完成结算、置顶/公开、导入公开指令、管理与触发违纪扣款、记账与修改宿主偏好。当用户提到“大发财”“宿主系统”“派活”“加任务”“换动图”“插队”“记一笔”“违纪扣款”时触发。
+description: 大发财 · 宿主系统的 AI 全功能操作入口。支持查看余额/连胜/账单、新建与编辑任务、上传并嵌入动作动图、插队派活、完成结算、公开/私有、导入公开指令、管理与触发违纪扣款、记账与修改宿主偏好。当用户提到“大发财”“宿主系统”“派活”“加任务”“换动图”“插队”“记一笔”“违纪扣款”时触发。
 disable-model-invocation: true
 ---
 
@@ -68,7 +68,6 @@ node scripts/dafacai.cjs jump <id>                          # 插队：立刻推
 node scripts/dafacai.cjs cancel-jump                        # 取消插队，恢复原指令
 node scripts/dafacai.cjs complete <id>                      # 完成结算入账并自动推进下一条
 node scripts/dafacai.cjs reroll                             # 换一条指令
-node scripts/dafacai.cjs pin <id> [true|false]              # 置顶 / 取消置顶（最多 4 条）
 node scripts/dafacai.cjs public <id> [true|false]           # 公开到发现 / 改为私有
 
 # 发现与动图
@@ -99,14 +98,13 @@ node scripts/dafacai.cjs profile [--name 宿主] [--theme dark|light|system] [--
 | 概览 | `GET /api/summary?limit=10` | 余额、连胜、今/周/月汇总、违纪、近期账单 |
 | 全量 | `GET /api/state` / `PUT /api/state` | 读/写完整状态 |
 | 任务 | `GET /api/tasks` | 列出任务与 `currentTaskId` / `deferredTaskIds` |
-| 任务 | `POST /api/tasks` | 新建任务（支持 `media` / `mediaUrl` / `jumpNow` / `pinned` / `isPublic`） |
+| 任务 | `POST /api/tasks` | 新建任务（支持 `media` / `mediaUrl` / `jumpNow` / `isPublic`） |
 | 任务 | `PATCH /api/tasks/:id`（或 `PUT`） | 局部编辑任务（含替换动图或 `media: null` 清空） |
 | 任务 | `DELETE /api/tasks/:id` | 删除任务 |
 | 调度 | `POST /api/tasks/:id/jump` | 插队到主页 |
 | 调度 | `POST /api/tasks/cancel-jump` | 取消插队 |
 | 调度 | `POST /api/tasks/:id/complete` | 完成结算入账并自动推进下一条 |
 | 调度 | `POST /api/tasks/reroll` | 换一条指令 |
-| 调度 | `POST /api/tasks/:id/pin` | 置顶/取消置顶 |
 | 调度 | `POST /api/tasks/:id/public` | 公开/私有切换 |
 | 发现 | `GET /api/public-tasks` | 查看公开指令 |
 | 发现 | `POST /api/public-tasks/:publicId/import` | 导入公开指令 |

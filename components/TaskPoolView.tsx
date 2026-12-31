@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ALL_WEEKDAYS,
@@ -81,7 +79,6 @@ interface TaskPoolViewProps {
   onEditTask: (id: number, patch: TaskFormPayload) => void;
   onDeleteTask: (id: number) => void;
   onJumpQueue: (id: number) => void;
-  onTogglePin?: (id: number) => void;
   onGoDiscover?: () => void;
 }
 
@@ -658,12 +655,6 @@ function taskAvatarChar(title: string): string {
   return trimmed.slice(0, 1) || '令';
 }
 
-const IconSparklePin = ({ className = 'w-[15px] h-[15px]' }: { className?: string }) => (
-  <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12.5 3.5L16.5 7.5L12 12L12.5 15L9.5 12L5.5 16L4 14.5L8 10.5L5 7.5L8 8L12.5 3.5Z" />
-  </svg>
-);
-
 function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }) {
   const resolvedUrl = useResolvedMediaUrl(media?.url ?? '');
   const [imgFailed, setImgFailed] = useState(false);
@@ -767,7 +758,6 @@ export function TaskPoolView({
   onEditTask,
   onDeleteTask,
   onJumpQueue,
-  onTogglePin,
   onGoDiscover
 }: TaskPoolViewProps) {
   const [poolTab, setPoolTab] = useState<'mine' | 'public'>(mode === 'public' ? 'public' : 'mine');
@@ -896,10 +886,7 @@ export function TaskPoolView({
               ? isTaskImported(t)
               : !isTaskImported(t)
         );
-  // 置顶（≤4）恒在前，其余按所选排序；选择被记住。
   const visibleTasks = [...filteredTasks].sort((a, b) => {
-    const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
-    if (pinDiff !== 0) return pinDiff;
     if (sortKey === 'reward') return calcTaskReward(b.ratePerMin, b.minutes) - calcTaskReward(a.ratePerMin, a.minutes);
     if (sortKey === 'added') return b.id - a.id;
     return (b.lastDoneAt ?? 0) - (a.lastDoneAt ?? 0) || b.id - a.id;
@@ -1220,28 +1207,6 @@ export function TaskPoolView({
               const timeText = taskTimeWindowsLabel(task);
               const dayText = weekdaysLabel(task.weekdays);
               const swipeActions: SwipeAction[] = [
-                ...(!isCurrent
-                  ? [
-                      {
-                        key: 'jump',
-                        label: isDeferred ? '切回' : '插队',
-                        icon: <IconBolt className="w-[15px] h-[15px]" strokeWidth={2.1} />,
-                        tone: 'amber' as const,
-                        onAction: () => onJumpQueue(task.id)
-                      }
-                    ]
-                  : []),
-                ...(onTogglePin
-                  ? [
-                      {
-                        key: 'pin',
-                        label: task.pinned ? '取消' : '置顶',
-                        icon: <IconSparklePin className="w-[15px] h-[15px]" />,
-                        tone: 'neutral' as const,
-                        onAction: () => onTogglePin(task.id)
-                      }
-                    ]
-                  : []),
                 ...(!isLinked
                   ? [
                       {
@@ -1321,7 +1286,6 @@ export function TaskPoolView({
                             <span className="qz-stub-title truncate min-w-0">
                               {task.title}
                             </span>
-                            {task.pinned && <span className="qz-badge-pin">置顶</span>}
                             {isPublic && <span className="qz-badge-seal">公开</span>}
                             {isLinked && (
                               <span className="qz-badge-imported">
@@ -1351,9 +1315,26 @@ export function TaskPoolView({
                         </div>
                       </div>
 
-                      <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
-                        +¥{reward}
-                      </span>
+                      <div className="shrink-0 flex items-center gap-2">
+                        <span className="font-hud tabular-hud text-sm font-bold text-positive">
+                          +¥{reward}
+                        </span>
+                        {!isCurrent && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (openSwipeId) setOpenSwipeId(null);
+                              onJumpQueue(task.id);
+                            }}
+                            aria-label={isDeferred ? `切回执行 ${task.title}` : `插队执行 ${task.title}`}
+                            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 rounded-full text-xs font-semibold border border-primary/40 bg-primary/12 text-glow hover:bg-primary/20 active:scale-95 transition"
+                          >
+                            <IconBolt className="w-3.5 h-3.5" strokeWidth={2.2} />
+                            <span>{isDeferred ? '切回' : '插队'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </SwipeRow>
                 </div>

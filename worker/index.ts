@@ -1235,16 +1235,6 @@ export default {
         nextState = addTask(nextState, parsed.input);
         let created = nextState.tasks[0];
 
-        if (body.pinned === true && created) {
-          const pinnedCount = nextState.tasks.filter((t) => t.pinned).length;
-          if (pinnedCount < 4) {
-            nextState = {
-              ...nextState,
-              tasks: nextState.tasks.map((t) => (t.id === created.id ? { ...t, pinned: true } : t))
-            };
-            created = nextState.tasks.find((t) => t.id === created.id) ?? created;
-          }
-        }
         if (body.isPublic === true && created) {
           const toggled = toggleTaskPublic(nextState, created.id);
           nextState = toggled.state;
@@ -1368,21 +1358,6 @@ export default {
           });
         }
 
-        if (action === 'pin') {
-          const body = await readJsonBody(request);
-          const desired = body && typeof body.pinned === 'boolean' ? body.pinned : !target.pinned;
-          if (desired && !target.pinned && hostState.tasks.filter((t) => t.pinned).length >= 4) {
-            return json({ error: '最多只能置顶 4 条指令' }, 400);
-          }
-          const nextState: HostState = {
-            ...hostState,
-            tasks: hostState.tasks.map((t) => (t.id === targetId ? { ...t, pinned: desired } : t))
-          };
-          const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
-          if (saved.response) return saved.response;
-          return json({ ok: true, id: targetId, pinned: desired, updatedAt: saved.updatedAt });
-        }
-
         if (action === 'public') {
           if (target.sourcePublicId) {
             return json({ error: '导入的公开指令不能再次公开' }, 400);
@@ -1449,17 +1424,6 @@ export default {
         }
 
         let nextState = editTask(hostState, targetId, parsed.input);
-        if (typeof body.pinned === 'boolean') {
-          const desiredPinned = body.pinned;
-          const curPinned = nextState.tasks.filter((t) => t.pinned).length;
-          if (desiredPinned && !existing.pinned && curPinned >= 4) {
-            return json({ error: '最多只能置顶 4 条指令' }, 400);
-          }
-          nextState = {
-            ...nextState,
-            tasks: nextState.tasks.map((t) => (t.id === targetId ? { ...t, pinned: desiredPinned } : t))
-          };
-        }
         if (typeof body.isPublic === 'boolean' && Boolean(existing.isPublic) !== body.isPublic) {
           nextState = toggleTaskPublic(nextState, targetId).state;
         }

@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useEffect, useState } from 'react';
 import { calcTaskReward, type TaskItem } from '@/lib/host-data';
 import { BottomSheet } from '@/components/BottomSheet';

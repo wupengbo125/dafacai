@@ -1,4 +1,3 @@
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import { getSkinVisualKey, getThemeOption, getThemeTopBarColor } from './cosmetics';
 import type { ResolvedThemeMode, StyleTheme, ThemeMode } from './host-domain';
 

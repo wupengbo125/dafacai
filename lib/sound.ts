@@ -1,4 +1,3 @@
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import type { SoundTheme } from './host-data';
 
 const SILENT_WAV =

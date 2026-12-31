@@ -1,4 +1,3 @@
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import {
   FREE_SPIRIT_KEYS,
   TIERED_SOUND_THRESHOLDS,
@@ -106,7 +105,6 @@ export interface TaskItem {
   minIntervalMinutes?: number;
   skipLunchBreak?: boolean;
   isPublic?: boolean;
-  pinned?: boolean;
   publicId?: string;
   sourcePublicId?: string;
   sourceOwnerName?: string;
@@ -1793,7 +1791,6 @@ function normalizeTask(rawTask: unknown, legacyHolidayDays: number[]): TaskItem 
     skipLunchBreak: Boolean(t.skipLunchBreak),
     completedCount: Number.isFinite(Number(t.completedCount)) ? Number(t.completedCount) : 0
   };
-  if (t.pinned === true) normalized.pinned = true;
   const rawLastDoneAt = Number(t.lastDoneAt);
   if (Number.isFinite(rawLastDoneAt) && rawLastDoneAt > 0) {
     normalized.lastDoneAt = rawLastDoneAt;

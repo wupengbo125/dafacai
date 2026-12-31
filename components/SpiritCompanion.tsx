@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useEffect, useRef, useState } from 'react';
 import { getSpiritOption, type SpiritKey } from '@/lib/host-data';
 import { spiritSheetUrl } from '@/lib/assets';
@@ -584,7 +582,7 @@ const DISPATCH_LINES: Record<SpiritKey, { idle: string[]; focus: string[]; happy
     sad: ['别泄气，下一条赚回来']
   },
   crane: {
-    idle: ['新令已至，请宿主从容赴约', '一步一印，财气自随清风来', '我已将任务置顶，开始吧'],
+    idle: ['新令已至，请宿主从容赴约', '一步一印，财气自随清风来', '今日新令已备好，开始吧'],
     focus: ['静心笃行，我在此处为你司时', '气定神闲，很快便能功成'],
     happy: ['善哉，此局已成，赏金落袋', '势如破竹，继续保持'],
     sad: ['小挫无妨，重整旗鼓即可']

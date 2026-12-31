@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useEffect, useRef, useState } from 'react';
 import { SoundFX } from '@/lib/sound';
 import {
@@ -30,6 +28,7 @@ import {
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
 import { InlineDurationRuler } from '@/components/InlineDurationRuler';
+import { FlipCountdownClock } from '@/components/FlipCountdownClock';
 import { TaskMediaStage } from '@/components/TaskMediaStage';
 
 const COIN_DROPS = [
@@ -304,39 +303,11 @@ export function DirectiveTerminal({
   const seqPadded = String(directiveSeq).padStart(3, '0');
   const needsStartFirst = totalSec > 0 && !timer;
 
-  const renderTimerBar = (variant: 'compact' | 'classic', extraClass = '') => {
+  const renderTimerBar = (extraClass = '') => {
     if (!task || task.minutes <= 0) return null;
 
     if (isPrepping) {
       const prepRatio = Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS));
-      if (variant === 'classic') {
-        return (
-          <div className="rounded-xl bg-panel-sub border border-primary/40 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-            <div>
-              <div className="text-xs text-glow mb-0.5">准备开始 · 即将计时</div>
-              <div className="font-hud tabular-hud text-2xl font-bold leading-none text-glow">
-                {formatCountdownSeconds(prepSecondsLeft)}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSkipPrep}
-                className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
-              >
-                跳过
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelPrep}
-                className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        );
-      }
 
       return (
         <div className={`world-timer-box ${extraClass}`}>
@@ -379,7 +350,7 @@ export function DirectiveTerminal({
         <InlineDurationRuler
           initialMinutes={clampDurationMinutes(totalSec / 60)}
           defaultMinutes={clampDurationMinutes(task.minutes)}
-          variant={variant}
+          variant="compact"
           extraClass={extraClass}
           onConfirm={commitTimeEdit}
           onCancel={cancelTimeEdit}
@@ -388,63 +359,6 @@ export function DirectiveTerminal({
     }
 
     const showTimerControls = Boolean(timer);
-
-    if (variant === 'classic') {
-      return (
-        <div
-          title="点击调时或双击卡片临时调整本轮时长"
-          className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
-        >
-          <div>
-            <div className="text-xs text-text-muted mb-0.5">
-              计时
-              {!timer
-                ? ' · 待开始'
-                : timerView.running
-                  ? ' · 进行中'
-                  : timerView.secondsLeft === 0
-                    ? ' · 已完成'
-                    : ' · 已暂停'}
-              {isCustomDuration ? ' · 临时' : ''}
-            </div>
-            {renderTimeReadout(
-              `font-hud tabular-hud text-2xl font-bold leading-none ${
-                timerView.secondsLeft === 0 ? 'text-positive' : 'text-glow'
-              }`
-            )}
-          </div>
-
-          {showTimerControls ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTimerToggle}
-                className="btn-hud-ghost min-h-[40px] px-3.5 py-1.5 text-xs font-semibold"
-              >
-                {timerView.buttonLabel}
-              </button>
-              {timerView.canReset && (
-                <button
-                  type="button"
-                  onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                  className="btn-hud-ghost min-h-[40px] px-3 py-1.5 text-xs"
-                >
-                  重置
-                </button>
-              )}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={openTimeEditor}
-              className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs font-medium shrink-0"
-            >
-              调时
-            </button>
-          )}
-        </div>
-      );
-    }
 
     return (
       <div
@@ -611,17 +525,10 @@ export function DirectiveTerminal({
   const renderQianzhuangTimer = () => {
     if (task.minutes <= 0) {
       return (
-        <div className="qz-ring-box">
-          <div className="qz-ring">
-            <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
-              <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.22)" strokeWidth="5" />
-              <circle cx="66" cy="66" r="58" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray="364.4" strokeDashoffset="0" />
-            </svg>
-            <div className="qz-ring-center">
-              <span className="qz-ring-time">随时</span>
-              <small>做完即可确认</small>
-            </div>
-          </div>
+        <div className="flip-instant-pill">
+          <span className="flip-status-dot is-done" aria-hidden="true" />
+          <span className="text-sm font-semibold text-text-main">即时任务</span>
+          <span className="text-xs text-text-muted">· 做完即可确认</span>
         </div>
       );
     }
@@ -636,10 +543,9 @@ export function DirectiveTerminal({
         />
       );
     }
-    const ringRatio = isPrepping
+    const progressRatio = isPrepping
       ? Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS))
       : timerView.progressRatio;
-    const ringCirc = 364.4;
     const statusText = isPrepping
       ? '准备开始'
       : !timer
@@ -650,25 +556,15 @@ export function DirectiveTerminal({
             ? '待确认'
             : '已暂停';
     return (
-      <div className="qz-ring-box">
-        <div className="qz-ring" title="点击下方调时或双击卡片临时调整本轮时长">
-          <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
-            <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.2)" strokeWidth="5" />
-            <circle
-              cx="66" cy="66" r="58" fill="none"
-              stroke="var(--primary)" strokeWidth="5" strokeLinecap="round"
-              strokeDasharray={ringCirc}
-              strokeDashoffset={ringCirc * (1 - ringRatio)}
-              style={{ transition: 'stroke-dashoffset 0.4s linear' }}
-            />
-          </svg>
-          <div className="qz-ring-center">
-            <span className="qz-ring-time font-hud tabular-hud">
-              {formatCountdownSeconds(isPrepping ? prepSecondsLeft : timerView.secondsLeft)}
-            </span>
-            <small>{statusText}{isCustomDuration ? ' · 临时' : ''}</small>
-          </div>
-        </div>
+      <div className="flip-timer-box">
+        <FlipCountdownClock
+          secondsLeft={isPrepping ? prepSecondsLeft : timerView.secondsLeft}
+          running={timerView.running}
+          statusText={statusText}
+          isCustomDuration={isCustomDuration}
+          isPrepping={isPrepping}
+          progressRatio={timer || isPrepping ? progressRatio : 0}
+        />
         {isPrepping ? (
           <div className="flex items-center gap-2">
             <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs font-semibold">跳过</button>
@@ -745,7 +641,7 @@ export function DirectiveTerminal({
           <div className="qz-demo-wrap relative">
             <TaskMediaStage media={task.media} title={task.title} centered />
           </div>
-          {renderTimerBar('compact')}
+          {renderTimerBar()}
         </>
       ) : (
         renderQianzhuangTimer()

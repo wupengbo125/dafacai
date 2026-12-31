@@ -1,6 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;

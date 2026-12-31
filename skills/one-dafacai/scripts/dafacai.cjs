@@ -131,7 +131,6 @@ function buildTaskPayload(flags) {
   if (flags['skip-lunch'] !== undefined) payload.skipLunchBreak = parseBool(flags['skip-lunch']);
   if (flags.media !== undefined) payload.mediaUrl = String(flags.media);
   if (flags['clear-media']) payload.media = null;
-  if (flags.pin !== undefined) payload.pinned = parseBool(flags.pin);
   if (flags.public !== undefined) payload.isPublic = parseBool(flags.public);
   if (flags.jump !== undefined) payload.jumpNow = parseBool(flags.jump);
   return payload;
@@ -198,13 +197,6 @@ const { flags, positional } = parseArgs(process.argv.slice(3));
     case 'reroll':
       out = await callJson('POST', '/api/tasks/reroll', {});
       break;
-    case 'pin': {
-      const id = Number(positional[0]);
-      if (!Number.isFinite(id)) throw new Error('请提供任务 id：pin <id> [true|false]');
-      const pinned = parseBool(positional[1]);
-      out = await callJson('POST', `/api/tasks/${id}/pin`, pinned !== undefined ? { pinned } : {});
-      break;
-    }
     case 'public': {
       const id = Number(positional[0]);
       if (!Number.isFinite(id)) throw new Error('请提供任务 id：public <id> [true|false]');

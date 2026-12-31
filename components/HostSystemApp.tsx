@@ -1,7 +1,5 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIG,
@@ -706,22 +704,6 @@ export function HostSystemApp() {
     setTimeout(() => void syncRef.current?.flush(false), 0);
   };
 
-  const handleTogglePin = (id: number) => {
-    const cur = latestStateRef.current;
-    const target = cur.tasks.find((t) => t.id === id);
-    if (!target) return;
-    if (!target.pinned && cur.tasks.filter((t) => t.pinned).length >= 4) {
-      pushToast('置顶最多 4 条，先取消一条再置顶', 'warn');
-      return;
-    }
-    updateState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t))
-    }));
-    SoundFX.ding();
-    pushToast(target.pinned ? '已取消置顶' : '已置顶', 'ok');
-  };
-
   const handleImportPublicTask = (record: PublicTaskRecord) => {
     const preview = importPublicTask(latestStateRef.current, record);
     if (!preview.ok) {
@@ -915,7 +897,6 @@ export function HostSystemApp() {
       '   DELETE /api/tasks/:id          删除任务',
       '   POST   /api/tasks/:id/jump     插队到主页立即执行',
       '   POST   /api/tasks/:id/complete 完成并结算入账',
-      '   POST   /api/tasks/:id/pin      置顶/取消置顶',
       '   POST   /api/tasks/:id/public   公开到发现/改为私有',
       '',
       '2) 动图上传（先传动图拿 url，再填进任务的 mediaUrl）：',
@@ -1092,7 +1073,6 @@ export function HostSystemApp() {
               onEditTask={handleEditTask}
               onDeleteTask={handleDeleteTask}
               onJumpQueue={handleJumpQueue}
-              onTogglePin={handleTogglePin}
             />
           </section>
         )}
