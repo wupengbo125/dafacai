@@ -1,4 +1,5 @@
 const CACHE_NAME = 'dafacai-shell-v3';
+const MEDIA_CACHE_NAME = 'dafacai-media-v1';
 const SHELL_URL = '/';
 const SHELL_REFRESH_DELAY_MS = 2500;
 const SHELL_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -15,6 +16,10 @@ const ASSET_REF_RE = /(?:src|href)=["'](\/_next\/static\/[^"']+)["']/g;
 
 let lastShellRefreshAt = 0;
 let shellRefreshInFlight = null;
+
+function isImmutableApiMediaPath(pathname) {
+  return pathname.startsWith('/api/media/') && pathname !== '/api/media/spec';
+}
 
 function isStaticMediaPath(pathname) {
   return (
@@ -149,7 +154,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -160,11 +165,27 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname === '/sw.js' ||
-    url.pathname.startsWith('/api/')
-  ) {
+  if (url.origin !== self.location.origin || url.pathname === '/sw.js') {
+    return;
+  }
+
+  // Immutable uploaded task media (/api/media/<key>): pure Cache-First in persistent cache
+  if (isImmutableApiMediaPath(url.pathname)) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const res = await fetch(request);
+        if (isCacheableAssetResponse(res)) {
+          await cache.put(request, res.clone());
+        }
+        return res;
+      })
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/api/')) {
     return;
   }
 
