@@ -29,7 +29,7 @@ import { IconLock, IconSparkle } from '@/components/Icons';
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || 'dev';
 
-export type MineSection = 'appearance' | 'spirit' | 'sound' | 'name' | 'api' | 'data';
+export type MineSection = 'appearance' | 'spirit' | 'sound' | 'name' | 'api' | 'account' | 'data';
 
 export interface MineViewProps {
   hostName: string;
@@ -59,6 +59,8 @@ export interface MineViewProps {
   onExportData: () => void;
   onImportFile: (file: File) => void;
   onResetAll: () => void;
+  onBindCredentials?: (username: string, password: string) => Promise<string | null>;
+  onDeleteAccount?: (payload: { password?: string; confirm?: string }) => Promise<string | null>;
   onLogout: () => void;
   onNotify?: (msg: string, type: 'ok' | 'warn' | 'info') => void;
 }
@@ -91,6 +93,8 @@ export function MineView({
   onExportData,
   onImportFile,
   onResetAll,
+  onBindCredentials,
+  onDeleteAccount,
   onLogout,
   onNotify
 }: MineViewProps) {
@@ -103,6 +107,14 @@ export function MineView({
   const [resetConfirm, setResetConfirm] = useState(false);
   const [resetError, setResetError] = useState('');
   const [reloadingApp, setReloadingApp] = useState(false);
+  const [bindUser, setBindUser] = useState('');
+  const [bindPass, setBindPass] = useState('');
+  const [bindBusy, setBindBusy] = useState(false);
+  const [bindErr, setBindErr] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteInput, setDeleteInput] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteErr, setDeleteErr] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -642,6 +654,73 @@ export function MineView({
           </div>
         )}
 
+        {/* 5.5 设置用户名和密码（仅老密钥账号显示，设完自动隐藏） */}
+        {!username && onBindCredentials && (
+          <div className="qz-counter-card">
+            <button
+              type="button"
+              aria-expanded={openSection === 'account'}
+              onClick={() => toggleSection('account')}
+              className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
+            >
+              <span className="qz-counter-title">设置用户名和密码</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[12px] text-text-muted truncate">未设置</span>
+                {chevron(openSection === 'account')}
+              </div>
+            </button>
+
+            {openSection === 'account' && (
+              <form
+                className="px-4 pb-4 pt-3 space-y-2.5 border-t border-line"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (bindBusy) return;
+                  setBindErr('');
+                  setBindBusy(true);
+                  const err = await onBindCredentials(bindUser.trim(), bindPass);
+                  setBindBusy(false);
+                  if (err) {
+                    setBindErr(err);
+                  } else {
+                    setBindUser('');
+                    setBindPass('');
+                    setOpenSection(null);
+                  }
+                }}
+              >
+                <p className="text-[12px] text-text-muted leading-relaxed">
+                  绑定后可直接用用户名和密码登录，原有记录全部保留。
+                </p>
+                <input
+                  type="text"
+                  value={bindUser}
+                  onChange={(e) => setBindUser(e.target.value)}
+                  placeholder="用户名（2–24 位）"
+                  autoComplete="username"
+                  className="input-hud w-full text-sm"
+                />
+                <input
+                  type="password"
+                  value={bindPass}
+                  onChange={(e) => setBindPass(e.target.value)}
+                  placeholder="密码（至少 6 位）"
+                  autoComplete="new-password"
+                  className="input-hud w-full text-sm"
+                />
+                {bindErr && <p className="text-[12px] text-negative">{bindErr}</p>}
+                <button
+                  type="submit"
+                  disabled={bindBusy || !bindUser.trim() || bindPass.length < 6}
+                  className="btn-hud-primary w-full min-h-[42px] py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {bindBusy ? '保存中…' : '保存设置'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
         {/* 6. 数据备份 */}
         <div className="qz-counter-card">
           <button
@@ -699,6 +778,71 @@ export function MineView({
               >
                 重置全部数据
               </button>
+              {onDeleteAccount && !deleteOpen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteOpen(true);
+                    setDeleteInput('');
+                    setDeleteErr('');
+                  }}
+                  className="w-full min-h-[42px] rounded-xl bg-panel-sub border border-line py-2 text-xs text-negative/80 hover:text-negative transition-colors"
+                >
+                  注销账号
+                </button>
+              )}
+              {onDeleteAccount && deleteOpen && (
+                <div className="rounded-xl border border-negative/30 bg-negative/5 p-3 space-y-2.5">
+                  <p className="text-[12px] text-negative leading-relaxed">
+                    注销后会永久删除当前账号和云端数据，用户名会立即释放且无法恢复。
+                  </p>
+                  <input
+                    type={username ? 'password' : 'text'}
+                    value={deleteInput}
+                    onChange={(e) => setDeleteInput(e.target.value)}
+                    placeholder={username ? '输入当前账号密码确认' : '输入「注销」确认'}
+                    autoComplete="current-password"
+                    className="input-hud w-full text-sm"
+                  />
+                  {deleteErr && <p className="text-[12px] text-negative">{deleteErr}</p>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={deleteBusy}
+                      onClick={() => {
+                        setDeleteOpen(false);
+                        setDeleteInput('');
+                        setDeleteErr('');
+                      }}
+                      className="btn-hud-ghost min-h-[40px] py-1.5 text-xs font-semibold"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteBusy || !deleteInput.trim()}
+                      onClick={async () => {
+                        if (deleteBusy) return;
+                        setDeleteErr('');
+                        setDeleteBusy(true);
+                        const err = await onDeleteAccount(
+                          username ? { password: deleteInput } : { confirm: deleteInput.trim() }
+                        );
+                        setDeleteBusy(false);
+                        if (err) {
+                          setDeleteErr(err);
+                        } else {
+                          setDeleteOpen(false);
+                          setDeleteInput('');
+                        }
+                      }}
+                      className="min-h-[40px] rounded-xl bg-negative text-white py-1.5 text-xs font-semibold disabled:opacity-50"
+                    >
+                      {deleteBusy ? '注销中…' : '确认注销'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -54,6 +54,9 @@ function createFakeD1(initialState: Record<string, unknown>, tokenHash: string) 
               changes = 1;
             }
           }
+          if (sql.startsWith('DELETE FROM host_accounts WHERE token_hash = ?')) {
+            if (accounts.delete(String(args[0]))) changes = 1;
+          }
           return { success: true, meta: { changes } };
         },
         async all<T>() {
@@ -117,5 +120,33 @@ describe('POST /api/ledger integer yuan validation', () => {
     expect(loss.status).toBe(201);
     expect(loss.data.coins).toBe(25);
     expect(loss.saved.coins).toBe(25);
+  });
+});
+
+describe('POST /api/auth/delete-account', () => {
+  const token = 'testTokenDeleteAccount123456';
+
+  it('requires confirm text for legacy token account and deletes it', async () => {
+    const hash = await sha256Hex(token);
+    const { db, accounts } = createFakeD1({ coins: -100, ledger: [] }, hash);
+    const env = { DB: db } as unknown as Env;
+
+    const badReq = new Request('https://example.com/api/auth/delete-account', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ confirm: '不对' })
+    });
+    const badRes = await worker.fetch(badReq, env);
+    expect(badRes.status).toBe(400);
+    expect(accounts.has(hash)).toBe(true);
+
+    const okReq = new Request('https://example.com/api/auth/delete-account', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ confirm: '注销' })
+    });
+    const okRes = await worker.fetch(okReq, env);
+    expect(okRes.status).toBe(200);
+    expect(accounts.has(hash)).toBe(false);
   });
 });

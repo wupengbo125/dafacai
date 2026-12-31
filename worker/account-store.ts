@@ -63,6 +63,7 @@ export interface AccountStore {
   createSession: (sessionHash: string, accountHash: string, now: number) => Promise<void>;
   findSessionAccountHash: (sessionHash: string) => Promise<string | null>;
   deleteSessions: (accountHash: string) => Promise<void>;
+  deleteAccount: (tokenHash: string) => Promise<void>;
   updateState: (tokenHash: string, stateJson: string, now: number) => Promise<boolean>;
   listPublicTasks: () => Promise<PublicTaskRow[]>;
   findPublicTasksByIds: (publicIds: string[]) => Promise<PublicTaskRow[]>;
@@ -276,6 +277,12 @@ export function createD1AccountStore(db: D1Database): AccountStore {
         .prepare('DELETE FROM host_sessions WHERE account_hash = ?')
         .bind(accountHash)
         .run();
+    },
+
+    async deleteAccount(tokenHash: string) {
+      await db.prepare('DELETE FROM host_sessions WHERE account_hash = ?').bind(tokenHash).run();
+      await db.prepare('DELETE FROM public_tasks WHERE owner_hash = ?').bind(tokenHash).run();
+      await db.prepare('DELETE FROM host_accounts WHERE token_hash = ?').bind(tokenHash).run();
     },
 
     async updateState(tokenHash: string, stateJson: string, now: number) {

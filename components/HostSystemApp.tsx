@@ -50,7 +50,7 @@ import {
   type UnlockRewardPayload
 } from '@/lib/host-data';
 import { applyAppearance } from '@/lib/appearance';
-import { apiBindCredentials, apiFetchPublicTasks, apiResetApiToken, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
+import { apiBindCredentials, apiDeleteAccount, apiFetchPublicTasks, apiResetApiToken, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
 import {
   createBrowserSyncPorts,
   createSyncCoordinator,
@@ -864,6 +864,20 @@ export function HostSystemApp() {
     return null;
   };
 
+  const handleDeleteAccount = async (payload: {
+    password?: string;
+    confirm?: string;
+  }): Promise<string | null> => {
+    if (!authToken) return '请先登录';
+    const res = await apiDeleteAccount(authToken, payload);
+    if (!res.ok) return res.error || '注销失败，请稍后重试';
+    await syncRef.current?.logout();
+    setMineSection(null);
+    setActiveTab('directive');
+    pushToast('账号已注销，用户名已释放', 'info');
+    return null;
+  };
+
   const handleLogout = async () => {
     await syncRef.current?.logout();
     setMineSection(null);
@@ -1147,6 +1161,8 @@ export function HostSystemApp() {
             onExportData={handleExportData}
             onImportFile={handleImportFile}
             onResetAll={handleResetAll}
+            onBindCredentials={handleBindCredentials}
+            onDeleteAccount={handleDeleteAccount}
             onNotify={pushToast}
             onLogout={() =>
               setPendingConfirm({

@@ -275,6 +275,28 @@ export async function apiResetApiToken(
   }
 }
 
+export async function apiDeleteAccount(
+  token: string,
+  payload: { password?: string; confirm?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { status, data } = await requestJson('/api/auth/delete-account', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return { ok: true };
+    }
+    return { ok: false, error: String(data.error || '注销失败，请稍后重试') };
+  } catch {
+    return { ok: false, error: '网络连接失败，请稍后重试' };
+  }
+}
+
 export async function apiFetchState(token: string): Promise<StateApiResult> {
   try {
     const { status, data } = await requestJson('/api/state', {

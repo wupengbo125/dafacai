@@ -283,6 +283,7 @@ interface AuthedAccount {
   rawParsed: unknown;
   updatedAt: number;
   username: string | null;
+  passwordHash: string | null;
 }
 
 const USERNAME_RE = /^[\u4e00-\u9fffA-Za-z0-9_]{2,20}$/;
@@ -471,7 +472,8 @@ async function loadAuthedAccount(
       state: record,
       rawParsed,
       updatedAt: row.updatedAt,
-      username: row.username
+      username: row.username,
+      passwordHash: row.passwordHash
     }
   };
 }
@@ -767,6 +769,30 @@ export default {
         await store.deleteSessions(loaded.account.hash);
         const sessionToken = await createSession(store, loaded.account.hash);
         return json({ ok: true, sessionToken });
+      }
+
+      if (url.pathname === '/api/auth/delete-account' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const body = await readJsonBody(request);
+        if (loaded.account.passwordHash) {
+          const password = typeof body?.password === 'string' ? body.password : '';
+          if (!password) {
+            return json({ error: '请输入当前账号密码以确认注销' }, 400);
+          }
+          if (!(await verifyPassword(password, loaded.account.passwordHash))) {
+            return json({ error: '密码不对，无法注销' }, 401);
+          }
+        } else {
+          const confirm = typeof body?.confirm === 'string' ? body.confirm.trim() : '';
+          if (confirm !== '注销') {
+            return json({ error: '请输入“注销”以确认操作' }, 400);
+          }
+        }
+        await store.deleteAccount(loaded.account.hash);
+        return json({ ok: true });
       }
 
       if (url.pathname === '/api/state' && request.method === 'GET') {
