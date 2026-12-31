@@ -28,25 +28,8 @@ import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/comp
 import { InlineDurationRuler } from '@/components/InlineDurationRuler';
 import { FlipCountdownClock } from '@/components/FlipCountdownClock';
 import { TaskMediaStage } from '@/components/TaskMediaStage';
+import { CelebrationOverlay, pickRandomCelebration, type CelebrationKind } from '@/components/CelebrationEffects';
 
-const COIN_DROPS = [
-  { left: 6, delay: 0.0, size: 17, drift: -10 },
-  { left: 13, delay: 0.05, size: 14, drift: 8 },
-  { left: 20, delay: 0.02, size: 19, drift: -6 },
-  { left: 27, delay: 0.11, size: 15, drift: 12 },
-  { left: 34, delay: 0.04, size: 18, drift: -8 },
-  { left: 41, delay: 0.14, size: 16, drift: 6 },
-  { left: 48, delay: 0.01, size: 20, drift: -4 },
-  { left: 55, delay: 0.09, size: 15, drift: 10 },
-  { left: 62, delay: 0.03, size: 18, drift: -11 },
-  { left: 69, delay: 0.13, size: 16, drift: 7 },
-  { left: 76, delay: 0.06, size: 19, drift: -7 },
-  { left: 83, delay: 0.12, size: 15, drift: 9 },
-  { left: 90, delay: 0.04, size: 17, drift: -9 },
-  { left: 24, delay: 0.19, size: 16, drift: 5 },
-  { left: 51, delay: 0.17, size: 18, drift: -5 },
-  { left: 78, delay: 0.2, size: 15, drift: 6 }
-] as const;
 
 export interface DirectiveTerminalProps {
   hostName: string;
@@ -108,6 +91,8 @@ export function DirectiveTerminal({
 
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
+  const [celebrationKind, setCelebrationKind] = useState<CelebrationKind>('coins');
+  const lastCelebrationRef = useRef<CelebrationKind | null>(null);
   const [editingTime, setEditingTime] = useState(false);
   const [peekFront, setPeekFront] = useState(false);
   const lastTapRef = useRef<{ ts: number; x: number; y: number }>({ ts: 0, x: 0, y: 0 });
@@ -288,12 +273,15 @@ export function DirectiveTerminal({
 
   const handleCelebratedComplete = () => {
     if (haloBurst || !timerView.canComplete) return;
+    const nextKind = pickRandomCelebration(lastCelebrationRef.current);
+    lastCelebrationRef.current = nextKind;
+    setCelebrationKind(nextKind);
     SoundFX.claimReward();
     setHaloBurst(true);
     window.setTimeout(() => {
       setHaloBurst(false);
       onComplete(true);
-    }, 840);
+    }, 960);
   };
 
   const seqPadded = String(directiveSeq).padStart(3, '0');
@@ -441,22 +429,7 @@ export function DirectiveTerminal({
         <div className="qz-reward-pop font-hud tabular-hud" aria-hidden="true">
           +¥{Math.round(reward).toLocaleString('zh-CN')}
         </div>
-        <div className="qz-coins" aria-hidden="true">
-          {COIN_DROPS.map((c, i) => (
-            <span
-              key={i}
-              style={
-                {
-                  left: `${c.left}%`,
-                  width: `${c.size}px`,
-                  height: `${c.size}px`,
-                  animationDelay: `${c.delay}s`,
-                  '--coin-drift': `${c.drift}px`
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
+        <CelebrationOverlay kind={celebrationKind} />
       </>
     ) : null;
 
