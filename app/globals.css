@@ -1289,14 +1289,15 @@ html[data-rarity="mythic"] .qz-card {
 .task-demo-ink {
   filter: none;
 }
+/* 黑夜模式同样保持柔和纸面底，图片原样显示不反色 */
 html[data-mode="dark"] .task-media-paper,
 body[data-mode="dark"] .task-media-paper {
-  background: #1c1f26 !important;
+  background: #e9e3d8 !important;
 }
 html[data-mode="dark"] .task-media-paper img.task-demo-ink,
 body[data-mode="dark"] .task-media-paper img.task-demo-ink {
-  filter: invert(1) hue-rotate(180deg) brightness(0.96) contrast(1.22);
-  opacity: 0.94;
+  filter: none;
+  opacity: 1;
 }
 
 /* ==========================================================================
