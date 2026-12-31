@@ -2129,12 +2129,8 @@ html[data-home-locked] nav[aria-label="主导航"] button {
   position: relative; top: auto; left: auto; right: auto;
   width: auto; height: 92px; margin: 0 8px -10px; flex-shrink: 0;
 }
-.app-shell-fixed .sprite-runner-mover > button {
-  transform: scale(0.72);
-  transform-origin: bottom left;
-}
 .app-shell-fixed .sprite-mini-bubble {
-  bottom: 62px;
+  bottom: calc(100% - 4px);
   max-width: 188px; font-size: 11px; line-height: 1.38;
   padding: 4px 10px; border-radius: 11px;
   background: var(--panel-bg);
@@ -2224,10 +2220,9 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
     padding-top: calc(52px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
   }
-  .app-shell-fixed .sprite-runner-track { height: 78px; margin: 0 8px -10px; }
-  .app-shell-fixed .sprite-runner-mover > button { transform: scale(0.62); }
+  .app-shell-fixed .sprite-runner-track { height: 82px; margin: 0 8px -14px; }
   .app-shell-fixed .sprite-mini-bubble {
-    bottom: 53px;
+    bottom: calc(100% - 4px);
     padding: 3px 8px;
     font-size: 10.5px;
     line-height: 1.32;
