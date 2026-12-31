@@ -13,12 +13,10 @@ import {
   type TimerState
 } from '@/lib/host-data';
 import {
-  PREP_COUNTDOWN_SECONDS,
   clampDurationMinutes,
   completeDirectiveTimer,
   computeTimerView,
   didCrossMidpoint,
-  formatCountdownSeconds,
   overrideDirectiveTimer,
   resolveTaskTimer,
   startDirectiveTimer,
@@ -107,7 +105,6 @@ export function DirectiveTerminal({
   const idleOverrideSec =
     !timer && task && customTotalOverride?.taskId === task.id ? customTotalOverride.sec : null;
   const totalSec = timer ? timer.totalSec : (idleOverrideSec ?? defaultTotalSec);
-  const isCustomDuration = totalSec !== defaultTotalSec && defaultTotalSec > 0;
 
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
@@ -284,12 +281,6 @@ export function DirectiveTerminal({
     setEditingTime(false);
   };
 
-  const renderTimeReadout = (className: string) => (
-    <span className={`${className} select-none`}>
-      {formatCountdownSeconds(timerView.secondsLeft)}
-    </span>
-  );
-
   const handleCelebratedComplete = () => {
     if (haloBurst || !timerView.canComplete) return;
     SoundFX.claimReward();
@@ -303,155 +294,65 @@ export function DirectiveTerminal({
   const seqPadded = String(directiveSeq).padStart(3, '0');
   const needsStartFirst = totalSec > 0 && !timer;
 
-  const renderTimerBar = (extraClass = '') => {
-    if (!task || task.minutes <= 0) return null;
-
-    if (isPrepping) {
-      const prepRatio = Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS));
-
-      return (
-        <div className={`world-timer-box ${extraClass}`}>
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="font-hud tabular-hud text-xl font-bold leading-none shrink-0 text-glow">
-              {formatCountdownSeconds(prepSecondsLeft)}
-            </span>
-            <div className="h-1.5 flex-1 rounded-full bg-border-subtle overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-200"
-                style={{
-                  width: `${Math.round(prepRatio * 100)}%`,
-                  background: 'linear-gradient(90deg, var(--primary), var(--primary-bright))'
-                }}
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleSkipPrep}
-              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-semibold"
-            >
-              跳过
-            </button>
-            <button
-              type="button"
-              onClick={handleCancelPrep}
-              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs"
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    if (editingTime) {
-      return (
-        <InlineDurationRuler
-          initialMinutes={clampDurationMinutes(totalSec / 60)}
-          defaultMinutes={clampDurationMinutes(task.minutes)}
-          variant="compact"
-          extraClass={extraClass}
-          onConfirm={commitTimeEdit}
-          onCancel={cancelTimeEdit}
-        />
-      );
-    }
-
-    const showTimerControls = Boolean(timer);
-
-    return (
-      <div
-        title="点击调时或双击卡片临时调整本轮时长"
-        className={`world-timer-box cursor-pointer select-none ${extraClass}`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          {renderTimeReadout(
-            `font-hud tabular-hud text-xl font-bold leading-none shrink-0 ${
-              timerView.secondsLeft === 0 ? 'text-positive' : 'text-glow'
-            }`
-          )}
-          <div className="h-1.5 flex-1 rounded-full bg-border-subtle overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${Math.round(timerView.progressRatio * 100)}%`,
-                background: 'linear-gradient(90deg, var(--primary), var(--primary-bright))'
-              }}
-            />
-          </div>
-        </div>
-        {showTimerControls ? (
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!timerView.running && timerView.secondsLeft > 0 && (
-              <button
-                type="button"
-                onClick={openTimeEditor}
-                className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-medium"
-              >
-                调时
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleTimerToggle}
-              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-semibold"
-            >
-              {timerView.buttonLabel}
-            </button>
-            {timerView.canReset && (
-              <button
-                type="button"
-                onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs"
-              >
-                重置
-              </button>
-            )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={openTimeEditor}
-            aria-label="调整本轮专注时长"
-            className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-medium shrink-0"
-          >
-            调时
-          </button>
-        )}
-      </div>
-    );
-  };
-
   const renderActions = (ctaText: string) => {
     const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
-    const primaryDisabled =
-      haloBurst || isPrepping || (!needsStartFirst && !timerView.canComplete);
+    const isCountingDown = Boolean(timer && !isPrepping && !timerView.canComplete);
+    const primaryDisabled = haloBurst;
     const primaryText = isPrepping
-      ? '即将开始计时…'
+      ? '立即开始'
       : needsStartFirst
         ? '开始任务'
         : timerView.canComplete
           ? ctaText
           : timerView.running
-            ? '专注计时中'
-            : '已暂停，点上方继续';
+            ? '暂停'
+            : '继续';
+
+    const handlePrimaryClick = () => {
+      if (isPrepping) {
+        handleSkipPrep();
+      } else if (needsStartFirst) {
+        handleStartFresh();
+      } else if (timerView.canComplete) {
+        handleCelebratedComplete();
+      } else {
+        handleTimerToggle();
+      }
+    };
 
     return (
     <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
         disabled={primaryDisabled}
-        onClick={needsStartFirst ? handleStartFresh : handleCelebratedComplete}
+        onClick={handlePrimaryClick}
         className={`btn-hud-primary ${
           isReadyToComplete ? 'btn-hud-primary-complete' : ''
         } w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2`}
       >
-        {timerView.canComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
+        {isReadyToComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
         <span>{primaryText}</span>
       </button>
 
-      {isQueueJumped && onCancelQueueJump ? (
+      {isPrepping ? (
+        <button
+          type="button"
+          onClick={handleCancelPrep}
+          disabled={haloBurst}
+          className="w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 text-text-muted hover:text-text-main hover:bg-panel-sub/70"
+        >
+          <span>取消</span>
+        </button>
+      ) : isCountingDown && timerView.canReset ? (
+        <button
+          type="button"
+          onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
+          disabled={haloBurst}
+          className="w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 text-text-muted hover:text-text-main hover:bg-panel-sub/70"
+        >
+          <span>重置</span>
+        </button>
+      ) : isQueueJumped && onCancelQueueJump ? (
         <button
           type="button"
           onClick={onCancelQueueJump}
@@ -522,8 +423,9 @@ export function DirectiveTerminal({
 
   const hasMedia = Boolean(task.media?.url);
 
-  const renderQianzhuangTimer = () => {
+  const renderQianzhuangTimer = (compact = false) => {
     if (task.minutes <= 0) {
+      if (compact) return null;
       return (
         <div className="flip-instant-pill">
           <span className="flip-status-dot is-done" aria-hidden="true" />
@@ -543,69 +445,15 @@ export function DirectiveTerminal({
         />
       );
     }
-    const progressRatio = isPrepping
-      ? Math.max(0, Math.min(1, prepSecondsLeft / PREP_COUNTDOWN_SECONDS))
-      : timerView.progressRatio;
-    const statusText = isPrepping
-      ? '准备开始'
-      : !timer
-        ? '待执行'
-        : timerView.running
-          ? '专注中'
-          : timerView.secondsLeft === 0
-            ? '待确认'
-            : '已暂停';
+    const canEditDuration = !isPrepping && (!timer || (!timerView.running && timerView.secondsLeft > 0));
     return (
-      <div className="flip-timer-box">
+      <div className={`flip-timer-box ${compact ? 'is-compact' : ''}`}>
         <FlipCountdownClock
           secondsLeft={isPrepping ? prepSecondsLeft : timerView.secondsLeft}
           running={timerView.running}
-          statusText={statusText}
-          isCustomDuration={isCustomDuration}
           isPrepping={isPrepping}
-          progressRatio={timer || isPrepping ? progressRatio : 0}
+          onEditDuration={canEditDuration ? openTimeEditor : undefined}
         />
-        {isPrepping ? (
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs font-semibold">跳过</button>
-            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs">取消</button>
-          </div>
-        ) : timer ? (
-          <div className="flex items-center gap-2">
-            {!timerView.running && timerView.secondsLeft > 0 && (
-              <button
-                type="button"
-                onClick={openTimeEditor}
-                className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs font-medium"
-              >
-                调时
-              </button>
-            )}
-            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs font-semibold">
-              {timerView.buttonLabel}
-            </button>
-            {timerView.canReset && (
-              <button
-                type="button"
-                onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs"
-              >
-                重置
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={openTimeEditor}
-              aria-label="调整本轮专注时长"
-              className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs font-medium"
-            >
-              调整时长
-            </button>
-          </div>
-        )}
       </div>
     );
   };
@@ -636,16 +484,12 @@ export function DirectiveTerminal({
         {' · '}{intervalText}
       </div>
 
-      {hasMedia && task.media ? (
-        <>
-          <div className="qz-demo-wrap relative">
-            <TaskMediaStage media={task.media} title={task.title} centered />
-          </div>
-          {renderTimerBar()}
-        </>
-      ) : (
-        renderQianzhuangTimer()
+      {hasMedia && task.media && (
+        <div className="qz-demo-wrap relative">
+          <TaskMediaStage media={task.media} title={task.title} centered />
+        </div>
       )}
+      {renderQianzhuangTimer(hasMedia)}
 
       <div className="qz-perf" aria-hidden="true" />
 

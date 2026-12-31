@@ -70,19 +70,15 @@ function FlipUnitCard({ value, label, urgent = false, done = false }: FlipUnitCa
 export interface FlipCountdownClockProps {
   secondsLeft: number;
   running: boolean;
-  statusText: string;
-  isCustomDuration?: boolean;
   isPrepping?: boolean;
-  progressRatio?: number;
+  onEditDuration?: () => void;
 }
 
 export function FlipCountdownClock({
   secondsLeft,
   running,
-  statusText,
-  isCustomDuration = false,
   isPrepping = false,
-  progressRatio = 0
+  onEditDuration
 }: FlipCountdownClockProps) {
   const safeSec = Math.max(0, Math.floor(secondsLeft));
   const mins = String(Math.floor(safeSec / 60)).padStart(2, '0');
@@ -91,7 +87,11 @@ export function FlipCountdownClock({
   const isUrgent = isPrepping || (running && safeSec > 0 && safeSec <= 10);
 
   return (
-    <div className="flip-clock-wrap" title="点击下方调时或双击卡片临时调整本轮时长">
+    <div
+      className={`flip-clock-wrap ${onEditDuration ? 'cursor-pointer' : ''}`}
+      onClick={onEditDuration}
+      title={onEditDuration ? '点击调整本轮时长' : undefined}
+    >
       <div className="flip-clock-stage" role="timer" aria-live="off">
         <FlipUnitCard value={mins} label="分" urgent={isUrgent} done={isDone} />
         <div className={`flip-colon ${running || isPrepping ? 'is-ticking' : ''}`} aria-hidden="true">
@@ -100,23 +100,6 @@ export function FlipCountdownClock({
         </div>
         <FlipUnitCard value={secs} label="秒" urgent={isUrgent} done={isDone} />
       </div>
-
-      <div className="flip-clock-meta">
-        <span className={`flip-status-dot ${running || isPrepping ? 'is-live' : isDone ? 'is-done' : ''}`} />
-        <span className="flip-status-text">
-          {statusText}
-          {isCustomDuration ? ' · 临时' : ''}
-        </span>
-      </div>
-
-      {progressRatio > 0 && (
-        <div className="flip-progress-track" aria-hidden="true">
-          <div
-            className="flip-progress-fill"
-            style={{ width: `${Math.round(Math.max(0, Math.min(1, progressRatio)) * 100)}%` }}
-          />
-        </div>
-      )}
     </div>
   );
 }

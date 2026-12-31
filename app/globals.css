@@ -2387,6 +2387,30 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
   --flip-fs: 38px;
 }
 
+.app-shell-fixed .flip-timer-box.is-compact {
+  padding: 6px 0 0;
+}
+
+.app-shell-fixed .flip-timer-box.is-compact .flip-card {
+  --flip-h: 54px;
+  --flip-w: 64px;
+  --flip-fs: 32px;
+  border-radius: 12px;
+}
+
+.app-shell-fixed .flip-timer-box.is-compact .flip-card.is-wide {
+  --flip-w: 80px;
+}
+
+@media (max-height: 760px) {
+  .app-shell-fixed .flip-timer-box.is-compact .flip-card {
+    --flip-h: 48px;
+    --flip-w: 58px;
+    --flip-fs: 28px;
+    border-radius: 11px;
+  }
+}
+
 @media (max-height: 700px) {
   .app-shell-fixed .flip-card {
     --flip-h: 58px;
