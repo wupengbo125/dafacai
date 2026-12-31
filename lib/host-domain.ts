@@ -1723,26 +1723,7 @@ const DEFAULT_DEMO_MATCHERS: Array<[string, string]> = [
   ['静蹲', '/task-demos/wall-sit.webp'],
   ['深蹲', '/task-demos/squat.webp'],
   ['俯卧撑', '/task-demos/pushup.webp'],
-  ['开合跳', '/task-demos/jumping-jack.webp'],
-  ['神门', '/task-demos/shenmen-massage.webp'],
-  ['太溪', '/task-demos/taixi-massage.webp'],
-  ['固肾', '/task-demos/gushen-gong.webp'],
-  ['金刚功', '/task-demos/bajin-gong.webp'],
-  ['有氧', '/task-demos/jumping-jack.webp'],
-  ['力量', '/task-demos/jumping-jack.webp'],
-  ['冥想', '/task-demos/meditation.webp'],
-  ['念诵', '/task-demos/chanting.webp'],
-  ['地藏', '/task-demos/prayer-beads.webp'],
-  ['菩萨', '/task-demos/prayer-beads.webp'],
-  ['忏悔', '/task-demos/repentance.webp'],
-  ['发愿', '/task-demos/vow.webp'],
-  ['读书', '/task-demos/reading.webp'],
-  ['午休', '/task-demos/nap.webp'],
-  ['整理房间', '/task-demos/tidy-room.webp'],
-  ['打扫', '/task-demos/tidy-room.webp'],
-  ['看一集', '/task-demos/watch-lecture.webp'],
-  ['quanttt', '/task-demos/deep-work.webp'],
-  ['专注', '/task-demos/deep-work.webp']
+  ['开合跳', '/task-demos/jumping-jack.webp']
 ];
 
 export function inferDefaultTaskMediaByTitle(title: string): TaskMedia | undefined {
