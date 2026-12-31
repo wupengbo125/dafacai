@@ -67,8 +67,6 @@ export function MistakeView({
     setEditingId(null);
   };
 
-  useModalEffects(modalMode !== null, closeModal);
-
   const handleModalSubmit = (e: FormEvent) => {
     e.preventDefault();
     const clean = formTitle.trim();

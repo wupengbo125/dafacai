@@ -190,7 +190,7 @@ export function InlineDurationRuler({
           type="button"
           onClick={onCancel}
           aria-label="取消调整时长"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-panel-bg/60 transition-colors shrink-0"
+          className="w-9 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-panel-bg/60 transition-colors shrink-0"
         >
           <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 4l8 8M12 4l-8 8" />
@@ -212,7 +212,7 @@ export function InlineDurationRuler({
             <button
               type="button"
               onClick={() => scrollToMinute(safeDefault)}
-              className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-panel-bg/70 border border-line text-text-sub hover:text-text-main hover:border-primary/40 transition-colors shrink-0"
+              className="min-h-[28px] px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-panel-bg/70 border border-line text-text-sub hover:text-text-main hover:border-primary/40 transition-colors shrink-0"
             >
               默认 {safeDefault}分
             </button>
@@ -223,7 +223,7 @@ export function InlineDurationRuler({
           type="button"
           onClick={() => onConfirm(selectedMin)}
           aria-label="确认本轮时长"
-          className="h-7 px-2.5 rounded-lg flex items-center justify-center gap-1 text-xs font-semibold bg-primary text-[var(--btn-ink)] shadow-sm active:scale-95 transition-transform shrink-0"
+          className="h-8 px-3 rounded-lg flex items-center justify-center gap-1 text-xs font-semibold bg-primary text-btn-ink shadow-sm active:scale-95 transition-transform shrink-0"
         >
           <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3.5 8.5l3 3 6-6.5" />
@@ -238,7 +238,7 @@ export function InlineDurationRuler({
           onClick={() => scrollToMinute(selectedMin - 1)}
           disabled={selectedMin <= MIN_DURATION_MINUTES}
           aria-label="减少 1 分钟"
-          className="w-7 h-8 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
         >
           −
         </button>
@@ -276,6 +276,12 @@ export function InlineDurationRuler({
             onPointerUp={handleMousePointerUp}
             onPointerCancel={handleMousePointerUp}
             onWheel={handleWheel}
+            onClick={(e) => {
+              const tick = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-min]');
+              if (tick?.dataset.min) {
+                scrollToMinute(Number(tick.dataset.min));
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowLeft') {
                 e.preventDefault();
@@ -285,7 +291,7 @@ export function InlineDurationRuler({
                 scrollToMinute(selectedMin + 1);
               }
             }}
-            className="duration-ruler-track relative flex items-start overflow-x-auto h-full cursor-grab active:cursor-grabbing focus:outline-none"
+            className="duration-ruler-track relative flex items-start overflow-x-auto h-full cursor-grab active:cursor-grabbing rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/65"
             style={{
               maskImage:
                 'linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%)',
@@ -306,13 +312,12 @@ export function InlineDurationRuler({
               const isDefault = min === safeDefault;
 
               return (
-                <button
+                <span
                   key={min}
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => scrollToMinute(min)}
+                  data-min={min}
+                  aria-hidden="true"
                   style={{ width: `${TICK_PITCH_PX}px` }}
-                  className="shrink-0 snap-center flex flex-col items-center pt-1.5 focus:outline-none"
+                  className="shrink-0 snap-center flex flex-col items-center pt-1.5 cursor-pointer"
                 >
                   <span
                     className={`block rounded-full transition-colors ${
@@ -335,10 +340,10 @@ export function InlineDurationRuler({
                         {min}
                       </span>
                     ) : isDefault ? (
-                      <span aria-hidden="true" className="w-1 h-1 rounded-full bg-primary/65" />
+                      <span className="w-1 h-1 rounded-full bg-primary/65" />
                     ) : null}
                   </span>
-                </button>
+                </span>
               );
             })}
 
@@ -355,7 +360,7 @@ export function InlineDurationRuler({
           onClick={() => scrollToMinute(selectedMin + 1)}
           disabled={selectedMin >= MAX_DURATION_MINUTES}
           aria-label="增加 1 分钟"
-          className="w-7 h-8 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold text-text-sub hover:text-text-main hover:bg-panel-bg/60 disabled:opacity-30 active:scale-90 transition-all shrink-0"
         >
           +
         </button>

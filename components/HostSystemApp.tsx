@@ -364,6 +364,19 @@ export function HostSystemApp() {
     SoundFX.ding();
   };
 
+  const [previewReturnSection, setPreviewReturnSection] = useState<MineSection | null>(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const lockHome = Boolean(authToken) && activeTab === 'directive';
+    document.documentElement.toggleAttribute('data-home-locked', lockHome);
+    document.body.toggleAttribute('data-home-locked', lockHome);
+    return () => {
+      document.documentElement.removeAttribute('data-home-locked');
+      document.body.removeAttribute('data-home-locked');
+    };
+  }, [authToken, activeTab]);
+
   const clearStylePreview = useCallback(() => {
     if (previewTimerRef.current !== null) {
       window.clearTimeout(previewTimerRef.current);
@@ -382,15 +395,20 @@ export function HostSystemApp() {
         window.clearTimeout(previewTimerRef.current);
       }
       setPreviewStyle(style);
+      if (activeTab === 'mine') {
+        setPreviewReturnSection('appearance');
+        setActiveTab('directive');
+      }
       applyAppearance(state.themeMode, style);
       SoundFX.ding();
       pushToast(
-        `全屏预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
+        `预览「${opt.label}」6 秒：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       previewTimerRef.current = window.setTimeout(() => {
         previewTimerRef.current = null;
         setPreviewStyle(null);
+        setPreviewReturnSection((sec) => (sec === 'appearance' ? null : sec));
         applyAppearance(latestStateRef.current.themeMode, latestStateRef.current.style);
       }, 6000);
       return;
@@ -400,6 +418,7 @@ export function HostSystemApp() {
       previewTimerRef.current = null;
     }
     setPreviewStyle(null);
+    setPreviewReturnSection(null);
     applyAppearance(state.themeMode, style);
     updateState((prev) => ({ ...prev, style }));
     SoundFX.ding();
@@ -444,18 +463,24 @@ export function HostSystemApp() {
         window.clearTimeout(spiritPreviewTimerRef.current);
       }
       setPreviewSpirit(spirit);
+      if (activeTab === 'mine') {
+        setPreviewReturnSection('spirit');
+        setActiveTab('directive');
+      }
       SoundFX.ding();
       pushToast(
-        `预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 现身派发任务，差 ¥${formatCompactAmount(gap)}`,
+        `预览「${opt.label}」6 秒：达 ${opt.tierTag} 现身派发任务，差 ¥${formatCompactAmount(gap)}`,
         'info'
       );
       spiritPreviewTimerRef.current = window.setTimeout(() => {
         spiritPreviewTimerRef.current = null;
         setPreviewSpirit(null);
+        setPreviewReturnSection((sec) => (sec === 'spirit' ? null : sec));
       }, 6000);
       return;
     }
     clearSpiritPreview();
+    setPreviewReturnSection(null);
     const curActive = state.companion.hidden ? null : (state.companion.spirit || 'mycat');
     if (curActive === spirit) {
       updateState((prev) => ({
@@ -495,11 +520,13 @@ export function HostSystemApp() {
     setPendingUnlock((cur) => mergeUnlockRewards(cur, incoming));
   }, [hydrated, authToken, syncReady, state.coins]);
 
-  const handleCompleteCurrentTask = () => {
+  const handleCompleteCurrentTask = (soundAlreadyPlayed = false) => {
     const result = completeCurrentDirective(latestStateRef.current);
     if (!result) return;
     updateState((prev) => completeCurrentDirective(prev)?.state ?? prev);
-    SoundFX.claimReward();
+    if (!soundAlreadyPlayed) {
+      SoundFX.claimReward();
+    }
     setCompletedTask(result.completedTask);
   };
 
@@ -518,7 +545,7 @@ export function HostSystemApp() {
     if (amount > 0) {
       SoundFX.claimReward();
     } else {
-      SoundFX.ding();
+      SoundFX.penalty();
     }
     pushToast(
       amount > 0
@@ -723,7 +750,7 @@ export function HostSystemApp() {
       const res = triggerMistake(prev, { id });
       return res.ok ? res.state : prev;
     });
-    SoundFX.ding();
+    SoundFX.penalty();
     pushToast(
       hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜已归零` : `已扣 ¥${target.cost}（${target.title}）`,
       'warn'
@@ -843,19 +870,36 @@ export function HostSystemApp() {
     if (!authToken) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const guide = [
-      '大发财 · 宿主系统接口接入说明',
+      '大发财 · 宿主系统完整 AI 接口说明',
       `接口地址：${origin}`,
       `请求头：Authorization: Bearer ${authToken}`,
       '',
-      '常用接口：',
-      '1) POST /api/ledger  { "title": "项目名", "amount": -20 }  直接记账（负扣正加）',
-      '2) POST /api/mistakes/trigger  { "title": "晚睡" }  触发预设违纪扣款',
-      '3) GET  /api/summary  查询余额、汇总与近期账单'
+      '1) 任务管理（新建/编辑/嵌动图/插队/完成）：',
+      '   GET    /api/tasks              查看全部任务与当前执行项',
+      '   POST   /api/tasks              新建任务 { title, desc?, minutes?, ratePerMin?, mediaUrl?, jumpNow? }',
+      '   PATCH  /api/tasks/:id          编辑任务（含替换或清空动图 mediaUrl / media: null）',
+      '   DELETE /api/tasks/:id          删除任务',
+      '   POST   /api/tasks/:id/jump     插队到主页立即执行',
+      '   POST   /api/tasks/:id/complete 完成并结算入账',
+      '   POST   /api/tasks/:id/pin      置顶/取消置顶',
+      '   POST   /api/tasks/:id/public   公开到发现/改为私有',
+      '',
+      '2) 动图上传（先传动图拿 url，再填进任务的 mediaUrl）：',
+      '   GET    /api/media/spec         查询动图尺寸与格式规范',
+      '   POST   /api/media              上传动图（支持二进制 / multipart file / JSON base64）',
+      '   规范：仅 GIF 或动画 WebP，≤ 2MB，推荐 640×400（16:10）、透明底、10-15fps、1.5-4秒循环',
+      '',
+      '3) 账本与违纪：',
+      '   GET    /api/summary            余额、连胜、汇总与近期账单',
+      '   POST   /api/ledger             { "title": "项目名", "amount": -20 }  记账（负扣正加）',
+      '   GET    /api/mistakes           查看违纪项（POST/PATCH/DELETE 可增删改）',
+      '   POST   /api/mistakes/trigger   { "title": "晚睡" }  触发违纪扣款',
+      '   POST   /api/mistakes/undo      { "title": "晚睡" }  撤回最近一次违纪'
     ].join('\n');
     try {
       await navigator.clipboard.writeText(guide);
       SoundFX.ding();
-      pushToast('接口接入说明已复制', 'ok');
+      pushToast('完整 API 接入说明已复制', 'ok');
     } catch {
       pushToast('复制失败，请手动复制', 'warn');
     }
@@ -929,7 +973,6 @@ export function HostSystemApp() {
           <DirectiveTerminal
             hostName={state.name}
             completed={state.completed}
-            todaySettledCount={state.ledger.filter((e) => e.amount > 0 && e.at.startsWith(dateKeyCN())).length}
             todayIncome={state.ledger.filter((e) => e.amount > 0 && e.at.startsWith(dateKeyCN())).reduce((sum, e) => sum + e.amount, 0)}
             streak={state.streak}
             directiveSeq={state.directiveSeq}
@@ -944,6 +987,36 @@ export function HostSystemApp() {
                 (state.timer && state.timer.endsAt ? 'focus' : 'idle')) as CompanionMood
             }
             isSpiritPreview={!!previewSpirit}
+            previewBanner={
+              previewSpirit
+                ? {
+                    label: `预览「${getSpiritOption(previewSpirit).label}」`,
+                    onBack: () => {
+                      clearSpiritPreview();
+                      setPreviewReturnSection(null);
+                      openMineSection('spirit');
+                    }
+                  }
+                : previewStyle
+                  ? {
+                      label: `预览「${getThemeOption(previewStyle).label}」`,
+                      onBack: () => {
+                        clearStylePreview();
+                        setPreviewReturnSection(null);
+                        openMineSection('appearance');
+                      }
+                    }
+                  : previewReturnSection
+                    ? {
+                        label: '预览结束',
+                        onBack: () => {
+                          const target = previewReturnSection;
+                          setPreviewReturnSection(null);
+                          openMineSection(target);
+                        }
+                      }
+                    : null
+            }
             onSpiritTap={(msg) => {
               SoundFX.ding();
               pushToast(msg, 'info');
@@ -1007,7 +1080,7 @@ export function HostSystemApp() {
               >
                 <span className="flex-1 text-left min-w-0">
                   <span className="qz-counter-title block">记一笔</span>
-                  <span className="block text-[11px] opacity-75 mt-0.5">手动加钱 / 扣钱</span>
+                  <span className="block text-[11px] opacity-90 mt-0.5">手动加钱 / 扣钱</span>
                 </span>
                 <span aria-hidden="true">›</span>
               </button>

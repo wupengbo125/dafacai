@@ -187,21 +187,24 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
   if (latest.length === 0) return null;
   return (
     <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
       className="fixed left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-[390px]"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 64px)' }}
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 54px)' }}
     >
       {latest.map((t) => {
         const borderColor =
           t.type === 'ok'
             ? 'var(--positive)'
             : t.type === 'warn'
-              ? 'var(--primary)'
+              ? 'var(--negative-border)'
               : 'var(--border-strong)';
         const color =
           t.type === 'ok'
             ? 'var(--positive)'
             : t.type === 'warn'
-              ? 'var(--primary-bright)'
+              ? 'var(--negative)'
               : 'var(--text-main)';
         return (
           <div key={t.id} className="flex justify-center">

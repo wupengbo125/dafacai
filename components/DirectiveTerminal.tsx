@@ -32,10 +32,28 @@ import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/comp
 import { InlineDurationRuler } from '@/components/InlineDurationRuler';
 import { TaskMediaStage } from '@/components/TaskMediaStage';
 
+const COIN_DROPS = [
+  { left: 6, delay: 0.0, size: 17, drift: -10 },
+  { left: 13, delay: 0.05, size: 14, drift: 8 },
+  { left: 20, delay: 0.02, size: 19, drift: -6 },
+  { left: 27, delay: 0.11, size: 15, drift: 12 },
+  { left: 34, delay: 0.04, size: 18, drift: -8 },
+  { left: 41, delay: 0.14, size: 16, drift: 6 },
+  { left: 48, delay: 0.01, size: 20, drift: -4 },
+  { left: 55, delay: 0.09, size: 15, drift: 10 },
+  { left: 62, delay: 0.03, size: 18, drift: -11 },
+  { left: 69, delay: 0.13, size: 16, drift: 7 },
+  { left: 76, delay: 0.06, size: 19, drift: -7 },
+  { left: 83, delay: 0.12, size: 15, drift: 9 },
+  { left: 90, delay: 0.04, size: 17, drift: -9 },
+  { left: 24, delay: 0.19, size: 16, drift: 5 },
+  { left: 51, delay: 0.17, size: 18, drift: -5 },
+  { left: 78, delay: 0.2, size: 15, drift: 6 }
+] as const;
+
 export interface DirectiveTerminalProps {
   hostName: string;
   completed: number;
-  todaySettledCount?: number;
   todayIncome?: number;
   streak: number;
   directiveSeq: number;
@@ -44,8 +62,9 @@ export interface DirectiveTerminalProps {
   spirit: SpiritKey | null;
   spiritMood: CompanionMood;
   isSpiritPreview?: boolean;
+  previewBanner?: { label: string; onBack: () => void } | null;
   onSpiritTap?: (msg: string) => void;
-  onComplete: () => void;
+  onComplete: (soundAlreadyPlayed?: boolean) => void;
   onReroll: () => void;
   rerollCount: number;
   rerollMax: number;
@@ -59,7 +78,6 @@ export interface DirectiveTerminalProps {
 export function DirectiveTerminal({
   hostName,
   completed,
-  todaySettledCount = 0,
   todayIncome = 0,
   streak,
   directiveSeq,
@@ -68,6 +86,7 @@ export function DirectiveTerminal({
   spirit,
   spiritMood,
   isSpiritPreview = false,
+  previewBanner = null,
   onSpiritTap,
   onComplete,
   onReroll,
@@ -274,11 +293,12 @@ export function DirectiveTerminal({
 
   const handleCelebratedComplete = () => {
     if (haloBurst || !timerView.canComplete) return;
+    SoundFX.claimReward();
     setHaloBurst(true);
     window.setTimeout(() => {
       setHaloBurst(false);
-      onComplete();
-    }, 960);
+      onComplete(true);
+    }, 840);
   };
 
   const seqPadded = String(directiveSeq).padStart(3, '0');
@@ -338,14 +358,14 @@ export function DirectiveTerminal({
             <button
               type="button"
               onClick={handleSkipPrep}
-              className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
+              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-semibold"
             >
               跳过
             </button>
             <button
               type="button"
               onClick={handleCancelPrep}
-              className="btn-hud-ghost min-h-[34px] px-2 py-1 text-xs"
+              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs"
             >
               取消
             </button>
@@ -372,7 +392,7 @@ export function DirectiveTerminal({
     if (variant === 'classic') {
       return (
         <div
-          title="双击卡片或计时框临时调整本轮时长"
+          title="点击调时或双击卡片临时调整本轮时长"
           className="rounded-xl bg-panel-sub border border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
         >
           <div>
@@ -394,7 +414,7 @@ export function DirectiveTerminal({
             )}
           </div>
 
-          {showTimerControls && (
+          {showTimerControls ? (
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -413,6 +433,14 @@ export function DirectiveTerminal({
                 </button>
               )}
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={openTimeEditor}
+              className="btn-hud-ghost min-h-[36px] px-3 py-1 text-xs font-medium shrink-0"
+            >
+              调时
+            </button>
           )}
         </div>
       );
@@ -420,7 +448,7 @@ export function DirectiveTerminal({
 
     return (
       <div
-        title="双击卡片或计时框临时调整本轮时长"
+        title="点击调时或双击卡片临时调整本轮时长"
         className={`world-timer-box cursor-pointer select-none ${extraClass}`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -439,12 +467,21 @@ export function DirectiveTerminal({
             />
           </div>
         </div>
-        {showTimerControls && (
+        {showTimerControls ? (
           <div className="flex items-center gap-1.5 shrink-0">
+            {!timerView.running && timerView.secondsLeft > 0 && (
+              <button
+                type="button"
+                onClick={openTimeEditor}
+                className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-medium"
+              >
+                调时
+              </button>
+            )}
             <button
               type="button"
               onClick={handleTimerToggle}
-              className="btn-hud-ghost min-h-[34px] px-2.5 py-1 text-xs font-semibold"
+              className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-semibold"
             >
               {timerView.buttonLabel}
             </button>
@@ -452,12 +489,21 @@ export function DirectiveTerminal({
               <button
                 type="button"
                 onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                className="btn-hud-ghost min-h-[34px] px-2 py-1 text-xs"
+                className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs"
               >
                 重置
               </button>
             )}
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={openTimeEditor}
+            aria-label="调整本轮专注时长"
+            className="btn-hud-ghost min-h-[36px] px-2.5 py-1 text-xs font-medium shrink-0"
+          >
+            调时
+          </button>
         )}
       </div>
     );
@@ -496,7 +542,7 @@ export function DirectiveTerminal({
           type="button"
           onClick={onCancelQueueJump}
           disabled={haloBurst}
-          className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+          className={`w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
             haloBurst
               ? 'text-text-muted/60 cursor-not-allowed'
               : 'text-glow hover:bg-panel-sub/70'
@@ -510,7 +556,7 @@ export function DirectiveTerminal({
           type="button"
           onClick={onReroll}
           disabled={rerollExhausted || haloBurst}
-          className={`w-full min-h-[32px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+          className={`w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
             rerollExhausted || haloBurst
               ? 'text-text-muted/60 cursor-not-allowed'
               : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
@@ -605,7 +651,7 @@ export function DirectiveTerminal({
             : '已暂停';
     return (
       <div className="qz-ring-box">
-        <div className="qz-ring" title="双击卡片或计时框临时调整本轮时长">
+        <div className="qz-ring" title="点击下方调时或双击卡片临时调整本轮时长">
           <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
             <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.2)" strokeWidth="5" />
             <circle
@@ -625,25 +671,45 @@ export function DirectiveTerminal({
         </div>
         {isPrepping ? (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs font-semibold">跳过</button>
-            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs">取消</button>
+            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs font-semibold">跳过</button>
+            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs">取消</button>
           </div>
         ) : timer ? (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs font-semibold">
+            {!timerView.running && timerView.secondsLeft > 0 && (
+              <button
+                type="button"
+                onClick={openTimeEditor}
+                className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs font-medium"
+              >
+                调时
+              </button>
+            )}
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[38px] px-4 py-1 text-xs font-semibold">
               {timerView.buttonLabel}
             </button>
             {timerView.canReset && (
               <button
                 type="button"
                 onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs"
+                className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs"
               >
                 重置
               </button>
             )}
           </div>
-        ) : null}
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openTimeEditor}
+              aria-label="调整本轮专注时长"
+              className="btn-hud-ghost min-h-[38px] px-3.5 py-1 text-xs font-medium"
+            >
+              调整时长
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -672,7 +738,7 @@ export function DirectiveTerminal({
         </span>
       </div>
       <div className="qz-meta font-hud tabular-hud">
-        {task.minutes > 0 ? `${task.minutes} 分钟专注 · ¥${task.ratePerMin}/分` : '即时赏金'}
+        {task.minutes > 0 ? `${Math.round(totalSec / 60)} 分钟专注 · ¥${task.ratePerMin}/分` : '即时赏金'}
         {' · '}{intervalText}
       </div>
 
@@ -696,9 +762,23 @@ export function DirectiveTerminal({
       {haloBurst && (
         <>
           <div className="qz-stamp" aria-hidden="true">已结算</div>
+          <div className="qz-reward-pop font-hud tabular-hud" aria-hidden="true">
+            +¥{Math.round(reward).toLocaleString('zh-CN')}
+          </div>
           <div className="qz-coins" aria-hidden="true">
-            {[6, 18, 30, 44, 57, 69, 81, 92].map((left, i) => (
-              <span key={left} style={{ left: `${left}%`, animationDelay: `${i * 0.06}s` }} />
+            {COIN_DROPS.map((c, i) => (
+              <span
+                key={i}
+                style={
+                  {
+                    left: `${c.left}%`,
+                    width: `${c.size}px`,
+                    height: `${c.size}px`,
+                    animationDelay: `${c.delay}s`,
+                    '--coin-drift': `${c.drift}px`
+                  } as React.CSSProperties
+                }
+              />
             ))}
           </div>
         </>
@@ -712,8 +792,22 @@ export function DirectiveTerminal({
     <section className={`flex-1 flex flex-col justify-start py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="qz-stats-row">
-        <span>连胜 <b>{streak} 天</b> · 累计 <b>{completed} 笔</b></span>
-        <span>今日入账 <b className="font-hud tabular-hud text-positive">¥{Math.round(todayIncome).toLocaleString('zh-CN')}</b></span>
+        <span>
+          连胜 <b>{streak} 次</b>
+          {streakMult > 1 ? <b className="text-glow ml-1 font-hud tabular-hud">×{streakMult}</b> : null}
+          {' · '}累计 <b>{completed} 笔</b>
+        </span>
+        {previewBanner ? (
+          <button
+            type="button"
+            onClick={previewBanner.onBack}
+            className="px-2.5 py-0.5 rounded-full bg-primary text-btn-ink text-[11px] font-bold shadow-sm active:scale-95 transition"
+          >
+            {previewBanner.label} · 返回我的
+          </button>
+        ) : (
+          <span>今日入账 <b className="font-hud tabular-hud text-positive">¥{Math.round(todayIncome).toLocaleString('zh-CN')}</b></span>
+        )}
       </div>
       <div className="hud-float-stage relative">
         <TaskCardSpirit

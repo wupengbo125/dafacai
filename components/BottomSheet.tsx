@@ -56,7 +56,16 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     vy: number;
   }>({ active: false, fromHandle: false, startY: 0, lastY: 0, lastTime: 0, vy: 0 });
 
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      y.set(0);
+      return;
+    }
     const controls = animate(y, 0, {
       type: 'spring',
       stiffness: 380,
@@ -70,6 +79,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     (velocity = 0) => {
       if (closingRef.current) return;
       closingRef.current = true;
+      if (prefersReducedMotion()) {
+        onClose();
+        return;
+      }
       const target = Math.max(getViewportHeight() * 0.75, 420);
       animate(y, target, {
         type: 'spring',
@@ -169,8 +182,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onTouchEnd={handleTouchEnd}
         >
           <div
-            className="mx-auto w-10 h-[4px] rounded-full mb-2"
-            style={{ backgroundColor: 'rgba(120, 120, 128, 0.36)' }}
+            className="mx-auto w-10 h-[4px] rounded-full mb-2 bg-line-strong"
           />
           <button
             type="button"

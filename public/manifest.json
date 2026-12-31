@@ -1,10 +1,10 @@
 {
-  "name": "宿主系统",
-  "short_name": "宿主系统",
+  "name": "大发财 · 宿主系统",
+  "short_name": "大发财",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0c0f",
-  "theme_color": "#0b0c0f",
+  "background_color": "#0a0b0e",
+  "theme_color": "#0a0b0e",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -16,7 +16,13 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -132,7 +132,7 @@ export function TaskMediaStage({
           data-no-dbltap
           aria-label={isMuted ? '开声' : '静音'}
           onClick={toggleMute}
-          className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/45 text-white backdrop-blur-sm border border-white/15 flex items-center justify-center active:scale-90 transition"
+          className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-black/45 text-white backdrop-blur-sm border border-white/15 flex items-center justify-center active:scale-90 transition"
         >
           {isMuted ? (
             <IconVolumeOff className="w-3.5 h-3.5" />

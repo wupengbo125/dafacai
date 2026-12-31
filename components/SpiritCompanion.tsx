@@ -399,7 +399,7 @@ function SpriteRunnerPet({
           onClick={handlePetTap}
           title={opt.label}
           aria-label={`点击互动${opt.label}`}
-          className="block bg-transparent border-0 p-0 cursor-pointer focus:outline-none active:scale-95 transition-transform"
+          className="block bg-transparent border-0 p-0 cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/65 active:scale-95 transition-transform"
         >
           <SpriteFrameBox
             spirit={spirit}
@@ -468,6 +468,7 @@ export function StarlightBurstCanvas({
       tea: ['#ffffff', '#c8f2dc', '#f5dfa6', '#8cd4b4'],
       coin: ['#ffffff', '#ffe99c', '#f5c75c', '#fff3c4'],
       butterfly: ['#ffffff', '#e0ccff', '#c2e6ff', '#f7dfaa'],
+      butterfly_dress: ['#ffffff', '#ffd6f0', '#e3d0ff', '#fbe3a8'],
       clock: ['#ffffff', '#f7dfa4', '#e0b868', '#fff2cc']
     };
     const colors = paletteMap[spirit || 'fox'] || paletteMap.fox;

@@ -347,17 +347,44 @@ class SoundEngine {
   claimReward(): void {
     this.withAudio((ac) => {
       const now = ac.currentTime;
-      this.scheduleHarmonicTone(ac, now, 0.28, 987.77, 0.3, 0.003, [
-        [1, 1],
-        [2, 0.38],
-        [3, 0.14]
-      ]);
-      this.scheduleHarmonicTone(ac, now + 0.09, 0.85, 1318.51, 0.34, 0.003, [
-        [1, 1],
-        [2, 0.4],
-        [3, 0.16]
-      ]);
-      this.scheduleHarmonicTone(ac, now + 0.09, 0.62, 2637.02, 0.11, 0.004, [[1, 1]]);
+      // 短剧宿主系统爆金币音效：清脆双响入袋 + 连串碎金落盘泛音
+      const cascade = [
+        { freq: 987.77, t: 0, dur: 0.24, amp: 0.28 },
+        { freq: 1318.51, t: 0.065, dur: 0.42, amp: 0.32 },
+        { freq: 1567.98, t: 0.13, dur: 0.38, amp: 0.24 },
+        { freq: 2093.0, t: 0.195, dur: 0.55, amp: 0.26 },
+        { freq: 2637.02, t: 0.255, dur: 0.72, amp: 0.16 }
+      ];
+      cascade.forEach((c) => {
+        this.scheduleHarmonicTone(ac, now + c.t, c.dur, c.freq, c.amp, 0.0025, [
+          [1, 1],
+          [2, 0.36],
+          [3, 0.14]
+        ]);
+      });
+    });
+  }
+
+  /** 违纪扣款 / 罚金扣除专属低沉警报双音（与正向奖励音明确区分） */
+  penalty(): void {
+    this.withAudio((ac) => {
+      const now = ac.currentTime;
+      [
+        { freq: 329.63, t: 0, dur: 0.18, amp: 0.26 },
+        { freq: 233.08, t: 0.11, dur: 0.34, amp: 0.3 }
+      ].forEach((n) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+        osc.frequency.exponentialRampToValueAtTime(n.freq * 0.88, now + n.t + n.dur);
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.linearRampToValueAtTime(n.amp, now + n.t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.03);
+      });
     });
   }
 

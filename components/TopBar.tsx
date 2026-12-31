@@ -1,6 +1,6 @@
 'use client';
 
-// @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
+import { useEffect, useRef, useState } from 'react';
 import { getWealthRank } from '@/lib/host-data';
 
 interface TopBarProps {
@@ -9,6 +9,62 @@ interface TopBarProps {
 
 export function TopBar({ coins }: TopBarProps) {
   const rank = getWealthRank(coins);
+  const targetCoins = Math.round(coins);
+  const [displayCoins, setDisplayCoins] = useState(targetCoins);
+  const [deltaFlash, setDeltaFlash] = useState<{ id: number; amount: number } | null>(null);
+  const prevTargetRef = useRef<number | null>(null);
+  const displayedRef = useRef<number>(targetCoins);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    const prev = prevTargetRef.current;
+    prevTargetRef.current = targetCoins;
+    if (prev === null || prev === targetCoins) {
+      displayedRef.current = targetCoins;
+      setDisplayCoins(targetCoins);
+      return;
+    }
+
+    const diff = targetCoins - prev;
+    const flashId = ++seqRef.current;
+    setDeltaFlash({ id: flashId, amount: diff });
+    const clearTimer = window.setTimeout(() => {
+      setDeltaFlash((cur) => (cur?.id === flashId ? null : cur));
+    }, 1500);
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      displayedRef.current = targetCoins;
+      setDisplayCoins(targetCoins);
+      return () => window.clearTimeout(clearTimer);
+    }
+
+    const from = displayedRef.current;
+    const startTs = performance.now();
+    const duration = 520;
+    let raf = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(from + (targetCoins - from) * eased);
+      displayedRef.current = val;
+      setDisplayCoins(val);
+      if (t < 1) {
+        raf = window.requestAnimationFrame(tick);
+      }
+    };
+    raf = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(clearTimer);
+    };
+  }, [targetCoins]);
 
   return (
     <header
@@ -38,10 +94,25 @@ export function TopBar({ coins }: TopBarProps) {
           </div>
         </div>
 
-        <div className="flex items-baseline gap-1.5 shrink-0" title="系统余额">
+        <div className="relative flex items-baseline gap-1.5 shrink-0" title="系统余额">
+          {deltaFlash && (
+            <span
+              key={deltaFlash.id}
+              aria-hidden="true"
+              className={`qz-balance-delta font-hud tabular-hud ${
+                deltaFlash.amount > 0 ? 'is-gain' : 'is-loss'
+              }`}
+            >
+              {deltaFlash.amount > 0 ? '+' : '−'}¥{Math.abs(deltaFlash.amount).toLocaleString('zh-CN')}
+            </span>
+          )}
           <span className="text-[11px] text-text-muted">余额</span>
-          <span className={`qz-balance font-hud tabular-hud ${coins < 0 ? 'text-negative' : ''}`}>
-            {coins < 0 ? '−' : ''}¥{Math.abs(Math.round(coins)).toLocaleString('zh-CN')}
+          <span
+            className={`qz-balance font-hud tabular-hud transition-transform duration-200 ${
+              displayCoins < 0 ? 'text-negative' : ''
+            } ${deltaFlash ? (deltaFlash.amount > 0 ? 'qz-balance-flash-gain' : 'qz-balance-flash-loss') : ''}`}
+          >
+            {displayCoins < 0 ? '−' : ''}¥{Math.abs(displayCoins).toLocaleString('zh-CN')}
           </span>
         </div>
       </div>

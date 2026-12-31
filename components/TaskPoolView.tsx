@@ -511,7 +511,7 @@ function TaskFormFields({
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             draft.skipLunchBreak
               ? 'border-primary bg-primary/15'
-              : 'border-line-strong bg-panel'
+              : 'border-line-strong bg-panel-bg'
           }`}
         >
           <span
@@ -616,7 +616,6 @@ function TaskFormModal({
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
 }) {
-  useModalEffects(open, onClose);
   if (!open) return null;
   return (
     <BottomSheet
@@ -659,8 +658,8 @@ function taskAvatarChar(title: string): string {
   return trimmed.slice(0, 1) || '令';
 }
 
-const IconSparklePin = () => (
-  <svg viewBox="0 0 20 20" className="w-4 h-4 text-glow" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+const IconSparklePin = ({ className = 'w-[15px] h-[15px]' }: { className?: string }) => (
+  <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12.5 3.5L16.5 7.5L12 12L12.5 15L9.5 12L5.5 16L4 14.5L8 10.5L5 7.5L8 8L12.5 3.5Z" />
   </svg>
 );
@@ -725,7 +724,6 @@ function TaskSummaryModal({
   return (
     <BottomSheet title={target.title} onClose={onClose}>
       <div className="space-y-4 pb-2">
-
         {target.media && (
           <TaskMediaStage media={target.media} title={target.title} size="summary" />
         )}
@@ -784,10 +782,6 @@ export function TaskPoolView({
   const [visibilityFilter, setVisibilityFilter] =
     useState<TaskVisibilityFilter>(initialVisibilityFilter);
   const [sortKey, setSortKey] = useState<TaskSortKey>(loadSortKey);
-  const [menuTask, setMenuTask] = useState<TaskItem | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
-  const longPressTimer = useRef<number | null>(null);
-  const longPressFired = useRef(false);
   const [discoverQuery, setDiscoverQuery] = useState('');
   const [discoverCat, setDiscoverCat] = useState('全部');
 
@@ -1195,7 +1189,7 @@ export function TaskPoolView({
             <div className="text-center py-10 space-y-3">
               <p className="text-sm text-text-muted">
                 {visibilityFilter === 'public'
-                  ? '还没有公开的指令，点右侧「⋯」或长按一条选「公开到发现」'
+                  ? '还没有公开的指令，左滑任意一条自建指令点「公开」即可发布到发现'
                   : visibilityFilter === 'imported'
                     ? '还没有导入的指令，去发现里收录一条'
                     : visibilityFilter === 'private'
@@ -1232,28 +1226,58 @@ export function TaskPoolView({
               const timeText = taskTimeWindowsLabel(task);
               const dayText = weekdaysLabel(task.weekdays);
               const swipeActions: SwipeAction[] = [
-                ...(onTogglePin
-                  ? [
-                      {
-                        key: 'pin',
-                        label: task.pinned ? '取消置顶' : '置顶',
-                        icon: <IconBolt className="w-[15px] h-[15px]" strokeWidth={2.1} />,
-                        tone: 'amber' as const,
-                        onAction: () => onTogglePin(task.id)
-                      }
-                    ]
-                  : []),
                 ...(!isCurrent
                   ? [
                       {
                         key: 'jump',
                         label: isDeferred ? '切回' : '插队',
                         icon: <IconBolt className="w-[15px] h-[15px]" strokeWidth={2.1} />,
-                        tone: 'green' as const,
+                        tone: 'amber' as const,
                         onAction: () => onJumpQueue(task.id)
                       }
                     ]
-                  : [])
+                  : []),
+                ...(onTogglePin
+                  ? [
+                      {
+                        key: 'pin',
+                        label: task.pinned ? '取消' : '置顶',
+                        icon: <IconSparklePin className="w-[15px] h-[15px]" />,
+                        tone: 'neutral' as const,
+                        onAction: () => onTogglePin(task.id)
+                      }
+                    ]
+                  : []),
+                ...(!isLinked
+                  ? [
+                      {
+                        key: 'visibility',
+                        label: isPublic ? '公开' : '私有',
+                        icon: isPublic ? (
+                          <IconUnlock className="w-[15px] h-[15px]" strokeWidth={2.1} />
+                        ) : (
+                          <IconLock className="w-[15px] h-[15px]" strokeWidth={2.1} />
+                        ),
+                        tone: isPublic ? ('green' as const) : ('neutral' as const),
+                        onAction: () => onTogglePublic(task.id)
+                      },
+                      {
+                        key: 'edit',
+                        label: '编辑',
+                        icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                        tone: 'blue' as const,
+                        onAction: () => openEditModal(task)
+                      }
+                    ]
+                  : []),
+                {
+                  key: 'delete',
+                  label: isLinked ? '移除' : '删除',
+                  confirmLabel: '确认',
+                  icon: <IconTrash className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                  tone: 'red',
+                  onAction: () => onDeleteTask(task.id)
+                }
               ];
               return (
                 <div key={task.id}>
@@ -1265,12 +1289,9 @@ export function TaskPoolView({
                     roundedClass="rounded-[16px]"
                   >
                     <div
+                      role="button"
+                      tabIndex={0}
                       onClick={(e) => {
-                        if (longPressFired.current) {
-                          longPressFired.current = false;
-                          e.stopPropagation();
-                          return;
-                        }
                         if (openSwipeId) {
                           e.stopPropagation();
                           setOpenSwipeId(null);
@@ -1282,120 +1303,62 @@ export function TaskPoolView({
                           media: task.media ?? null
                         });
                       }}
-                      onPointerDown={(e) => {
-                        longPressFired.current = false;
-                        const startX = e.clientX;
-                        const startY = e.clientY;
-                        const el = e.currentTarget;
-                        el.dataset.lpX = String(startX);
-                        el.dataset.lpY = String(startY);
-                        if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
-                        longPressTimer.current = window.setTimeout(() => {
-                          longPressFired.current = true;
-                          setConfirmDeleteId(null);
-                          setMenuTask(task);
-                        }, 520);
-                      }}
-                      onPointerMove={(e) => {
-                        if (!longPressTimer.current) return;
-                        const sx = Number(e.currentTarget.dataset.lpX || 0);
-                        const sy = Number(e.currentTarget.dataset.lpY || 0);
-                        if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) {
-                          window.clearTimeout(longPressTimer.current);
-                          longPressTimer.current = null;
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (openSwipeId) {
+                            setOpenSwipeId(null);
+                            return;
+                          }
+                          setSummaryTarget({
+                            title: task.title,
+                            desc: task.desc,
+                            media: task.media ?? null
+                          });
                         }
                       }}
-                      onPointerUp={() => {
-                        if (longPressTimer.current) {
-                          window.clearTimeout(longPressTimer.current);
-                          longPressTimer.current = null;
-                        }
-                      }}
-                      onPointerCancel={() => {
-                        if (longPressTimer.current) {
-                          window.clearTimeout(longPressTimer.current);
-                          longPressTimer.current = null;
-                        }
-                      }}
-                      onPointerLeave={() => {
-                        if (longPressTimer.current) {
-                          window.clearTimeout(longPressTimer.current);
-                          longPressTimer.current = null;
-                        }
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        setConfirmDeleteId(null);
-                        setMenuTask(task);
-                      }}
-                      className="qz-stub flex items-center justify-between gap-2 cursor-pointer select-none"
+                      className="qz-stub flex items-center justify-between gap-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/65"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <TaskThumb title={task.title} media={task.media} />
                         <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
-                          <span className="qz-stub-title truncate min-w-0">
-                            {task.title}
-                          </span>
-                          {task.pinned && <span className="qz-badge-pin">置顶</span>}
-                          {isPublic && <span className="qz-badge-seal">公开</span>}
-                          {isLinked && (
-                            <span className="qz-badge-imported">
-                              <IconLink className="w-3 h-3" strokeWidth={2} />
-                              导入
+                          <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+                            <span className="qz-stub-title truncate min-w-0">
+                              {task.title}
                             </span>
-                          )}
-
-                          {isCurrent && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold">
-                              当前
-                            </span>
-                          )}
-                          {isDeferred && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted">
-                              暂存
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-text-muted mt-1 font-hud tabular-hud truncate">
-                          +¥{reward} · {timeText} · {dayText} · {durText}
-                          {minInterval > 0 ? ` · 间隔≥${formatIntervalLabel(minInterval)}` : ''}
-                          {cooldownMs > 0 ? ` · 冷却剩 ${formatCooldownRemaining(cooldownMs)}` : ''}
-                          {(taskStatsById.get(task.id)?.todayCount ?? 0) > 0
-                            ? ` · 今日 ${taskStatsById.get(task.id)?.todayCount} 次`
-                            : ` · 完成 ${taskStatsById.get(task.id)?.totalCount ?? 0} 次`}
-                        </div>
+                            {task.pinned && <span className="qz-badge-pin">置顶</span>}
+                            {isPublic && <span className="qz-badge-seal">公开</span>}
+                            {isLinked && (
+                              <span className="qz-badge-imported">
+                                <IconLink className="w-3 h-3" strokeWidth={2} />
+                                导入
+                              </span>
+                            )}
+                            {isCurrent && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold shrink-0">
+                                当前
+                              </span>
+                            )}
+                            {isDeferred && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted shrink-0">
+                                暂存
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-text-muted mt-1 font-hud tabular-hud truncate">
+                            {timeText} · {dayText} · {durText}
+                            {minInterval > 0 ? ` · 间隔≥${formatIntervalLabel(minInterval)}` : ''}
+                            {cooldownMs > 0 ? ` · 冷却剩 ${formatCooldownRemaining(cooldownMs)}` : ''}
+                            {(taskStatsById.get(task.id)?.todayCount ?? 0) > 0
+                              ? ` · 今日 ${taskStatsById.get(task.id)?.todayCount} 次`
+                              : ` · 完成 ${taskStatsById.get(task.id)?.totalCount ?? 0} 次`}
+                          </div>
                         </div>
                       </div>
 
-                      <span className="flex items-center gap-1 shrink-0">
-                        {!isCurrent && (
-                          <button
-                            type="button"
-                            aria-label={`插队「${task.title}」`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onJumpQueue(task.id);
-                            }}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            className="qz-exec-btn"
-                          >
-                            插队
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          aria-label={`管理「${task.title}」`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setConfirmDeleteId(null);
-                            setMenuTask(task);
-                          }}
-                          onPointerDown={(e) => e.stopPropagation()}
-                          className="qz-more-btn"
-                        >
-                          ⋯
-                        </button>
+                      <span className="shrink-0 font-hud tabular-hud text-sm font-bold text-positive">
+                        +¥{reward}
                       </span>
                     </div>
                   </SwipeRow>
@@ -1406,46 +1369,6 @@ export function TaskPoolView({
           )}
         </div>
       </div>
-
-      {menuTask && (
-        <BottomSheet
-          title={menuTask.title}
-          subtitle={`+¥${calcTaskReward(menuTask.ratePerMin, menuTask.minutes)} · ${menuTask.minutes > 0 ? `${menuTask.minutes} 分钟` : '即时'}${menuTask.sourcePublicId ? ' · 已导入' : menuTask.isPublic ? ' · 已公开' : ' · 私有'}`}
-          onClose={() => setMenuTask(null)}
-        >
-          <div className="px-2 pb-2">
-            {onTogglePin && (
-              <button type="button" className="qz-menu-row" onClick={() => { onTogglePin(menuTask.id); setMenuTask(null); }}>
-                <IconSparklePin /> {menuTask.pinned ? '取消置顶' : '置顶（最多 4 条）'}
-              </button>
-            )}
-            {!menuTask.sourcePublicId && (
-              <>
-                <button type="button" className="qz-menu-row" onClick={() => { onTogglePublic(menuTask.id); setMenuTask(null); }}>
-                  {menuTask.isPublic ? <IconLock className="w-4 h-4" /> : <IconUnlock className="w-4 h-4" />}
-                  {menuTask.isPublic ? '改为私有（从发现下架）' : '公开到发现'}
-                </button>
-                <button type="button" className="qz-menu-row" onClick={() => { const t = menuTask; setMenuTask(null); openEditModal(t); }}>
-                  <IconEdit className="w-4 h-4" /> 编辑指令
-                </button>
-              </>
-            )}
-            {confirmDeleteId === menuTask.id ? (
-              <button
-                type="button"
-                className="qz-menu-row is-danger font-bold"
-                onClick={() => { onDeleteTask(menuTask.id); setMenuTask(null); setConfirmDeleteId(null); }}
-              >
-                <IconTrash className="w-4 h-4" /> 确认{menuTask.sourcePublicId ? '移除' : '删除'}，不可恢复
-              </button>
-            ) : (
-              <button type="button" className="qz-menu-row is-danger" onClick={() => setConfirmDeleteId(menuTask.id)}>
-                <IconTrash className="w-4 h-4" /> {menuTask.sourcePublicId ? '移除这条导入' : '删除指令'}
-              </button>
-            )}
-          </div>
-        </BottomSheet>
-      )}
 
       <TaskSummaryModal
         target={summaryTarget}

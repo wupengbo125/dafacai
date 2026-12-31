@@ -19,6 +19,7 @@ let shellRefreshInFlight = null;
 function isStaticMediaPath(pathname) {
   return (
     pathname.startsWith('/spirits/') ||
+    pathname.startsWith('/task-demos/') ||
     pathname === '/icon-192.png' ||
     pathname === '/icon-512.png' ||
     pathname === '/apple-touch-icon.png' ||

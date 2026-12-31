@@ -29,7 +29,7 @@ import { IconLock, IconSparkle } from '@/components/Icons';
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || 'dev';
 
-export type MineSection = 'appearance' | 'spirit' | 'sound' | 'name' | 'data';
+export type MineSection = 'appearance' | 'spirit' | 'sound' | 'name' | 'api' | 'data';
 
 export interface MineViewProps {
   hostName: string;
@@ -156,14 +156,14 @@ export function MineView({
   const activeModeOpt = MODE_OPTIONS.find((o) => o.key === themeMode) || MODE_OPTIONS[0];
   const activeSpiritOpt = spirit ? getSpiritOption(spirit) : null;
   const activeSoundOpt = getSoundOption(soundTheme);
-  const syncLabel =
+  const backupLabel =
     syncStatus === 'synced'
-      ? '已同步'
+      ? '云端自动保存'
       : syncStatus === 'syncing'
-        ? '同步中'
+        ? '保存中…'
         : syncStatus === 'offline'
-          ? '离线待同步'
-          : '本地存档';
+          ? '离线待保存'
+          : '手动导出/导入';
 
   const toggleSection = (sec: MineSection) => {
     setOpenSection((cur) => (cur === sec ? null : sec));
@@ -197,6 +197,7 @@ export function MineView({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="qz-host-name">{hostName || '宿主'}</span>
+              <span className="qz-rank-pill">{rank.label}</span>
             </div>
             <div className="text-[12px] text-text-muted mt-1 truncate">
               {username ? `账号 ${username}` : activeSpiritOpt ? `${activeSpiritOpt.label}伴行中` : '宿主终端在线'}
@@ -206,7 +207,7 @@ export function MineView({
 
         <div className="qz-mine-stats mt-4 pt-3.5 border-t border-line">
           <div>
-            <div className="qz-mine-stat-value font-hud tabular-hud">{streak} 天</div>
+            <div className="qz-mine-stat-value font-hud tabular-hud">{streak} 次</div>
             <div className="qz-mine-stat-label">连胜</div>
           </div>
           <div>
@@ -236,6 +237,7 @@ export function MineView({
         <div className="qz-counter-card">
           <button
             type="button"
+            aria-expanded={openSection === 'appearance'}
             onClick={() => toggleSection('appearance')}
             className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
@@ -270,7 +272,7 @@ export function MineView({
                 })}
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {BASE_ACCENT_OPTIONS.map((opt) => {
                   const active = styleTheme === opt.key;
                   return (
@@ -278,7 +280,7 @@ export function MineView({
                       key={opt.key}
                       type="button"
                       onClick={() => onSetStyle(opt.key)}
-                      className={`min-h-[52px] py-2 px-1.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                      className={`min-h-[52px] py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
                         active
                           ? 'border-primary bg-primary/12 text-glow font-semibold'
                           : 'border-line bg-panel-sub/50 text-text-main hover:border-primary/50'
@@ -288,7 +290,7 @@ export function MineView({
                         className="w-4 h-4 rounded-full border border-line-strong"
                         style={{ background: opt.swatch }}
                       />
-                      <span className="text-[11px] leading-none">{opt.label}</span>
+                      <span className="text-[11px] leading-none truncate max-w-full">{opt.label}</span>
                     </button>
                   );
                 })}
@@ -548,94 +550,119 @@ export function MineView({
           )}
         </div>
 
-        {/* 5. 同步与备份 */}
+        {/* 5. AI 与 API 接入 */}
+        {authToken && (
+          <div className="qz-counter-card">
+            <button
+              type="button"
+              aria-expanded={openSection === 'api'}
+              onClick={() => toggleSection('api')}
+              className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
+            >
+              <span className="qz-counter-title">AI 与 API 接入</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[12px] text-text-muted truncate">API Token</span>
+                {chevron(openSection === 'api')}
+              </div>
+            </button>
+
+            {openSection === 'api' && (
+              <div className="px-4 pb-4 pt-3 space-y-2.5 border-t border-line">
+                <p className="text-[12px] text-text-muted leading-relaxed">
+                  将令牌配给 AI 技能，即可远程新建/编辑任务、上传动图、插队结算与记账。
+                </p>
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-sub border border-line">
+                  <span className="font-hud text-xs text-text-muted truncate">
+                    {`Token ${maskToken(authToken)}`}
+                  </span>
+                  {onCopyToken && (
+                    <button
+                      type="button"
+                      onClick={onCopyToken}
+                      className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold shrink-0"
+                    >
+                      复制
+                    </button>
+                  )}
+                </div>
+
+                {onCopyApiGuide && (
+                  <button
+                    type="button"
+                    onClick={onCopyApiGuide}
+                    className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold"
+                  >
+                    复制完整 API 接入说明
+                  </button>
+                )}
+
+                {onResetApiToken && (
+                  resetConfirm ? (
+                    <div className="space-y-2">
+                      <p role="alert" className="text-xs text-negative">
+                        重置后旧 Token 立即失效，数据不变，确认重置？
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setResetConfirm(false)}
+                          className="btn-hud-ghost flex-1 min-h-[42px] text-xs font-semibold"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const err = await onResetApiToken();
+                            setResetConfirm(false);
+                            setResetError(err || '');
+                          }}
+                          className="flex-1 min-h-[42px] rounded-xl bg-negative text-btn-ink text-xs font-bold"
+                        >
+                          确认重置
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetError('');
+                        setResetConfirm(true);
+                      }}
+                      className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold text-negative"
+                    >
+                      重置 Token
+                    </button>
+                  )
+                )}
+                {resetError && <p role="alert" className="text-xs text-negative">{resetError}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 6. 数据备份 */}
         <div className="qz-counter-card">
           <button
             type="button"
+            aria-expanded={openSection === 'data'}
             onClick={() => toggleSection('data')}
             className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
-            <span className="qz-counter-title">同步与备份</span>
+            <span className="qz-counter-title">数据备份</span>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[12px] text-text-muted truncate">{syncLabel}</span>
+              <span className="text-[12px] text-text-muted truncate">{backupLabel}</span>
               {chevron(openSection === 'data')}
             </div>
           </button>
 
           {openSection === 'data' && (
             <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
-              {authToken && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-sub border border-line">
-                    <span className="font-hud text-xs text-text-muted truncate">
-                      {`密钥 ${maskToken(authToken)}`}
-                    </span>
-                    {onCopyToken && (
-                      <button
-                        type="button"
-                        onClick={onCopyToken}
-                        className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold shrink-0"
-                      >
-                        复制
-                      </button>
-                    )}
-                  </div>
-
-                  {onCopyApiGuide && (
-                    <button
-                      type="button"
-                      onClick={onCopyApiGuide}
-                      className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold"
-                    >
-                      复制接口接入说明
-                    </button>
-                  )}
-
-                  {onResetApiToken && (
-                    resetConfirm ? (
-                      <div className="space-y-2">
-                        <p role="alert" className="text-xs text-negative">
-                          重置后旧密钥立即失效，数据不变，确认重置？
-                        </p>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setResetConfirm(false)}
-                            className="btn-hud-ghost flex-1 min-h-[42px] text-xs font-semibold"
-                          >
-                            取消
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const err = await onResetApiToken();
-                              setResetConfirm(false);
-                              setResetError(err || '');
-                            }}
-                            className="flex-1 min-h-[42px] rounded-xl bg-negative text-btn-ink text-xs font-bold"
-                          >
-                            确认重置
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResetError('');
-                          setResetConfirm(true);
-                        }}
-                        className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold text-negative"
-                      >
-                        重置密钥
-                      </button>
-                    )
-                  )}
-                  {resetError && <p role="alert" className="text-xs text-negative">{resetError}</p>}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <p className="text-[12px] text-text-muted leading-relaxed">
+                登录账号后进度会自动云端保存，换设备登录即同步；也可手动导出 JSON 留底。
+              </p>
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={onExportData}

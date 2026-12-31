@@ -1,23 +1,58 @@
 import {
+  ALL_WEEKDAYS,
   CURATED_PUBLIC_TASKS,
   addLedgerEntryOnRecord,
+  addMistake,
+  addTask,
+  calcTaskReward,
+  cancelQueueJump,
+  completeCurrentDirective,
+  confirmNextDirective,
   deleteLedgerEntryOnRecord,
+  deleteMistake,
+  deleteTask,
   deriveMistakeLedgerStats,
+  deriveTaskLedgerStats,
+  editMistake,
+  editTask,
   enforceEligibilityOnRecord,
   entryDateKey,
+  getTaskCooldownRemainingMs,
+  getTaskMinIntervalMinutes,
+  getTaskTimeWindows,
+  hasActiveWindowOutsideLunch,
+  importPublicTask,
+  inferTaskMediaKind,
+  isSystemMistake,
+  isTaskEligible,
+  jumpQueueTask,
+  normalizeHostState,
   normalizeLedgerList,
-  normalizePublicTaskDefinition,
-  reconcileLinkedTasksOnRecord,
-  resolveRecordLedger,
   normalizeMistakeList,
+  normalizePublicTaskDefinition,
+  normalizeSoundTheme,
+  normalizeSpiritKey,
+  normalizeStyleTheme,
+  normalizeTaskMedia,
+  normalizeThemeMode,
+  normalizeTimeWindows,
+  normalizeWeekdays,
   nowStamp,
   periodStartKeyCN,
+  reconcileLinkedTasksOnRecord,
+  rerollDirective,
+  resolveRecordLedger,
   round2,
   sortLedgerDesc,
   summarizeLedgerSimple,
+  toggleTaskPublic,
   triggerMistakeOnRecord,
   undoLatestMistakeOnRecord,
-  type PublicTaskDefinition
+  type HostState,
+  type PublicTaskDefinition,
+  type TaskInput,
+  type TaskItem,
+  type TaskMedia
 } from '../lib/host-domain';
 import {
   createD1AccountStore,
@@ -60,11 +95,185 @@ const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' }> = {
   'image/webp': { ext: 'webp', kind: 'image' }
 };
 
+const MEDIA_SPEC = {
+  acceptedMimeTypes: ['image/webp', 'image/gif'],
+  recommendedFormat: 'image/webp',
+  maxBytes: MAX_MEDIA_BYTES,
+  maxMB: 2,
+  recommendedWidth: 640,
+  recommendedHeight: 400,
+  aspectRatio: '16:10',
+  recommendedFps: '10-15',
+  recommendedDurationSec: '1.5-4',
+  loop: true,
+  background: 'transparent',
+  displayContainer: {
+    cardMaxWidthPx: 300,
+    cardHeightPx: '100-140',
+    listThumbPx: '44x44',
+    fit: 'contain'
+  },
+  uploadModes: [
+    'raw binary body with Content-Type: image/webp or image/gif',
+    'multipart/form-data with field "file"',
+    'application/json with { contentType, base64 } or { dataUrl }'
+  ]
+};
+
+function sniffAnimatedImageMime(bytes: Uint8Array): 'image/gif' | 'image/webp' | null {
+  if (bytes.length >= 6) {
+    // GIF87a or GIF89a
+    if (
+      bytes[0] === 0x47 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x38 &&
+      (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+      bytes[5] === 0x61
+    ) {
+      return 'image/gif';
+    }
+  }
+  if (bytes.length >= 12) {
+    // RIFF....WEBP
+    if (
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    ) {
+      return 'image/webp';
+    }
+  }
+  return null;
+}
+
+function parseTaskInputFromApi(
+  body: Record<string, unknown>,
+  base?: TaskItem
+): { input?: TaskInput; error?: string } {
+  const rawTitle = body.title !== undefined ? String(body.title).trim() : base?.title ?? '';
+  if (!rawTitle || rawTitle.length > 36) {
+    return { error: '标题 title 需为 1–36 个字符' };
+  }
+  const title = rawTitle.slice(0, 36);
+
+  const desc =
+    body.desc !== undefined
+      ? String(body.desc).trim().slice(0, 60)
+      : base?.desc ?? '按指令认真执行，完成后自动抽下一条。';
+
+  const rawMin = body.minutes !== undefined ? Number(body.minutes) : base?.minutes ?? 15;
+  if (!Number.isFinite(rawMin) || rawMin < 0 || rawMin > 300) {
+    return { error: '时长 minutes 需在 0–300 分钟之间（0 表示即时任务）' };
+  }
+  const minutes = Math.round(rawMin);
+
+  const rawRate = body.ratePerMin !== undefined ? Number(body.ratePerMin) : base?.ratePerMin ?? 5;
+  if (!Number.isFinite(rawRate) || rawRate <= 0 || rawRate > 1000) {
+    return { error: '单价 ratePerMin 需为 1–1000 元/分' };
+  }
+  const ratePerMin = Math.max(1, Math.min(1000, Math.round(rawRate)));
+
+  const baseWindows = base ? getTaskTimeWindows(base) : [{ startTime: '07:00', endTime: '22:00' }];
+  let timeWindows = baseWindows;
+  if (body.timeWindows !== undefined) {
+    timeWindows = normalizeTimeWindows(body.timeWindows, baseWindows[0].startTime, baseWindows[0].endTime);
+  } else if (body.startTime !== undefined || body.endTime !== undefined) {
+    const startTime = typeof body.startTime === 'string' ? body.startTime : baseWindows[0].startTime;
+    const endTime = typeof body.endTime === 'string' ? body.endTime : baseWindows[0].endTime;
+    timeWindows = normalizeTimeWindows([{ startTime, endTime }], startTime, endTime);
+  }
+
+  const weekdays =
+    body.weekdays !== undefined
+      ? normalizeWeekdays(body.weekdays, base?.weekdays ?? ALL_WEEKDAYS)
+      : base?.weekdays && base.weekdays.length
+        ? [...base.weekdays]
+        : [...ALL_WEEKDAYS];
+  if (weekdays.length === 0) {
+    return { error: '适用星期 weekdays 至少包含 1 天（0=周日, 1-6=周一到周六）' };
+  }
+
+  const rawInterval =
+    body.minIntervalMinutes !== undefined
+      ? Number(body.minIntervalMinutes)
+      : base
+        ? getTaskMinIntervalMinutes(base)
+        : 1200;
+  if (!Number.isFinite(rawInterval) || rawInterval < 0 || rawInterval > 525600) {
+    return { error: '冷却间隔 minIntervalMinutes 需在 0–525600 分钟之间' };
+  }
+  const minIntervalMinutes = Math.round(rawInterval * 10) / 10;
+
+  const skipLunchBreak =
+    body.skipLunchBreak !== undefined ? Boolean(body.skipLunchBreak) : base ? Boolean(base.skipLunchBreak) : true;
+
+  if (!hasActiveWindowOutsideLunch(timeWindows, skipLunchBreak)) {
+    return { error: '可执行时段全部落在午休（13:00–14:00）内，请调整时段或关闭 skipLunchBreak' };
+  }
+
+  let media: TaskMedia | null | undefined = undefined;
+  if (body.media === null || body.mediaUrl === null || body.mediaUrl === '') {
+    media = null;
+  } else if (body.media !== undefined) {
+    const parsedMedia = normalizeTaskMedia(body.media);
+    if (!parsedMedia) {
+      return { error: 'media 格式无效，需包含有效 url（如 /api/media/xxx.webp 或 https://...）' };
+    }
+    media = parsedMedia;
+  } else if (typeof body.mediaUrl === 'string' && body.mediaUrl.trim()) {
+    const url = body.mediaUrl.trim();
+    const parsedMedia = normalizeTaskMedia({ url, kind: inferTaskMediaKind(url) });
+    if (!parsedMedia) {
+      return { error: 'mediaUrl 无效，需为 /api/media/...、/task-demos/... 或 http(s):// 链接' };
+    }
+    media = parsedMedia;
+  }
+
+  return {
+    input: {
+      title,
+      desc,
+      minutes,
+      ratePerMin,
+      startTime: timeWindows[0].startTime,
+      endTime: timeWindows[0].endTime,
+      timeWindows,
+      weekdays,
+      repeatMode: minIntervalMinutes < 1440 ? 'multi' : 'once',
+      minIntervalMinutes,
+      skipLunchBreak,
+      ...(media !== undefined ? { media } : {})
+    }
+  };
+}
+
+function serializeTaskForApi(
+  task: TaskItem,
+  statsMap: Map<number, { todayCount: number; totalCount: number }>,
+  nowMs: number
+) {
+  const stats = statsMap.get(task.id);
+  return {
+    ...task,
+    reward: calcTaskReward(task.ratePerMin, task.minutes),
+    todayCount: stats?.todayCount ?? 0,
+    totalCount: stats?.totalCount ?? 0,
+    cooldownRemainingMs: getTaskCooldownRemainingMs(task, nowMs),
+    eligible: isTaskEligible(task, nowMs)
+  };
+}
+
 const TOKEN_RE = /^[A-Za-z0-9]{20,60}$/;
 const MAX_STATE_CHARS = 512_000;
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Host-Token'
 };
 
@@ -607,35 +816,102 @@ export default {
         return json({ ok: true, tasks });
       }
 
+      if (url.pathname === '/api/media/spec' && request.method === 'GET') {
+        return json({ ok: true, spec: MEDIA_SPEC });
+      }
+
       if (url.pathname === '/api/media' && request.method === 'POST') {
         const loaded = await loadAuthedAccount(store, request);
         if (loaded.response || !loaded.account) {
           return loaded.response ?? json({ error: '未授权' }, 401);
         }
         if (!env.MEDIA_BUCKET) {
-          return json({ error: '尚未开通对象存储，请先贴媒体链接' }, 503);
+          return json({ error: '尚未开通对象存储，请先贴媒体链接', spec: MEDIA_SPEC }, 503);
         }
         const rawType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-        const meta = ALLOWED_MEDIA_MIME[rawType];
+        let resolvedMime = '';
+        let bytes: Uint8Array | null = null;
+
+        if (rawType === 'multipart/form-data') {
+          let form: FormData;
+          try {
+            form = await request.formData();
+          } catch {
+            return json({ error: '无法解析 multipart/form-data', spec: MEDIA_SPEC }, 400);
+          }
+          const fileEntry = form.get('file') ?? form.get('media');
+          if (!fileEntry || typeof fileEntry === 'string') {
+            return json({ error: 'multipart/form-data 需包含名为 file 的动图文件字段', spec: MEDIA_SPEC }, 400);
+          }
+          const arr = new Uint8Array(await fileEntry.arrayBuffer());
+          bytes = arr;
+          const fileType = (fileEntry.type || '').split(';')[0].trim().toLowerCase();
+          resolvedMime = ALLOWED_MEDIA_MIME[fileType] ? fileType : (sniffAnimatedImageMime(arr) ?? '');
+        } else if (rawType === 'application/json') {
+          const body = await readJsonBody(request);
+          if (!body) {
+            return json({ error: 'JSON 请求体无效', spec: MEDIA_SPEC }, 400);
+          }
+          let b64 = typeof body.base64 === 'string' ? body.base64.trim() : '';
+          let declaredMime = typeof body.contentType === 'string' ? body.contentType.split(';')[0].trim().toLowerCase() : '';
+          if (typeof body.dataUrl === 'string' && body.dataUrl.trim()) {
+            const m = body.dataUrl.trim().match(/^data:([^;,]+);base64,(.+)$/i);
+            if (!m) {
+              return json({ error: 'dataUrl 格式无效，应为 data:image/webp;base64,... 或 data:image/gif;base64,...', spec: MEDIA_SPEC }, 400);
+            }
+            declaredMime = m[1].trim().toLowerCase();
+            b64 = m[2].trim();
+          }
+          if (!b64) {
+            return json({ error: '请提供 base64 或 dataUrl 字段', spec: MEDIA_SPEC }, 400);
+          }
+          try {
+            bytes = b64ToBytes(b64.replace(/\s+/g, ''));
+          } catch {
+            return json({ error: 'base64 解码失败', spec: MEDIA_SPEC }, 400);
+          }
+          resolvedMime = ALLOWED_MEDIA_MIME[declaredMime] ? declaredMime : (sniffAnimatedImageMime(bytes) ?? '');
+        } else {
+          const lenHeader = Number(request.headers.get('Content-Length') || '0');
+          if (lenHeader > MAX_MEDIA_BYTES) {
+            return json({ error: '动图不能超过 2MB，建议 640×400（16:10）', spec: MEDIA_SPEC }, 413);
+          }
+          const arr = new Uint8Array(await request.arrayBuffer());
+          bytes = arr;
+          resolvedMime = ALLOWED_MEDIA_MIME[rawType] ? rawType : (sniffAnimatedImageMime(arr) ?? '');
+        }
+
+        const meta = ALLOWED_MEDIA_MIME[resolvedMime];
         if (!meta) {
-          return json({ error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB' }, 415);
+          return json(
+            {
+              error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB',
+              spec: MEDIA_SPEC
+            },
+            415
+          );
         }
-        const lenHeader = Number(request.headers.get('Content-Length') || '0');
-        if (lenHeader > MAX_MEDIA_BYTES) {
-          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）' }, 413);
+        if (!bytes || bytes.byteLength === 0) {
+          return json({ error: '文件内容为空', spec: MEDIA_SPEC }, 400);
         }
-        const buf = await request.arrayBuffer();
-        if (buf.byteLength === 0) {
-          return json({ error: '文件内容为空' }, 400);
-        }
-        if (buf.byteLength > MAX_MEDIA_BYTES) {
-          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）' }, 413);
+        if (bytes.byteLength > MAX_MEDIA_BYTES) {
+          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）', spec: MEDIA_SPEC }, 413);
         }
         const key = `${loaded.account.hash.slice(0, 12)}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${meta.ext}`;
-        await env.MEDIA_BUCKET.put(key, buf, {
-          httpMetadata: { contentType: rawType }
+        await env.MEDIA_BUCKET.put(key, bytes, {
+          httpMetadata: { contentType: resolvedMime }
         });
-        return json({ ok: true, url: `/api/media/${key}`, kind: meta.kind }, 201);
+        return json(
+          {
+            ok: true,
+            url: `/api/media/${key}`,
+            kind: meta.kind,
+            mimeType: resolvedMime,
+            bytes: bytes.byteLength,
+            spec: MEDIA_SPEC
+          },
+          201
+        );
       }
 
       const mediaMatch = url.pathname.match(/^\/api\/media\/([A-Za-z0-9._-]+)$/);
@@ -913,6 +1189,462 @@ export default {
           mistake: result.mistake,
           undone: result.undone,
           coins: result.coins,
+          updatedAt: saved.updatedAt
+        });
+      }
+
+      if (url.pathname === '/api/tasks' && request.method === 'GET') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const resolved = await resolveLinkedTasksForAccount(
+          store,
+          loaded.account.hash,
+          loaded.account.state,
+          loaded.account.rawParsed
+        );
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(resolved.state, { nowMs });
+        const statsMap = deriveTaskLedgerStats(hostState.tasks, hostState.ledger);
+        return json({
+          ok: true,
+          currentTaskId: hostState.currentTaskId,
+          manualTaskId: hostState.manualTaskId,
+          deferredTaskIds: hostState.deferredTaskIds,
+          tasks: hostState.tasks.map((t) => serializeTaskForApi(t, statsMap, nowMs)),
+          updatedAt: resolved.updatedAt ?? loaded.account.updatedAt
+        });
+      }
+
+      if (url.pathname === '/api/tasks' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const body = await readJsonBody(request);
+        if (!body) return json({ error: '请求体需为有效 JSON 对象' }, 400);
+
+        const parsed = parseTaskInputFromApi(body);
+        if (parsed.error || !parsed.input) {
+          return json({ error: parsed.error || '任务参数无效' }, 400);
+        }
+
+        const nowMs = Date.now();
+        let nextState: HostState = normalizeHostState(loaded.account.state, { nowMs });
+        nextState = addTask(nextState, parsed.input);
+        let created = nextState.tasks[0];
+
+        if (body.pinned === true && created) {
+          const pinnedCount = nextState.tasks.filter((t) => t.pinned).length;
+          if (pinnedCount < 4) {
+            nextState = {
+              ...nextState,
+              tasks: nextState.tasks.map((t) => (t.id === created.id ? { ...t, pinned: true } : t))
+            };
+            created = nextState.tasks.find((t) => t.id === created.id) ?? created;
+          }
+        }
+        if (body.isPublic === true && created) {
+          const toggled = toggleTaskPublic(nextState, created.id);
+          nextState = toggled.state;
+          created = toggled.task ?? created;
+        }
+        if (body.jumpNow === true && created) {
+          nextState = jumpQueueTask(nextState, created.id, { nowMs });
+        }
+
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+
+        const statsMap = deriveTaskLedgerStats(nextState.tasks, nextState.ledger);
+        return json(
+          {
+            ok: true,
+            task: serializeTaskForApi(created, statsMap, nowMs),
+            currentTaskId: nextState.currentTaskId,
+            updatedAt: saved.updatedAt
+          },
+          201
+        );
+      }
+
+      if (url.pathname === '/api/tasks/cancel-jump' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const nextState = cancelQueueJump(hostState, { nowMs });
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        return json({
+          ok: true,
+          currentTaskId: nextState.currentTaskId,
+          manualTaskId: nextState.manualTaskId,
+          deferredTaskIds: nextState.deferredTaskIds,
+          updatedAt: saved.updatedAt
+        });
+      }
+
+      if (url.pathname === '/api/tasks/reroll' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const res = rerollDirective(hostState, { nowMs });
+        if ('reason' in res) {
+          return json({ error: '没有可替换的其他可用指令', reason: res.reason }, 400);
+        }
+        const saved = await saveAuthedState(store, loaded.account.hash, res.state as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        const current = res.state.tasks.find((t) => t.id === res.state.currentTaskId) ?? null;
+        return json({
+          ok: true,
+          cost: res.cost,
+          coins: res.state.coins,
+          currentTaskId: res.state.currentTaskId,
+          currentTask: current,
+          updatedAt: saved.updatedAt
+        });
+      }
+
+      const taskActionMatch = url.pathname.match(/^\/api\/tasks\/(\d+)\/(jump|complete|pin|public)$/);
+      if (taskActionMatch && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const targetId = Number(taskActionMatch[1]);
+        const action = taskActionMatch[2];
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const target = hostState.tasks.find((t) => t.id === targetId);
+        if (!target) {
+          return json({ error: '指令不存在' }, 404);
+        }
+
+        if (action === 'jump') {
+          const nextState = jumpQueueTask(hostState, targetId, { nowMs });
+          const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({
+            ok: true,
+            currentTaskId: nextState.currentTaskId,
+            manualTaskId: nextState.manualTaskId,
+            deferredTaskIds: nextState.deferredTaskIds,
+            updatedAt: saved.updatedAt
+          });
+        }
+
+        if (action === 'complete') {
+          const prepared =
+            hostState.currentTaskId === targetId
+              ? hostState
+              : jumpQueueTask(hostState, targetId, { nowMs });
+          const completed = completeCurrentDirective(prepared, { nowMs });
+          if (!completed) {
+            return json({ error: '无法结算该指令' }, 400);
+          }
+          const body = await readJsonBody(request);
+          const autoNext = body?.autoNext !== false;
+          const finalState = autoNext
+            ? confirmNextDirective(completed.state, { nowMs })
+            : completed.state;
+          const saved = await saveAuthedState(store, loaded.account.hash, finalState as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({
+            ok: true,
+            completedTask: completed.completedTask,
+            reward: completed.reward,
+            coins: finalState.coins,
+            streak: finalState.streak,
+            completed: finalState.completed,
+            currentTaskId: finalState.currentTaskId,
+            updatedAt: saved.updatedAt
+          });
+        }
+
+        if (action === 'pin') {
+          const body = await readJsonBody(request);
+          const desired = body && typeof body.pinned === 'boolean' ? body.pinned : !target.pinned;
+          if (desired && !target.pinned && hostState.tasks.filter((t) => t.pinned).length >= 4) {
+            return json({ error: '最多只能置顶 4 条指令' }, 400);
+          }
+          const nextState: HostState = {
+            ...hostState,
+            tasks: hostState.tasks.map((t) => (t.id === targetId ? { ...t, pinned: desired } : t))
+          };
+          const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({ ok: true, id: targetId, pinned: desired, updatedAt: saved.updatedAt });
+        }
+
+        if (action === 'public') {
+          if (target.sourcePublicId) {
+            return json({ error: '导入的公开指令不能再次公开' }, 400);
+          }
+          const body = await readJsonBody(request);
+          const desired = body && typeof body.isPublic === 'boolean' ? body.isPublic : !target.isPublic;
+          let nextState = hostState;
+          let updatedTask = target;
+          if (Boolean(target.isPublic) !== desired) {
+            const toggled = toggleTaskPublic(hostState, targetId);
+            nextState = toggled.state;
+            updatedTask = toggled.task ?? target;
+          }
+          const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({
+            ok: true,
+            id: targetId,
+            isPublic: Boolean(updatedTask.isPublic),
+            publicId: updatedTask.publicId ?? null,
+            updatedAt: saved.updatedAt
+          });
+        }
+      }
+
+      const taskIdMatch = url.pathname.match(/^\/api\/tasks\/(\d+)$/);
+      if (taskIdMatch && (request.method === 'PUT' || request.method === 'PATCH' || request.method === 'DELETE')) {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const targetId = Number(taskIdMatch[1]);
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const existing = hostState.tasks.find((t) => t.id === targetId);
+        if (!existing) {
+          return json({ error: '指令不存在' }, 404);
+        }
+
+        if (request.method === 'DELETE') {
+          const del = deleteTask(hostState, targetId, { nowMs });
+          if (!del.ok) {
+            return json({ error: '至少保留 1 条指令，无法删除最后一条' }, 400);
+          }
+          const saved = await saveAuthedState(store, loaded.account.hash, del.state as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({
+            ok: true,
+            deletedId: targetId,
+            currentTaskId: del.state.currentTaskId,
+            updatedAt: saved.updatedAt
+          });
+        }
+
+        if (existing.sourcePublicId) {
+          return json({ error: '从发现导入的指令与原作者同步，不能直接编辑' }, 400);
+        }
+        const body = await readJsonBody(request);
+        if (!body) return json({ error: '请求体需为有效 JSON 对象' }, 400);
+
+        const parsed = parseTaskInputFromApi(body, existing);
+        if (parsed.error || !parsed.input) {
+          return json({ error: parsed.error || '任务参数无效' }, 400);
+        }
+
+        let nextState = editTask(hostState, targetId, parsed.input);
+        if (typeof body.pinned === 'boolean') {
+          const desiredPinned = body.pinned;
+          const curPinned = nextState.tasks.filter((t) => t.pinned).length;
+          if (desiredPinned && !existing.pinned && curPinned >= 4) {
+            return json({ error: '最多只能置顶 4 条指令' }, 400);
+          }
+          nextState = {
+            ...nextState,
+            tasks: nextState.tasks.map((t) => (t.id === targetId ? { ...t, pinned: desiredPinned } : t))
+          };
+        }
+        if (typeof body.isPublic === 'boolean' && Boolean(existing.isPublic) !== body.isPublic) {
+          nextState = toggleTaskPublic(nextState, targetId).state;
+        }
+
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+
+        const updated = nextState.tasks.find((t) => t.id === targetId) ?? existing;
+        const statsMap = deriveTaskLedgerStats(nextState.tasks, nextState.ledger);
+        return json({
+          ok: true,
+          task: serializeTaskForApi(updated, statsMap, nowMs),
+          updatedAt: saved.updatedAt
+        });
+      }
+
+      const publicImportMatch = url.pathname.match(/^\/api\/public-tasks\/([A-Za-z0-9._-]+)\/import$/);
+      if (publicImportMatch && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const publicId = publicImportMatch[1];
+        const rows = await store.findPublicTasksByIds([publicId]);
+        let record = CURATED_PUBLIC_TASKS.find((c) => c.publicId === publicId) ?? null;
+        if (rows[0]) {
+          try {
+            record = {
+              publicId: rows[0].publicId,
+              ownerName: rows[0].ownerName || '宿主',
+              isMine: rows[0].ownerHash === loaded.account.hash,
+              updatedAt: rows[0].updatedAt,
+              task: normalizePublicTaskDefinition(JSON.parse(rows[0].taskJson))
+            };
+          } catch {
+            // fallback to curated
+          }
+        }
+        if (!record) {
+          return json({ error: '公开指令不存在' }, 404);
+        }
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const imported = importPublicTask(hostState, record);
+        if ('reason' in imported) {
+          return json(
+            {
+              error: imported.reason === 'is_own_task' ? '这是你自己公开的指令' : '已经导入过这条指令了',
+              reason: imported.reason
+            },
+            409
+          );
+        }
+        const saved = await saveAuthedState(store, loaded.account.hash, imported.state as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        return json({ ok: true, task: imported.task, updatedAt: saved.updatedAt }, 201);
+      }
+
+      if (url.pathname === '/api/mistakes' && request.method === 'GET') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const { state, updatedAt } = loaded.account;
+        const ledger = resolveRecordLedger(state);
+        const mistakes = normalizeMistakeList(state.mistakes);
+        const mistakeStats = deriveMistakeLedgerStats(mistakes, ledger).byId;
+        return json({
+          ok: true,
+          mistakes: mistakes.map((m) => {
+            const derived = mistakeStats.get(m.id);
+            return {
+              id: m.id,
+              title: m.title,
+              cost: round2(Math.abs(Number(m.cost) || 0)),
+              system: isSystemMistake(m),
+              todayCount: derived?.todayCount ?? 0,
+              totalCount: derived?.totalCount ?? 0
+            };
+          }),
+          updatedAt
+        });
+      }
+
+      if (url.pathname === '/api/mistakes' && request.method === 'POST') {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const body = await readJsonBody(request);
+        const title = typeof body?.title === 'string' ? body.title.trim() : '';
+        const cost = Number(body?.cost);
+        if (!title || title.length > 30) {
+          return json({ error: '违纪项名称 title 需为 1–30 个字符' }, 400);
+        }
+        if (!Number.isFinite(cost) || cost <= 0 || cost > 5000) {
+          return json({ error: '扣款金额 cost 需在 1–5000 元之间' }, 400);
+        }
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const nextState = addMistake(hostState, { title, cost: Math.round(cost) }, { nowMs });
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        return json({ ok: true, mistake: nextState.mistakes[0], updatedAt: saved.updatedAt }, 201);
+      }
+
+      const mistakeIdMatch = url.pathname.match(/^\/api\/mistakes\/(\d+)$/);
+      if (mistakeIdMatch && (request.method === 'PUT' || request.method === 'PATCH' || request.method === 'DELETE')) {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const targetId = Number(mistakeIdMatch[1]);
+        const nowMs = Date.now();
+        const hostState = normalizeHostState(loaded.account.state, { nowMs });
+        const existing = hostState.mistakes.find((m) => m.id === targetId);
+        if (!existing) {
+          return json({ error: '违纪项不存在' }, 404);
+        }
+        if (isSystemMistake(existing)) {
+          return json({ error: '系统内置违纪项不能编辑或删除' }, 400);
+        }
+        if (request.method === 'DELETE') {
+          const nextState = deleteMistake(hostState, targetId);
+          const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+          if (saved.response) return saved.response;
+          return json({ ok: true, deletedId: targetId, updatedAt: saved.updatedAt });
+        }
+        const body = await readJsonBody(request);
+        const title = body?.title !== undefined ? String(body.title).trim() : existing.title;
+        const cost = body?.cost !== undefined ? Number(body.cost) : existing.cost;
+        if (!title || title.length > 30) {
+          return json({ error: '违纪项名称 title 需为 1–30 个字符' }, 400);
+        }
+        if (!Number.isFinite(cost) || cost <= 0 || cost > 5000) {
+          return json({ error: '扣款金额 cost 需在 1–5000 元之间' }, 400);
+        }
+        const nextState = editMistake(hostState, targetId, { title, cost: Math.round(cost) });
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        const updated = nextState.mistakes.find((m) => m.id === targetId) ?? existing;
+        return json({ ok: true, mistake: updated, updatedAt: saved.updatedAt });
+      }
+
+      if (url.pathname === '/api/profile' && (request.method === 'PATCH' || request.method === 'PUT')) {
+        const loaded = await loadAuthedAccount(store, request);
+        if (loaded.response || !loaded.account) {
+          return loaded.response ?? json({ error: '未授权' }, 401);
+        }
+        const body = await readJsonBody(request);
+        if (!body) return json({ error: '请求体需为有效 JSON 对象' }, 400);
+        const nowMs = Date.now();
+        let nextState = normalizeHostState(loaded.account.state, { nowMs });
+        if (typeof body.name === 'string' && body.name.trim()) {
+          nextState = { ...nextState, name: body.name.trim().slice(0, 12) };
+        }
+        if (body.themeMode !== undefined) {
+          nextState = { ...nextState, themeMode: normalizeThemeMode(body.themeMode) };
+        }
+        if (body.style !== undefined) {
+          nextState = { ...nextState, style: normalizeStyleTheme(body.style) };
+        }
+        if (body.soundTheme !== undefined) {
+          nextState = { ...nextState, soundTheme: normalizeSoundTheme(body.soundTheme) };
+        }
+        if (typeof body.sound === 'boolean' || typeof body.soundEnabled === 'boolean') {
+          const enabled = typeof body.sound === 'boolean' ? body.sound : Boolean(body.soundEnabled);
+          nextState = { ...nextState, sound: enabled };
+        }
+        if (body.spirit !== undefined) {
+          const spirit = body.spirit === null ? null : normalizeSpiritKey(body.spirit);
+          nextState = { ...nextState, companion: { ...nextState.companion, spirit } };
+        }
+        const saved = await saveAuthedState(store, loaded.account.hash, nextState as unknown as Record<string, unknown>);
+        if (saved.response) return saved.response;
+        return json({
+          ok: true,
+          profile: {
+            name: nextState.name,
+            themeMode: nextState.themeMode,
+            style: nextState.style,
+            soundTheme: nextState.soundTheme,
+            sound: nextState.sound,
+            spirit: nextState.companion.spirit
+          },
           updatedAt: saved.updatedAt
         });
       }
