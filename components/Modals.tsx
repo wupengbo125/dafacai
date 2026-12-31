@@ -127,8 +127,8 @@ export function ManualEntryModal({
   }, [open]);
   if (!open) return null;
   const raw = Number(cost);
-  const value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
-  const canSubmit = value > 0;
+  const value = Number.isFinite(raw) ? Math.floor(raw) : 0;
+  const canSubmit = value >= 1;
   const submit = (sign: 1 | -1) => {
     if (!canSubmit) return;
     onSubmit(title.trim() || (sign > 0 ? '加钱' : '扣钱'), sign * value);
@@ -152,14 +152,9 @@ export function ManualEntryModal({
           <input
             key={`c${focusKey}`}
             type="text"
-            inputMode="decimal"
+            inputMode="numeric"
             value={cost}
-            onChange={(e) => {
-              const cleaned = e.target.value.replace(/[^0-9.]/g, '');
-              const parts = cleaned.split('.');
-              const next = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
-              setCost(next);
-            }}
+            onChange={(e) => setCost(e.target.value.replace(/[^0-9]/g, ''))}
             placeholder="0"
             className="flex-1 min-w-0 bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
           />
