@@ -92,11 +92,13 @@ const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
 // Demos are animated images only (GIF / animated WebP); video uploads are rejected.
 const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' }> = {
   'image/gif': { ext: 'gif', kind: 'image' },
-  'image/webp': { ext: 'webp', kind: 'image' }
+  'image/webp': { ext: 'webp', kind: 'image' },
+  'image/png': { ext: 'png', kind: 'image' },
+  'image/jpeg': { ext: 'jpg', kind: 'image' }
 };
 
 const MEDIA_SPEC = {
-  acceptedMimeTypes: ['image/webp', 'image/gif'],
+  acceptedMimeTypes: ['image/webp', 'image/gif', 'image/png', 'image/jpeg'],
   recommendedFormat: 'image/webp',
   maxBytes: MAX_MEDIA_BYTES,
   maxMB: 2,
@@ -120,7 +122,7 @@ const MEDIA_SPEC = {
   ]
 };
 
-function sniffAnimatedImageMime(bytes: Uint8Array): 'image/gif' | 'image/webp' | null {
+function sniffAnimatedImageMime(bytes: Uint8Array): 'image/gif' | 'image/webp' | 'image/png' | 'image/jpeg' | null {
   if (bytes.length >= 6) {
     // GIF87a or GIF89a
     if (
@@ -147,6 +149,21 @@ function sniffAnimatedImageMime(bytes: Uint8Array): 'image/gif' | 'image/webp' |
       bytes[11] === 0x50
     ) {
       return 'image/webp';
+    }
+  }
+  if (bytes.length >= 8) {
+    // PNG
+    if (
+      bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+    ) {
+      return 'image/png';
+    }
+  }
+  if (bytes.length >= 3) {
+    // JPEG
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return 'image/jpeg';
     }
   }
   return null;

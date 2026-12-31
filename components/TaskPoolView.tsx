@@ -351,7 +351,7 @@ function TaskFormFields({
                 {uploadingMedia ? '上传中' : '上传'}
                 <input
                   type="file"
-                  accept="image/gif,image/webp"
+                  accept="image/gif,image/webp,image/png,image/jpeg"
                   className="hidden"
                   disabled={uploadingMedia}
                   onChange={async (e) => {

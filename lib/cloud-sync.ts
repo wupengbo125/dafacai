@@ -373,8 +373,8 @@ export interface MediaUploadApiResult {
 }
 
 export async function apiUploadMedia(token: string, file: File): Promise<MediaUploadApiResult> {
-  if (file.type !== 'image/gif' && file.type !== 'image/webp') {
-    return { ok: false, status: 415, error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB' };
+  if (!['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(file.type)) {
+    return { ok: false, status: 415, error: '只支持图片或动图（GIF / WebP / PNG / JPG），≤2MB' };
   }
   if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
     return { ok: false, status: 413, error: '动图不能超过 2MB，建议 640×400（16:10）' };
