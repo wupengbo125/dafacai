@@ -2519,16 +2519,32 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
   margin-top: 0;
 }
 
-/* 背面专注态：大号有分量感的机械翻页时钟 */
+/* 背面专注态：与上方演示框同宽对齐的机械翻页时钟 */
+.flip-timer-box.is-focus-media,
+.flip-timer-box.is-focus-solo {
+  width: 100%;
+}
+
+.flip-timer-box.is-focus-media .flip-clock-stage,
+.flip-timer-box.is-focus-solo .flip-clock-stage {
+  display: flex;
+  width: 100%;
+}
+
+.flip-timer-box.is-focus-media .flip-card,
+.flip-timer-box.is-focus-solo .flip-card {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
 .flip-timer-box.is-focus-media .flip-card {
-  --flip-h: 88px;
-  --flip-w: 102px;
-  --flip-fs: 52px;
+  --flip-h: 92px;
+  --flip-fs: 54px;
 }
 
 .flip-timer-box.is-focus-solo .flip-card {
   --flip-h: 112px;
-  --flip-w: 126px;
   --flip-fs: 66px;
 }
 
@@ -2543,13 +2559,11 @@ body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-pr
 
 @media (max-height: 700px) {
   .flip-timer-box.is-focus-media .flip-card {
-    --flip-h: 74px;
-    --flip-w: 88px;
+    --flip-h: 76px;
     --flip-fs: 44px;
   }
   .flip-timer-box.is-focus-solo .flip-card {
     --flip-h: 96px;
-    --flip-w: 110px;
     --flip-fs: 56px;
   }
 }
