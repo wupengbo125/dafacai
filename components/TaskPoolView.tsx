@@ -285,7 +285,7 @@ function TaskFormFields({
 
       {draft.mediaUrl ? (
         <div className="flex items-center gap-2.5 rounded-xl bg-panel-sub border border-line px-2.5 py-2">
-          <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line shrink-0 flex items-center justify-center ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
+          <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line shrink-0 flex items-center justify-center ${(draft.mediaKind || inferTaskMediaKind(draft.mediaUrl)) === 'image' ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
             {(draft.mediaKind || inferTaskMediaKind(draft.mediaUrl)) === 'video' ? (
               <video
                 src={draft.mediaUrl}
