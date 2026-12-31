@@ -98,63 +98,55 @@ function mapPublicTaskRow(row: RawPublicTaskRow): PublicTaskRow {
 }
 
 let tableReady = false;
-let tableReadyPromise: Promise<void> | null = null;
 
 export function createD1AccountStore(db: D1Database): AccountStore {
   return {
     async ensureReady() {
       if (tableReady) return;
-      if (!tableReadyPromise) {
-        tableReadyPromise = (async () => {
-          await db
-            .prepare(
-              'CREATE TABLE IF NOT EXISTS host_accounts (token_hash TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
-            )
-            .run();
-          await db
-            .prepare(
-              'CREATE TABLE IF NOT EXISTS public_tasks (public_id TEXT PRIMARY KEY, owner_hash TEXT NOT NULL, owner_task_id INTEGER NOT NULL, owner_name TEXT NOT NULL, task_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
-            )
-            .run();
-          await db
-            .prepare(
-              'CREATE INDEX IF NOT EXISTS idx_public_tasks_owner ON public_tasks (owner_hash)'
-            )
-            .run();
-          // 用户名+密码登录：旧密钥账号补列即可绑定，数据只有一份。
-          for (const ddl of [
-            'ALTER TABLE host_accounts ADD COLUMN username TEXT',
-            'ALTER TABLE host_accounts ADD COLUMN username_lower TEXT',
-            'ALTER TABLE host_accounts ADD COLUMN password_hash TEXT',
-            'ALTER TABLE host_accounts ADD COLUMN legacy_token_disabled INTEGER NOT NULL DEFAULT 0'
-          ]) {
-            try {
-              await db.prepare(ddl).run();
-            } catch {
-              // 列已存在
-            }
-          }
-          await db
-            .prepare(
-              'CREATE UNIQUE INDEX IF NOT EXISTS idx_host_accounts_username_lower ON host_accounts (username_lower)'
-            )
-            .run();
-          await db
-            .prepare(
-              'CREATE TABLE IF NOT EXISTS host_sessions (session_hash TEXT PRIMARY KEY, account_hash TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)'
-            )
-            .run();
-          await db
-            .prepare(
-              'CREATE INDEX IF NOT EXISTS idx_host_sessions_account ON host_sessions (account_hash)'
-            )
-            .run();
-          tableReady = true;
-        })().finally(() => {
-          tableReadyPromise = null;
-        });
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS host_accounts (token_hash TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
+        )
+        .run();
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS public_tasks (public_id TEXT PRIMARY KEY, owner_hash TEXT NOT NULL, owner_task_id INTEGER NOT NULL, owner_name TEXT NOT NULL, task_json TEXT NOT NULL, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
+        )
+        .run();
+      await db
+        .prepare(
+          'CREATE INDEX IF NOT EXISTS idx_public_tasks_owner ON public_tasks (owner_hash)'
+        )
+        .run();
+      // 用户名+密码登录：旧密钥账号补列即可绑定，数据只有一份。
+      for (const ddl of [
+        'ALTER TABLE host_accounts ADD COLUMN username TEXT',
+        'ALTER TABLE host_accounts ADD COLUMN username_lower TEXT',
+        'ALTER TABLE host_accounts ADD COLUMN password_hash TEXT',
+        'ALTER TABLE host_accounts ADD COLUMN legacy_token_disabled INTEGER NOT NULL DEFAULT 0'
+      ]) {
+        try {
+          await db.prepare(ddl).run();
+        } catch {
+          // 列已存在
+        }
       }
-      await tableReadyPromise;
+      await db
+        .prepare(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_host_accounts_username_lower ON host_accounts (username_lower)'
+        )
+        .run();
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS host_sessions (session_hash TEXT PRIMARY KEY, account_hash TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)'
+        )
+        .run();
+      await db
+        .prepare(
+          'CREATE INDEX IF NOT EXISTS idx_host_sessions_account ON host_sessions (account_hash)'
+        )
+        .run();
+      tableReady = true;
     },
 
     async exists(tokenHash: string) {
