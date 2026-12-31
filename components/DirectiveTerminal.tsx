@@ -721,14 +721,12 @@ export function DirectiveTerminal({
       className="qz-card relative touch-manipulation"
     >
       <div className="qz-card-head">
-        <span>宿主指令</span>
+        <span>叮！{hostName || '宿主'}，请接令</span>
         <span className="font-hud tabular-hud">第 {seqPadded} 号</span>
       </div>
 
-      <div className="qz-ding">叮！{hostName || '宿主'}，请接令——</div>
-
       <h2 className="qz-task-title">{task.title}</h2>
-      {task.desc && <p className={`text-text-sub break-words ${descSizeClass}`}>{task.desc}</p>}
+      {task.desc && <p className={`text-text-sub break-words mt-0.5 ${descSizeClass}`}>{task.desc}</p>}
 
       <div className="qz-reward-row">
         <span className="qz-reward-label">赏 金</span>
@@ -754,10 +752,6 @@ export function DirectiveTerminal({
       )}
 
       <div className="qz-perf" aria-hidden="true" />
-      <div className="qz-ticket-foot">
-        <span>系统结算</span>
-        <span>{hasMedia ? '照演示节奏做' : '逾期作废 · 系统回收'}</span>
-      </div>
 
       {haloBurst && (
         <>

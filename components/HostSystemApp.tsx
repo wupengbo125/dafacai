@@ -108,6 +108,7 @@ export function HostSystemApp() {
   const [moodOverride, setMoodOverride] = useState<'happy' | 'sad' | null>(null);
   const moodTimerRef = useRef<number | null>(null);
   const [demeritOpen, setDemeritOpen] = useState(false);
+  const [quickVaultOpen, setQuickVaultOpen] = useState(false);
   const [completedTask, setCompletedTask] = useState<TaskItem | null>(null);
   const [pendingUnlock, setPendingUnlock] = useState<UnlockRewardPayload | null>(null);
   const prevCoinsRef = useRef<number | null>(null);
@@ -122,13 +123,30 @@ export function HostSystemApp() {
   const completedTaskRef = useRef<TaskItem | null>(null);
   completedTaskRef.current = completedTask;
 
-  const pushToast = useCallback((msg: string, type: ToastItem['type'] = 'info') => {
-    const id = ++toastSeq.current;
-    setToasts((prev) => [...prev, { id, msg, type }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 2200);
-  }, []);
+  const pushToast = useCallback(
+    (
+      msg: string,
+      type: ToastItem['type'] = 'info',
+      action?: ToastItem['action'],
+      durationMs = 2200
+    ) => {
+      const id = ++toastSeq.current;
+      const wrappedAction = action
+        ? {
+            label: action.label,
+            onClick: () => {
+              setToasts((prev) => prev.filter((item) => item.id !== id));
+              action.onClick();
+            }
+          }
+        : undefined;
+      setToasts((prev) => [...prev, { id, msg, type, action: wrappedAction }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, durationMs);
+    },
+    []
+  );
 
   // PWA：注册 service worker 并在回到前台时检查更新（Space 预览版无此段）。
   useEffect(() => {
@@ -523,11 +541,15 @@ export function HostSystemApp() {
   const handleCompleteCurrentTask = (soundAlreadyPlayed = false) => {
     const result = completeCurrentDirective(latestStateRef.current);
     if (!result) return;
-    updateState((prev) => completeCurrentDirective(prev)?.state ?? prev);
+    updateState((prev) => {
+      const done = completeCurrentDirective(prev);
+      return done ? confirmNextDirective(done.state) : prev;
+    });
     if (!soundAlreadyPlayed) {
       SoundFX.claimReward();
     }
-    setCompletedTask(result.completedTask);
+    const reward = Math.round(result.reward ?? result.completedTask.coins ?? 0);
+    pushToast(`已入账 +¥${reward.toLocaleString('zh-CN')} · 下一道令已下发`, 'ok');
   };
 
   const handleConfirmNextDirective = () => {
@@ -743,17 +765,29 @@ export function HostSystemApp() {
   };
 
   const handleTriggerMistake = (id: number) => {
-    const target = state.mistakes.find((m) => m.id === id);
+    const snapshot = latestStateRef.current;
+    const target = snapshot.mistakes.find((m) => m.id === id);
     if (!target || isSystemMistake(target)) return;
-    const hadStreak = state.streak > 0;
+    const hadStreak = snapshot.streak > 0;
+    const res = triggerMistake(snapshot, { id });
+    if (!res.ok) return;
     updateState((prev) => {
-      const res = triggerMistake(prev, { id });
-      return res.ok ? res.state : prev;
+      const next = triggerMistake(prev, { id });
+      return next.ok ? next.state : prev;
     });
     SoundFX.penalty();
     pushToast(
-      hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜已归零` : `已扣 ¥${target.cost}（${target.title}）`,
-      'warn'
+      hadStreak ? `已扣 ¥${target.cost}（${target.title}），连胜归零` : `已扣 ¥${target.cost}（${target.title}）`,
+      'warn',
+      {
+        label: '撤销',
+        onClick: () => {
+          updateState(() => snapshot);
+          SoundFX.ding();
+          pushToast('已撤销刚才的违纪扣款', 'info');
+        }
+      },
+      3200
     );
   };
 
@@ -966,7 +1000,13 @@ export function HostSystemApp() {
     <>
       <BackgroundLayers />
 
-      <TopBar coins={state.coins} />
+      <TopBar
+        coins={state.coins}
+        onBalanceClick={() => {
+          setQuickVaultOpen(true);
+          SoundFX.ding();
+        }}
+      />
 
       <div className={activeTab === 'directive' ? 'app-shell app-shell-fixed' : 'app-shell'}>
         {activeTab === 'directive' && (
@@ -1086,23 +1126,6 @@ export function HostSystemApp() {
               </button>
             </div>
             <StatsView state={state} onEditLedger={handleEditLedger} onDeleteLedger={handleDeleteLedger} />
-            {mistakesOpen && (
-              <BottomSheet
-                title="违纪扣款"
-                subtitle="点金额即扣，左滑管理"
-                fullHeight
-                onClose={() => setMistakesOpen(false)}
-              >
-                <MistakeView
-                  mistakes={state.mistakes}
-                  ledger={state.ledger}
-                  onTrigger={handleTriggerMistake}
-                  onAdd={handleAddMistake}
-                  onEdit={handleEditMistake}
-                  onDelete={handleDeleteMistake}
-                />
-              </BottomSheet>
-            )}
           </section>
         )}
 
@@ -1174,6 +1197,66 @@ export function HostSystemApp() {
           SoundFX.ding();
         }}
       />
+
+      {quickVaultOpen && (
+        <BottomSheet
+          title="宿主金库"
+          subtitle={`当前余额 ¥${Math.round(state.coins).toLocaleString('zh-CN')}`}
+          onClose={() => setQuickVaultOpen(false)}
+        >
+          <div className="grid grid-cols-2 gap-2.5 pb-2">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickVaultOpen(false);
+                setMistakesOpen(true);
+                SoundFX.ding();
+              }}
+              className="qz-entry-ticket"
+            >
+              <span className="flex-1 text-left min-w-0">
+                <span className="qz-counter-title block">违纪扣款</span>
+                <span className="block text-[11px] text-text-muted mt-0.5">
+                  {state.mistakes.length} 项 · 点开记过
+                </span>
+              </span>
+              <span className="text-text-muted" aria-hidden="true">›</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setQuickVaultOpen(false);
+                setDemeritOpen(true);
+              }}
+              className="qz-entry-ticket is-gold"
+            >
+              <span className="flex-1 text-left min-w-0">
+                <span className="qz-counter-title block">记一笔</span>
+                <span className="block text-[11px] opacity-90 mt-0.5">手动加钱 / 扣钱</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {mistakesOpen && (
+        <BottomSheet
+          title="违纪扣款"
+          subtitle="点金额即扣，左滑管理"
+          fullHeight
+          onClose={() => setMistakesOpen(false)}
+        >
+          <MistakeView
+            mistakes={state.mistakes}
+            ledger={state.ledger}
+            onTrigger={handleTriggerMistake}
+            onAdd={handleAddMistake}
+            onEdit={handleEditMistake}
+            onDelete={handleDeleteMistake}
+          />
+        </BottomSheet>
+      )}
 
       <ManualEntryModal
         open={demeritOpen}

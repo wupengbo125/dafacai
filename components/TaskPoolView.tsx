@@ -1021,8 +1021,8 @@ export function TaskPoolView({
           </div>
 
           {poolTab === 'mine' && mode === 'all' && (
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="inline-flex items-center gap-1" role="tablist" aria-label="筛选">
+            <div className="flex items-center justify-between gap-2 flex-nowrap">
+              <div className="inline-flex items-center gap-0.5 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="筛选">
                 {(
                   [
                     ['all', '全部', tasks.length],
@@ -1040,32 +1040,26 @@ export function TaskPoolView({
                       setVisibilityFilter(key);
                       setOpenSwipeId(null);
                     }}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-[11px] transition-colors ${
+                    className={`min-h-[30px] px-2 rounded-lg text-[11px] whitespace-nowrap shrink-0 transition-colors ${
                       visibilityFilter === key
                         ? 'bg-primary/15 text-glow font-semibold'
                         : 'text-text-muted hover:text-text-main'
                     }`}
                   >
-                    {label} <span className="font-hud tabular-hud opacity-80">{count}</span>
+                    {label}<span className="font-hud tabular-hud opacity-75 ml-0.5">{count}</span>
                   </button>
                 ))}
               </div>
-              <div className="inline-flex items-center gap-0.5 bg-panel-sub p-0.5 rounded-lg border border-line" role="tablist" aria-label="排序方式">
-                {([['recent', '最近'], ['added', '最新'], ['reward', '赏金']] as const).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={sortKey === key}
-                    onClick={() => changeSort(key)}
-                    className={`min-h-[28px] px-2 rounded-md text-[11px] whitespace-nowrap transition-colors ${
-                      sortKey === key ? 'font-semibold bg-primary text-btn-ink' : 'text-text-sub hover:text-text-main'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <select
+                value={sortKey}
+                onChange={(e) => changeSort(e.target.value as TaskSortKey)}
+                aria-label="排序方式"
+                className="shrink-0 min-h-[30px] rounded-lg border border-line bg-panel-sub px-2 text-[11px] font-medium text-text-sub focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="recent">最近执行</option>
+                <option value="added">最新添加</option>
+                <option value="reward">赏金最高</option>
+              </select>
             </div>
           )}
 

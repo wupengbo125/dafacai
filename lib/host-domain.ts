@@ -1831,7 +1831,7 @@ export function createDefaultState(clock: DomainClock = {}): HostState {
   const tasks = DEFAULT_TASKS.map((t) => ({ ...t, weekdays: [...t.weekdays] }));
   return {
     name: '宿主',
-    themeMode: 'system',
+    themeMode: 'dark',
     style: 'qianzhuang',
     sound: true,
     soundTheme: 'jade',

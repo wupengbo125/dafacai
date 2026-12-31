@@ -5,9 +5,10 @@ import { getWealthRank } from '@/lib/host-data';
 
 interface TopBarProps {
   coins: number;
+  onBalanceClick?: () => void;
 }
 
-export function TopBar({ coins }: TopBarProps) {
+export function TopBar({ coins, onBalanceClick }: TopBarProps) {
   const rank = getWealthRank(coins);
   const targetCoins = Math.round(coins);
   const [displayCoins, setDisplayCoins] = useState(targetCoins);
@@ -94,7 +95,13 @@ export function TopBar({ coins }: TopBarProps) {
           </div>
         </div>
 
-        <div className="relative flex items-baseline gap-1.5 shrink-0" title="系统余额">
+        <button
+          type="button"
+          onClick={onBalanceClick}
+          aria-label="快捷记账与违纪扣款"
+          title="点此快捷记一笔或记违纪"
+          className="relative flex items-baseline gap-1.5 shrink-0 px-2.5 py-1 -mr-1 rounded-full border border-primary/25 bg-primary/10 hover:bg-primary/15 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 cursor-pointer"
+        >
           {deltaFlash && (
             <span
               key={deltaFlash.id}
@@ -106,7 +113,7 @@ export function TopBar({ coins }: TopBarProps) {
               {deltaFlash.amount > 0 ? '+' : '−'}¥{Math.abs(deltaFlash.amount).toLocaleString('zh-CN')}
             </span>
           )}
-          <span className="text-[11px] text-text-muted">余额</span>
+          <span className="text-[11px] text-text-muted">金库</span>
           <span
             className={`qz-balance font-hud tabular-hud transition-transform duration-200 ${
               displayCoins < 0 ? 'text-negative' : ''
@@ -114,7 +121,7 @@ export function TopBar({ coins }: TopBarProps) {
           >
             {displayCoins < 0 ? '−' : ''}¥{Math.abs(displayCoins).toLocaleString('zh-CN')}
           </span>
-        </div>
+        </button>
       </div>
     </header>
   );

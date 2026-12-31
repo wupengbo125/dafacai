@@ -10,6 +10,7 @@ export interface ToastItem {
   id: number;
   msg: string;
   type: 'ok' | 'warn' | 'info';
+  action?: { label: string; onClick: () => void };
 }
 
 export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => void }) {
@@ -209,14 +210,28 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
         return (
           <div key={t.id} className="flex justify-center">
             <div
-              className="w-fit max-w-full text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float"
+              className={`w-fit max-w-full inline-flex items-center gap-2.5 text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float ${
+                t.action ? 'pointer-events-auto' : ''
+              }`}
               style={{
                 borderColor,
                 background: 'var(--toast-bg)',
                 color
               }}
             >
-              {t.msg}
+              <span>{t.msg}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    t.action?.onClick();
+                  }}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary text-btn-ink active:scale-95 transition shrink-0"
+                >
+                  {t.action.label}
+                </button>
+              )}
             </div>
           </div>
         );
