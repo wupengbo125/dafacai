@@ -17,10 +17,6 @@ export function BootModal({ open, onEnter }: { open: boolean; onEnter: () => voi
   return (
     <BottomSheet title="宿主系统初始化" zIndex={75} onClose={onEnter}>
       <div className="text-center relative pb-2">
-        <div className="inline-block font-hud text-[11px] tracking-[0.16em] px-3 py-1 rounded-full bg-primary/12 border border-primary/30 text-glow mb-3">
-          HOST SYSTEM ONLINE
-        </div>
-
         <h2 className="text-[20px] font-bold text-text-main mb-2">宿主系统已就位</h2>
 
         <p className="text-[13px] text-text-sub leading-relaxed mb-4">
@@ -66,10 +62,6 @@ export function CompleteModal({
   return (
     <BottomSheet title="系统结算" zIndex={75} onClose={onConfirmNext}>
       <div className="text-center relative pb-2">
-        <div className="inline-block font-hud text-[11px] tracking-[0.16em] px-3 py-1 rounded-full bg-primary/12 border border-primary/30 text-glow mb-3">
-          DIRECTIVE COMPLETED
-        </div>
-
         <h3 className="text-[20px] font-bold text-glow mb-1.5">指令完成</h3>
         <p className="text-sm text-text-muted mb-4 line-clamp-2">{task.title}</p>
 
@@ -136,7 +128,7 @@ export function ManualEntryModal({
     setCost('');
   };
   return (
-    <BottomSheet title="记一笔" subtitle="手动加钱 / 扣钱，直接入账" zIndex={70} onClose={onClose}>
+    <BottomSheet title="记一笔" subtitle="手动加钱或扣钱，直接记账" zIndex={70} onClose={onClose}>
       <div className="space-y-3 pb-2">
         <input
           key={`t${focusKey}`}
@@ -191,12 +183,14 @@ export function ManualEntryModal({
 }
 
 export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
+  const latest = toasts.length > 0 ? [toasts[toasts.length - 1]] : [];
+  if (latest.length === 0) return null;
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-[390px] h-0"
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 72px)' }}
+      className="fixed left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-[390px]"
+      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 64px)' }}
     >
-      {toasts.map((t) => {
+      {latest.map((t) => {
         const borderColor =
           t.type === 'ok'
             ? 'var(--positive)'
@@ -210,7 +204,7 @@ export function ToastContainer({ toasts }: { toasts: ToastItem[] }) {
               ? 'var(--primary-bright)'
               : 'var(--text-main)';
         return (
-          <div key={t.id} className="absolute top-0 inset-x-0 flex justify-center">
+          <div key={t.id} className="flex justify-center">
             <div
               className="w-fit max-w-full text-center text-[13px] font-medium px-4 py-2 rounded-full border shadow-lg backdrop-blur-md animate-toast-float"
               style={{

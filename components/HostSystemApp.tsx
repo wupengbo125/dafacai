@@ -444,7 +444,6 @@ export function HostSystemApp() {
         window.clearTimeout(spiritPreviewTimerRef.current);
       }
       setPreviewSpirit(spirit);
-      setActiveTab('directive');
       SoundFX.ding();
       pushToast(
         `预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 现身派发任务，差 ¥${formatCompactAmount(gap)}`,
@@ -1057,6 +1056,13 @@ export function HostSystemApp() {
             onSaveName={handleSaveName}
             onSetThemeMode={handleSetThemeMode}
             onSetStyle={handleSetStyle}
+            onToggleSound={() => {
+              updateState((prev) => {
+                const nextSound = !prev.sound;
+                SoundFX.enabled = nextSound;
+                return { ...prev, sound: nextSound };
+              });
+            }}
             onSetSoundTheme={handleSetSoundTheme}
             onSelectSpirit={handleSelectSpirit}
             onCopyToken={handleCopyToken}
@@ -1068,9 +1074,14 @@ export function HostSystemApp() {
             onNotify={pushToast}
             onLogout={() =>
               setPendingConfirm({
-                message: authUsername
-                  ? `退出账号「${authUsername}」？数据已保存在云端。`
-                  : '确认退出当前账号？',
+                message:
+                  syncStatus === 'synced'
+                    ? authUsername
+                      ? `退出账号「${authUsername}」？数据已同步到云端。`
+                      : '确认退出当前账号？'
+                    : authUsername
+                      ? `当前仍有未同步的本地记录，退出账号「${authUsername}」可能导致未上传数据丢失，确定退出？`
+                      : '当前仍有未同步的本地记录，确定退出？',
                 action: () => void handleLogout()
               })
             }

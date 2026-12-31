@@ -178,9 +178,9 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                 : PERIOD_TABS.find((t) => t.key === period)?.netLabel}
             </div>
             <div
-              className={`font-hud tabular-hud text-[22px] font-bold leading-tight ${s.net >= 0 ? 'text-glow' : 'text-negative'}`}
+              className={`font-hud tabular-hud text-[22px] font-bold leading-tight ${s.net > 0 ? 'text-positive' : s.net < 0 ? 'text-negative' : 'text-text-main'}`}
             >
-              {s.net >= 0 ? '+' : '−'}¥{Math.abs(Math.round(s.net)).toLocaleString('zh-CN')}
+              {s.net === 0 ? '¥0' : `${s.net > 0 ? '+' : '−'}¥${Math.abs(Math.round(s.net)).toLocaleString('zh-CN')}`}
             </div>
           </div>
           <div className="text-right space-y-1 shrink-0">
@@ -197,7 +197,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       : 'text-text-muted'
                 }`}
               >
-                {s.prevLabel} {s.netDelta >= 0 ? '+' : '−'}¥{Math.abs(s.netDelta)}
+                {s.prevLabel} {s.netDelta === 0 ? '持平' : `${s.netDelta > 0 ? '+' : '−'}¥${Math.abs(Math.round(s.netDelta)).toLocaleString('zh-CN')}`}
               </div>
             )}
             {offset < 0 && (
@@ -220,14 +220,14 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
           <div className="pr-3 border-r border-line">
             <div className="text-[11px] text-text-muted tracking-[0.24em]">入 账</div>
             <div className="font-hud tabular-hud text-lg font-bold text-positive mt-1">
-              +¥{s.income}
+              {s.income > 0 ? `+¥${Math.round(s.income).toLocaleString('zh-CN')}` : '¥0'}
               <span className="text-[11px] text-text-muted font-medium ml-1.5">{s.incomeCount} 笔</span>
             </div>
           </div>
           <div className="pl-3">
             <div className="text-[11px] text-text-muted tracking-[0.24em]">扣 款</div>
             <div className="font-hud tabular-hud text-lg font-bold text-negative mt-1">
-              −¥{s.outcome}
+              {s.outcome > 0 ? `−¥${Math.round(s.outcome).toLocaleString('zh-CN')}` : '¥0'}
               <span className="text-[11px] text-text-muted font-medium ml-1.5">
                 {s.entries.filter((e) => e.amount < 0).length} 笔
               </span>
@@ -242,11 +242,11 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   <span className="tracking-[0.2em]">走 势</span>
                   <span className="inline-flex items-center gap-2.5">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "var(--positive)" }} />
                       入账
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-negative" />
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "var(--negative)" }} />
                       扣款
                     </span>
                   </span>
@@ -266,8 +266,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           <div className="w-full h-7 flex items-end justify-center">
                             {upPct > 0 && (
                               <div
-                                className="w-full max-w-[12px] rounded-t-[3px] bg-primary/85"
-                                style={{ height: `${upPct}%` }}
+                                className="w-full max-w-[12px] rounded-t-[3px]"
+                                style={{ height: `${upPct}%`, backgroundColor: "var(--positive)" }}
                               />
                             )}
                           </div>
@@ -275,8 +275,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                           <div className="w-full h-7 flex items-start justify-center">
                             {downPct > 0 && (
                               <div
-                                className="w-full max-w-[12px] rounded-b-[2px] bg-negative/80"
-                                style={{ height: `${downPct}%` }}
+                                className="w-full max-w-[12px] rounded-b-[2px]"
+                                style={{ height: `${downPct}%`, backgroundColor: "var(--negative)" }}
                               />
                             )}
                           </div>
@@ -289,7 +289,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                     {s.buckets.map((b, idx) => (
                       <span
                         key={b.key}
-                        className="flex-1 min-w-0 text-center text-[9px] font-hud tabular-hud text-text-muted leading-none whitespace-nowrap overflow-visible"
+                        className="flex-1 min-w-0 text-center text-[11px] font-hud tabular-hud text-text-muted leading-none whitespace-nowrap overflow-visible"
                       >
                         {showBucketLabel(idx, s.buckets.length) ? b.label : ''}
                       </span>
@@ -302,7 +302,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
           {!s.entries.length && (
             <div className="text-center text-sm text-text-muted py-6">
-              {period === 'all' ? '账本还是空的，去执行页接任务' : `${s.label}还没有记录`}
+              {period === 'all' ? '账本还是空的，去执行页接任务' : `${s.label} 还没有记录`}
             </div>
           )}
       </div>
@@ -325,7 +325,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   className={`qz-filter-item ${detailTab === 'summary' ? 'is-active' : ''}`}
                 >
                   按条目
-                  <span className="qz-filter-count font-hud tabular-hud">{allGrouped.length}</span>
+                  <span className="qz-filter-count font-hud tabular-hud">{grouped.length}</span>
                 </button>
                 <button
                   type="button"
@@ -338,7 +338,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   className={`qz-filter-item ${detailTab === 'ledger' ? 'is-active' : ''}`}
                 >
                   逐笔流水
-                  <span className="qz-filter-count font-hud tabular-hud">{s.entries.length}</span>
+                  <span className="qz-filter-count font-hud tabular-hud">{filteredEntries.length}</span>
                 </button>
               </div>
 
@@ -357,7 +357,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       setEditingId(null);
                       setConfirmDeleteId(null);
                     }}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs transition-colors ${
                       active
                         ? 'bg-primary/15 text-glow font-semibold'
                         : 'text-text-muted hover:text-text-main'
@@ -398,8 +398,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-panel-bg overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${isPos ? 'bg-primary/80' : 'bg-negative/75'}`}
-                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full"
+                            style={{ width: `${pct}%`, backgroundColor: isPos ? 'var(--positive)' : 'var(--negative)' }}
                           />
                         </div>
                       </div>
@@ -471,7 +471,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                             className={`qz-stub flex ${isExpanded ? 'items-start' : 'items-center'} justify-between gap-2 cursor-pointer`}
                           >
                             <span
-                              className={`qz-entry-seal is-sm ${e.amount >= 0 ? '' : 'is-red'}`}
+                              className={`qz-entry-seal is-sm ${e.amount >= 0 ? 'is-positive' : 'is-red'}`}
                               aria-hidden="true"
                             >
                               {e.amount >= 0 ? '入' : '扣'}
@@ -490,10 +490,10 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                             </div>
                             <span
                               className={`qz-stub-reward font-hud tabular-hud ${
-                                e.amount >= 0 ? '' : 'is-negative'
+                                e.amount > 0 ? 'is-positive' : e.amount < 0 ? 'is-negative' : 'text-text-muted'
                               }`}
                             >
-                              {e.amount >= 0 ? '+' : '−'}¥{Math.abs(e.amount)}
+                              {e.amount > 0 ? '+' : e.amount < 0 ? '−' : ''}¥{Math.round(Math.abs(e.amount)).toLocaleString('zh-CN')}
                             </span>
                           </div>
                         </SwipeRow>
@@ -534,6 +534,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                               value={editTitle}
                               onChange={(ev) => setEditTitle(ev.target.value.slice(0, 36))}
                               placeholder="名称"
+                              aria-label="账目名称"
                               className="w-full bg-panel-sub border border-line-strong rounded-xl px-3 py-2 text-sm text-text-main focus:outline-none focus:border-primary"
                             />
                             <div className="flex items-center gap-1.5">
@@ -564,12 +565,11 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                               <div className="flex-1 flex items-center gap-1 bg-panel-sub border border-line-strong rounded-xl px-3 py-2 focus-within:border-primary">
                                 <span className="text-primary font-bold text-sm">¥</span>
                                 <input
-                                  type="number"
-                                  step="any"
-                                  min={0.01}
-                                  max={1000000}
+                                  type="text"
+                                  inputMode="numeric"
+                                  aria-label="金额（整数元）"
                                   value={editAmount}
-                                  onChange={(ev) => setEditAmount(ev.target.value)}
+                                  onChange={(ev) => setEditAmount(ev.target.value.replace(/[^0-9]/g, ''))}
                                   className="w-full bg-transparent text-sm font-hud tabular-hud text-text-main focus:outline-none"
                                 />
                               </div>

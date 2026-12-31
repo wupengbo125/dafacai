@@ -468,14 +468,14 @@ export function DirectiveTerminal({
     const primaryDisabled =
       haloBurst || isPrepping || (!needsStartFirst && !timerView.canComplete);
     const primaryText = isPrepping
-      ? `准备中 · ${prepSecondsLeft} 秒后开始计时`
+      ? '即将开始计时…'
       : needsStartFirst
-        ? `开始任务 · 完成后入账 ¥${reward}`
+        ? '开始任务'
         : timerView.canComplete
           ? ctaText
           : timerView.running
-            ? `计时中 · ${formatCountdownSeconds(timerView.secondsLeft)} 后可确认`
-            : `已暂停 · 剩余 ${formatCountdownSeconds(timerView.secondsLeft)}`;
+            ? '专注计时中'
+            : '已暂停，点上方继续';
 
     return (
     <div className="pt-0.5 space-y-1.5">
@@ -516,13 +516,13 @@ export function DirectiveTerminal({
               : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
           }`}
         >
-          <IconRefresh className="w-3.5 h-3.5" />
-          <span>
+          {!rerollExhausted && <IconRefresh className="w-3.5 h-3.5" />}
+          <span className={rerollExhausted ? 'opacity-50' : ''}>
             {rerollExhausted
               ? `今日换签已用完（${rerollMax}/${rerollMax}）`
               : nextRerollCost === 0
                 ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
-                : `换一条 · ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
+                : `换一条 · 扣 ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
           </span>
         </button>
       )}
@@ -543,14 +543,6 @@ export function DirectiveTerminal({
           />
           <div className="hud-frame-wrap hud-frame-strong hud-floating-panel animate-dispatch-pop">
             <div className="hud-frame-body px-6 py-10 flex flex-col items-center justify-center text-center gap-3 relative">
-              <div className="holo-scanner" aria-hidden="true" />
-              <span className="hud-corner hud-corner-tl" aria-hidden="true" />
-              <span className="hud-corner hud-corner-tr" aria-hidden="true" />
-              <span className="hud-corner hud-corner-bl" aria-hidden="true" />
-              <span className="hud-corner hud-corner-br" aria-hidden="true" />
-              <div className="font-hud text-[11px] tracking-[0.18em] px-3 py-1 rounded-full bg-primary/12 border border-primary/35 text-glow">
-                SYSTEM STANDBY
-              </div>
               <h2 className="text-xl font-bold text-glow">系统待机</h2>
               <p className="text-sm text-text-muted leading-relaxed">
                 当前时间暂无可派发指令，到点进入自动派发
@@ -558,7 +550,6 @@ export function DirectiveTerminal({
             </div>
           </div>
         </div>
-        <div className="hud-float-shadow" aria-hidden="true" />
       </section>
     );
   }
@@ -580,10 +571,9 @@ export function DirectiveTerminal({
               <circle cx="66" cy="66" r="58" fill="none" stroke="rgba(var(--primary-rgb),0.22)" strokeWidth="5" />
               <circle cx="66" cy="66" r="58" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray="364.4" strokeDashoffset="0" />
             </svg>
-            <span className="qz-ring-hole" aria-hidden="true" />
             <div className="qz-ring-center">
-              <span className="qz-ring-time">即时</span>
-              <small>即时确认</small>
+              <span className="qz-ring-time">随时</span>
+              <small>做完即可确认</small>
             </div>
           </div>
         </div>
@@ -626,7 +616,6 @@ export function DirectiveTerminal({
               style={{ transition: 'stroke-dashoffset 0.4s linear' }}
             />
           </svg>
-          <span className="qz-ring-hole" aria-hidden="true" />
           <div className="qz-ring-center">
             <span className="qz-ring-time font-hud tabular-hud">
               {formatCountdownSeconds(isPrepping ? prepSecondsLeft : timerView.secondsLeft)}
@@ -636,19 +625,19 @@ export function DirectiveTerminal({
         </div>
         {isPrepping ? (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold">跳过</button>
-            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs">取消</button>
+            <button type="button" onClick={handleSkipPrep} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs font-semibold">跳过</button>
+            <button type="button" onClick={handleCancelPrep} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs">取消</button>
           </div>
         ) : timer ? (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[34px] px-3.5 py-1 text-xs font-semibold">
+            <button type="button" onClick={handleTimerToggle} className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs font-semibold">
               {timerView.buttonLabel}
             </button>
             {timerView.canReset && (
               <button
                 type="button"
                 onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
-                className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs"
+                className="btn-hud-ghost min-h-[40px] px-4 py-1.5 text-xs"
               >
                 重置
               </button>
@@ -715,7 +704,7 @@ export function DirectiveTerminal({
         </>
       )}
 
-      <div className="qz-actions">{renderActions(`确认完成 · 入账 ¥${reward}`)}</div>
+      <div className="qz-actions">{renderActions('确认完成')}</div>
     </div>
   );
 
@@ -723,8 +712,8 @@ export function DirectiveTerminal({
     <section className={`flex-1 flex flex-col justify-start py-1.5 ${spirit ? 'pt-1' : ''}`}>
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="qz-stats-row">
-        <span>连胜 <b>{streak} 天</b> · 已执行 <b>{completed}</b></span>
-        <span>今日已结 <b>{todaySettledCount} 笔</b> · 入账 <b className="font-hud tabular-hud">¥{Math.round(todayIncome).toLocaleString('zh-CN')}</b></span>
+        <span>连胜 <b>{streak} 天</b> · 累计 <b>{completed} 笔</b></span>
+        <span>今日入账 <b className="font-hud tabular-hud text-positive">¥{Math.round(todayIncome).toLocaleString('zh-CN')}</b></span>
       </div>
       <div className="hud-float-stage relative">
         <TaskCardSpirit
@@ -742,7 +731,6 @@ export function DirectiveTerminal({
           {renderQianzhuangLayout()}
         </div>
       </div>
-      <div className="hud-float-shadow" aria-hidden="true" />
     </section>
   );
 }

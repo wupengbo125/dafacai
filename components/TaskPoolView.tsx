@@ -181,7 +181,7 @@ function toInt(raw: string, min: number, max: number, fallback: number): number 
 function parseRate(raw: string): number {
   const n = parseFloat(raw);
   if (!Number.isFinite(n) || n <= 0) return 0;
-  return round2(Math.min(1000, Math.max(0.01, n)));
+  return Math.min(1000, Math.max(1, Math.round(n)));
 }
 
 function TaskFormFields({
@@ -659,18 +659,26 @@ function taskAvatarChar(title: string): string {
   return trimmed.slice(0, 1) || '令';
 }
 
-const IconSparklePin = () => <IconBolt className="w-4 h-4 text-glow" />;
+const IconSparklePin = () => (
+  <svg viewBox="0 0 20 20" className="w-4 h-4 text-glow" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12.5 3.5L16.5 7.5L12 12L12.5 15L9.5 12L5.5 16L4 14.5L8 10.5L5 7.5L8 8L12.5 3.5Z" />
+  </svg>
+);
 
 function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }) {
   const resolvedUrl = useResolvedMediaUrl(media?.url ?? '');
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [resolvedUrl]);
   const isBuiltin = Boolean(media?.kind === 'image' && isBuiltinTaskDemoUrl(media.url));
+  const showImage = media?.kind === 'image' && Boolean(resolvedUrl) && !imgFailed;
   return (
-    <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line/70 shrink-0 flex items-center justify-center ${isBuiltin ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
-      {media?.kind === 'image' ? (
+    <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line/70 shrink-0 flex items-center justify-center ${showImage ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
+      {showImage ? (
         <img
           src={resolvedUrl ?? undefined}
           alt={title}
           loading="lazy"
+          onError={() => setImgFailed(true)}
           className={`w-full h-full object-contain p-1 ${
             isBuiltin ? 'task-demo-ink' : ''
           }`}
@@ -1018,7 +1026,7 @@ export function TaskPoolView({
             )}
           </div>
 
-          {poolTab === 'mine' && (
+          {poolTab === 'mine' && mode === 'all' && (
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1" role="tablist" aria-label="筛选">
                 {(
@@ -1187,7 +1195,7 @@ export function TaskPoolView({
             <div className="text-center py-10 space-y-3">
               <p className="text-sm text-text-muted">
                 {visibilityFilter === 'public'
-                  ? '还没有公开的指令，长按一条选「公开到发现」，别人就能导入'
+                  ? '还没有公开的指令，点右侧「⋯」或长按一条选「公开到发现」'
                   : visibilityFilter === 'imported'
                     ? '还没有导入的指令，去发现里收录一条'
                     : visibilityFilter === 'private'
@@ -1406,11 +1414,6 @@ export function TaskPoolView({
           onClose={() => setMenuTask(null)}
         >
           <div className="px-2 pb-2">
-            {menuTask.id !== currentTaskId && (
-              <button type="button" className="qz-menu-row" onClick={() => { onJumpQueue(menuTask.id); setMenuTask(null); }}>
-                <IconBolt className="w-4 h-4 text-glow" /> 插队执行
-              </button>
-            )}
             {onTogglePin && (
               <button type="button" className="qz-menu-row" onClick={() => { onTogglePin(menuTask.id); setMenuTask(null); }}>
                 <IconSparklePin /> {menuTask.pinned ? '取消置顶' : '置顶（最多 4 条）'}

@@ -25,6 +25,8 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
 
   const switchMode = (next: 'login' | 'register' | 'legacy') => {
     setMode(next);
+    setPassword('');
+    setConfirm('');
     setError('');
   };
 
@@ -33,7 +35,7 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
     if (mode === 'legacy') {
       const token = legacyToken.replace(/\s+/g, '');
       if (!isValidToken(token)) {
-        setError('API token 需为 20–60 位数字和字母');
+        setError('API Token 需为 20–60 位数字和字母');
         return;
       }
       setLoading(true);
@@ -65,20 +67,23 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
   };
 
   const inputClass =
-    'w-full min-h-[46px] bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary';
+    'w-full min-h-[46px] bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary';
 
   return (
     <main className="app-shell justify-center">
       <div className="hud-frame-wrap hud-frame-strong w-full">
         <div className="hud-frame-body p-6 relative space-y-4">
-          <div className="holo-scanner" aria-hidden="true" />
-
           <div className="text-center">
             <div className="flex items-center justify-center gap-2.5 mb-3">
-              <span className="qz-seal" aria-hidden="true">财</span>
+              <span className="host-emblem" aria-hidden="true">
+                <svg viewBox="0 0 20 20" className="w-4 h-4" fill="none">
+                  <path d="M10 2.5L17 10L10 17.5L3 10L10 2.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                  <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+                </svg>
+              </span>
               <span className="text-left">
                 <span className="qz-brand block">大发财</span>
-                <span className="qz-brand-sub block">宿 主 系 统</span>
+                <span className="qz-brand-sub block">宿主系统</span>
               </span>
             </div>
             <h1 className="qz-auth-title">
@@ -92,7 +97,7 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
               {mode === 'register'
                 ? '自己定一个用户名和密码，记住它，系统认这个'
                 : mode === 'legacy'
-                  ? '老用户用以前的密钥登录，它就是 API token，数据都在'
+                  ? '使用旧版密钥登录，原有数据完整保留'
                   : '输入用户名和密码，系统核验后派发任务'}
             </p>
           </div>
@@ -125,9 +130,6 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
           <form onSubmit={handleSubmit} className="space-y-3">
             {mode === 'legacy' ? (
               <div>
-                <p className="text-[13px] text-text-sub leading-relaxed mb-3 rounded-xl bg-panel-sub border border-line px-3 py-2.5">
-                  以前的密钥就是这个账号的 API token，和设置里的是同一回事，数据只有一份。用它登录进来后，可以再绑定用户名和密码——只是多一种登录方式，不复制数据；token 继续给 AI 记账用。
-                </p>
                 <label htmlFor="legacy-token" className="text-xs text-text-muted block mb-1.5">
                   API Token（旧密钥）
                 </label>
@@ -143,8 +145,8 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
                     setLegacyToken(e.target.value.slice(0, 60));
                     if (error) setError('');
                   }}
-                  placeholder="输入以前那串 20–60 位密钥 / API token"
-                  className={`${inputClass} font-hud tracking-wide`}
+                  placeholder="输入 20–60 位旧密钥"
+                  className={inputClass}
                 />
               </div>
             ) : (
@@ -184,13 +186,13 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
                         if (error) setError('');
                       }}
                       placeholder={mode === 'register' ? '6–64 位，自己记得住' : '你的密码'}
-                      className={`${inputClass} pr-14`}
+                      className={`${inputClass} pr-16`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 text-xs text-text-muted hover:text-text-main"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] px-3 text-xs text-text-muted hover:text-text-main"
                     >
                       {showPassword ? '隐藏' : '显示'}
                     </button>
@@ -199,20 +201,30 @@ export function AuthScreen({ onLogin, onRegister, onLoginLegacy }: AuthScreenPro
                 {mode === 'register' && (
                   <div>
                     <label htmlFor="auth-confirm" className="text-xs text-text-muted block mb-1.5">
-                      再输一次密码
+                      确认密码
                     </label>
-                    <input
-                      id="auth-confirm"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={confirm}
-                      onChange={(e) => {
-                        setConfirm(e.target.value.slice(0, 64));
-                        if (error) setError('');
-                      }}
-                      placeholder="确认密码"
-                      className={inputClass}
-                    />
+                    <div className="relative">
+                      <input
+                        id="auth-confirm"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={confirm}
+                        onChange={(e) => {
+                          setConfirm(e.target.value.slice(0, 64));
+                          if (error) setError('');
+                        }}
+                        placeholder="再次输入密码"
+                        className={`${inputClass} pr-16`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] px-3 text-xs text-text-muted hover:text-text-main"
+                      >
+                        {showPassword ? '隐藏' : '显示'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </>

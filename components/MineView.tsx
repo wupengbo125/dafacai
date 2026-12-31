@@ -50,6 +50,7 @@ export interface MineViewProps {
   onSaveName: (name: string) => void;
   onSetThemeMode: (mode: ThemeMode) => void;
   onSetStyle: (style: StyleTheme) => void;
+  onToggleSound: () => void;
   onSetSoundTheme: (theme: SoundTheme) => void;
   onSelectSpirit: (spirit: SpiritKey) => void;
   onCopyToken?: () => void;
@@ -81,6 +82,7 @@ export function MineView({
   onSaveName,
   onSetThemeMode,
   onSetStyle,
+  onToggleSound,
   onSetSoundTheme,
   onSelectSpirit,
   onCopyToken,
@@ -195,13 +197,11 @@ export function MineView({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="qz-host-name">{hostName || '宿主'}</span>
-              <span className="qz-rank-pill">{rank.label}</span>
             </div>
             <div className="text-[12px] text-text-muted mt-1 truncate">
               {username ? `账号 ${username}` : activeSpiritOpt ? `${activeSpiritOpt.label}伴行中` : '宿主终端在线'}
             </div>
           </div>
-          <span className="qz-sync-pill shrink-0">{syncLabel}</span>
         </div>
 
         <div className="qz-mine-stats mt-4 pt-3.5 border-t border-line">
@@ -219,7 +219,7 @@ export function MineView({
           <div className="flex items-center justify-between text-[11px] text-text-muted">
             <span>
               {nextRank
-                ? `距「${nextRank.label}」还差 ¥${formatCompactAmount(nextGap)}`
+                ? `距「${nextRank.label}」还差 ¥${nextGap < 10000 ? Math.round(nextGap).toLocaleString('zh-CN') : formatCompactAmount(nextGap)}`
                 : '已达最高等级'}
             </span>
             {nextRank && <span className="font-hud tabular-hud">{nextRank.tierTag}</span>}
@@ -361,7 +361,7 @@ export function MineView({
                               ? '免费'
                               : unlocked
                                 ? `已解锁 · ${opt.tierTag}`
-                                : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
+                                : `差 ¥${formatCompactAmount(gap)}`}
                       </div>
                     </button>
                   );
@@ -375,6 +375,7 @@ export function MineView({
         <div className="qz-counter-card">
           <button
             type="button"
+            aria-expanded={openSection === 'spirit'}
             onClick={() => toggleSection('spirit')}
             className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
@@ -433,6 +434,7 @@ export function MineView({
         <div className="qz-counter-card">
           <button
             type="button"
+            aria-expanded={openSection === 'sound'}
             onClick={() => toggleSection('sound')}
             className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
@@ -446,7 +448,23 @@ export function MineView({
           </button>
 
           {openSection === 'sound' && (
-            <div className="px-4 pb-4 pt-3 border-t border-line">
+            <div className="px-4 pb-4 pt-3 border-t border-line space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-text-sub">操作与结算提示音</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={soundEnabled}
+                  onClick={onToggleSound}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                    soundEnabled
+                      ? 'bg-primary text-btn-ink border-primary'
+                      : 'bg-panel-sub text-text-muted border-line-strong'
+                  }`}
+                >
+                  {soundEnabled ? '已开启' : '已静音'}
+                </button>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {SOUND_OPTIONS.map((opt) => {
                   const unlocked = isSoundUnlocked(opt.key, coins);
@@ -475,14 +493,14 @@ export function MineView({
                           <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
                         )}
                       </div>
-                      <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                      <div className="text-[11px] font-hud tabular-hud text-text-muted leading-tight">
                         {active
                           ? '已启用'
                           : unlocked
                             ? opt.minCoins <= 0
                               ? '免费'
                               : opt.desc
-                            : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
+                            : `差 ¥${formatCompactAmount(gap)}`}
                       </div>
                     </button>
                   );
@@ -496,6 +514,7 @@ export function MineView({
         <div className="qz-counter-card">
           <button
             type="button"
+            aria-expanded={openSection === 'name'}
             onClick={() => toggleSection('name')}
             className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
@@ -664,7 +683,7 @@ export function MineView({
         className="qz-logout-btn"
         aria-label={username ? `退出登录（当前账号 ${username}）` : '退出登录'}
       >
-        退出登录{username ? `（${username}）` : ''}
+        退出登录
       </button>
 
       <div className="text-center pt-1 pb-2">
