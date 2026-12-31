@@ -84,23 +84,20 @@ export function MistakeView({
 
   return (
     <>
-      <div className="hud-frame-wrap">
-        <div className="hud-frame-body p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <div>
-              <h2 className="qz-counter-title">违纪扣款</h2>
-              <div className="text-xs text-text-muted font-hud tabular-hud mt-0.5">
-                今日记过 {todayHits} 次 · 已扣 −¥{todayCost} · 点金额即扣
-              </div>
+      <div className="space-y-3">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs text-text-muted font-hud tabular-hud">
+              今日记过 {todayHits} 次 · 已扣 −¥{todayCost}
             </div>
             <button
               type="button"
               onClick={openAddModal}
-              className="btn-hud-primary shrink-0 min-h-[38px] px-3.5 flex items-center gap-1 text-[13px] font-bold tracking-[0.14em] active:scale-95 transition"
+              className="btn-hud-primary shrink-0 min-h-[40px] px-3.5 flex items-center gap-1 text-[13px] font-semibold active:scale-95 transition"
               aria-label="新增违纪项"
               title="新增违纪项"
             >
-              <IconPlus className="w-4 h-4" strokeWidth={2.4} />
+              <IconPlus className="w-4 h-4" strokeWidth={2.2} />
               新增
             </button>
           </div>

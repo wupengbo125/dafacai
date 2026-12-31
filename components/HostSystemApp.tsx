@@ -78,7 +78,7 @@ import {
   ToastContainer,
   type ToastItem
 } from '@/components/Modals';
-import { SettingsModal, type SettingsGroup } from '@/components/SettingsModal';
+import type { MineSection } from '@/components/MineView';
 import { UnlockRewardModal } from '@/components/UnlockRewardModal';
 
 export function HostSystemApp() {
@@ -90,28 +90,15 @@ export function HostSystemApp() {
   const [syncReady, setSyncReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [activeTab, setActiveTab] = useState<TabKey>('directive');
-  // 「我的」两级结构：个人中心（身份+资产入口）/ 指令管理子页（完整列表）
-  const [mineView, setMineView] = useState<
-    { page: 'home' } | { page: 'tasks'; filter: TaskVisibilityFilter }
-  >({ page: 'home' });
-  const openMineTasks = (filter: TaskVisibilityFilter) => {
-    setMineView({ page: 'tasks', filter });
-    SoundFX.ding();
-  };
-  const backToMineHome = () => {
-    setMineView({ page: 'home' });
-    SoundFX.ding();
-  };
   const [mistakesOpen, setMistakesOpen] = useState(false);
   const [publicTasks, setPublicTasks] = useState<PublicTaskRecord[]>([]);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [bootOpen, setBootOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsGroup, setSettingsGroup] = useState<SettingsGroup | null>(null);
-  const openCounter = (group: SettingsGroup | null) => {
-    setSettingsGroup(group);
-    setSettingsOpen(true);
+  const [mineSection, setMineSection] = useState<MineSection | null>(null);
+  const openMineSection = (section: MineSection | null) => {
+    setMineSection(section);
+    setActiveTab('mine');
     SoundFX.ding();
   };
   const [previewStyle, setPreviewStyle] = useState<StyleTheme | null>(null);
@@ -396,8 +383,6 @@ export function HostSystemApp() {
       }
       setPreviewStyle(style);
       applyAppearance(state.themeMode, style);
-      setActiveTab('directive');
-      setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
         `全屏预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 可启用，差 ¥${formatCompactAmount(gap)}`,
@@ -460,7 +445,6 @@ export function HostSystemApp() {
       }
       setPreviewSpirit(spirit);
       setActiveTab('directive');
-      setSettingsOpen(false);
       SoundFX.ding();
       pushToast(
         `预览「${opt.label}」6 秒（不保存）：达 ${opt.tierTag} 现身派发任务，差 ¥${formatCompactAmount(gap)}`,
@@ -763,7 +747,6 @@ export function HostSystemApp() {
 
   const handleSaveName = (name: string) => {
     updateState((prev) => ({ ...prev, name }));
-    setSettingsOpen(false);
     SoundFX.ding();
     pushToast('宿主称谓已更新', 'ok');
   };
@@ -812,7 +795,7 @@ export function HostSystemApp() {
     const err = await (syncRef.current?.loginLegacy(token) ?? Promise.resolve('同步尚未就绪'));
     if (err) return err;
     SoundFX.levelUp();
-    pushToast('登录成功，可在设置里绑定用户名+密码', 'ok');
+    pushToast('登录成功，已同步云端进度', 'ok');
     return null;
   };
 
@@ -841,10 +824,9 @@ export function HostSystemApp() {
 
   const handleLogout = async () => {
     await syncRef.current?.logout();
-    setSettingsOpen(false);
-    setMineView({ page: 'home' });
+    setMineSection(null);
     setActiveTab('directive');
-    pushToast('已切换账号', 'info');
+    pushToast('已退出登录', 'info');
   };
 
   const handleCopyToken = async () => {
@@ -860,25 +842,21 @@ export function HostSystemApp() {
 
   const handleCopyApiGuide = async () => {
     if (!authToken) return;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const guide = [
-      '大发财 · 宿主系统 AI 接入说明（Muse 本地版）：',
-      `账号 API Token: ${authToken}`,
+      '大发财 · 宿主系统接口接入说明',
+      `接口地址：${origin}`,
+      `请求头：Authorization: Bearer ${authToken}`,
       '',
-      '本版运行在 Muse 里，没有公网接口地址。把这段发给 Muse，',
-      '它会用本 Space 的 actions 帮你记账，所有调用都要带上面的 Token：',
-      '',
-      '1) aiAddLedger { hostToken, entryTitle, entryAmount } 直接记账（负数扣款，正数加款）',
-      '   例：entryTitle="骂AI", entryAmount=-20',
-      '2) aiTriggerMistake { hostToken, mistakeTitle } 触发预设违纪项扣款，例：mistakeTitle="晚睡"',
-      '3) aiUndoMistake { hostToken, mistakeTitle } 撤回最近一次指定违纪记录',
-      '4) aiSummary { hostToken } 查询余额、汇总与近期账单',
-      '5) aiListLedger { hostToken, ledgerPeriod, resultLimit } 查询账目流水',
-      '6) aiDeleteLedger { hostToken, ledgerId } 撤销指定账目'
+      '常用接口：',
+      '1) POST /api/ledger  { "title": "项目名", "amount": -20 }  直接记账（负扣正加）',
+      '2) POST /api/mistakes/trigger  { "title": "晚睡" }  触发预设违纪扣款',
+      '3) GET  /api/summary  查询余额、汇总与近期账单'
     ].join('\n');
     try {
       await navigator.clipboard.writeText(guide);
       SoundFX.ding();
-      pushToast('AI 接入模板已复制', 'ok');
+      pushToast('接口接入说明已复制', 'ok');
     } catch {
       pushToast('复制失败，请手动复制', 'warn');
     }
@@ -900,10 +878,10 @@ export function HostSystemApp() {
             const nextState = normalizeHostState(imported);
             applyAppearance(nextState.themeMode, nextState.style);
             updateState(() => nextState);
-            setSettingsOpen(false);
+            setMineSection(null);
             setActiveTab('directive');
             SoundFX.levelUp();
-            pushToast('导入成功，已恢复并同步进度', 'ok');
+            pushToast('导入成功，正在同步到云端', 'ok');
           }
         });
       } catch {
@@ -920,7 +898,7 @@ export function HostSystemApp() {
         const fresh = createDefaultState();
         applyAppearance(fresh.themeMode, fresh.style);
         updateState(() => fresh);
-        setSettingsOpen(false);
+        setMineSection(null);
         setActiveTab('directive');
         pushToast('系统已重置为初始状态', 'info');
       }
@@ -945,11 +923,7 @@ export function HostSystemApp() {
     <>
       <BackgroundLayers />
 
-      <TopBar
-        coins={state.coins}
-        onOpenManualEntry={() => setDemeritOpen((v) => !v)}
-        onOpenSettings={() => openCounter(null)}
-      />
+      <TopBar coins={state.coins} />
 
       <div className={activeTab === 'directive' ? 'app-shell app-shell-fixed' : 'app-shell'}>
         {activeTab === 'directive' && (
@@ -987,53 +961,38 @@ export function HostSystemApp() {
           />
         )}
 
-        {activeTab === 'discover' && (
+        {activeTab === 'tasks' && (
           <section className="space-y-3">
-            <div className="qz-page-head flex items-start gap-3">
-              <span className="qz-seal qz-seal-sm" aria-hidden="true">寻</span>
-              <div>
-                <h2 className="qz-page-title">发现</h2>
-                <p className="qz-page-sub">宿主们公开的任务，带演示的一眼看懂，导入到我的指令即可被系统派发。</p>
-              </div>
-            </div>
             <TaskPoolView
-              mode="public"
-            tasks={state.tasks}
-            ledger={state.ledger}
-            currentTaskId={state.currentTaskId}
-            deferredTaskIds={state.deferredTaskIds}
-            publicTasks={publicTasks}
-            publicLoading={publicLoading}
-            publicError={publicError}
-            onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
-            onTogglePublic={handleTogglePublic}
-            onImportPublicTask={handleImportPublicTask}
-            onUploadMedia={handleUploadMedia}
-            onAddTask={handleAddTask}
-            onEditTask={handleEditTask}
-            onDeleteTask={handleDeleteTask}
-            onJumpQueue={handleJumpQueue}
-            onTogglePin={handleTogglePin}
+              mode="all"
+              tasks={state.tasks}
+              ledger={state.ledger}
+              currentTaskId={state.currentTaskId}
+              deferredTaskIds={state.deferredTaskIds}
+              publicTasks={publicTasks}
+              publicLoading={publicLoading}
+              publicError={publicError}
+              onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
+              onTogglePublic={handleTogglePublic}
+              onImportPublicTask={handleImportPublicTask}
+              onUploadMedia={handleUploadMedia}
+              onAddTask={handleAddTask}
+              onEditTask={handleEditTask}
+              onDeleteTask={handleDeleteTask}
+              onJumpQueue={handleJumpQueue}
+              onTogglePin={handleTogglePin}
             />
           </section>
         )}
 
         {activeTab === 'ledger' && (
           <section className="space-y-3">
-            <div className="qz-page-head flex items-start gap-3">
-              <span className="qz-seal qz-seal-sm" aria-hidden="true">账</span>
-              <div>
-                <h2 className="qz-page-title">账本</h2>
-                <p className="qz-page-sub">赏金入账、违纪扣款，一笔一笔算清楚。</p>
-              </div>
-            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => { setMistakesOpen(true); SoundFX.ding(); }}
                 className="qz-entry-ticket"
               >
-                <span className="qz-entry-seal is-red" aria-hidden="true">纪</span>
                 <span className="flex-1 text-left min-w-0">
                   <span className="qz-counter-title block">违纪扣款</span>
                   <span className="block text-[11px] text-text-muted mt-0.5">
@@ -1047,10 +1006,9 @@ export function HostSystemApp() {
                 onClick={() => setDemeritOpen(true)}
                 className="qz-entry-ticket is-gold"
               >
-                <span className="qz-entry-seal" aria-hidden="true">记</span>
                 <span className="flex-1 text-left min-w-0">
                   <span className="qz-counter-title block">记一笔</span>
-                  <span className="block text-[11px] opacity-70 mt-0.5">手动加钱 / 扣钱</span>
+                  <span className="block text-[11px] opacity-75 mt-0.5">手动加钱 / 扣钱</span>
                 </span>
                 <span aria-hidden="true">›</span>
               </button>
@@ -1059,7 +1017,7 @@ export function HostSystemApp() {
             {mistakesOpen && (
               <BottomSheet
                 title="违纪扣款"
-                subtitle="点一项记过扣款，长按管理"
+                subtitle="点金额即扣，左滑管理"
                 fullHeight
                 onClose={() => setMistakesOpen(false)}
               >
@@ -1077,85 +1035,61 @@ export function HostSystemApp() {
         )}
 
         {activeTab === 'mine' && (
-          <>
-            <MineView
-              hostName={state.name}
-              coins={state.coins}
-              streak={state.streak}
-              completed={state.completed}
-              tasks={state.tasks}
-              spirit={
-                previewSpirit ??
-                (state.companion.hidden ? null : state.companion.spirit || 'mycat')
-              }
-              styleTheme={previewStyle ?? state.style}
-              soundEnabled={state.sound}
-              soundTheme={state.soundTheme}
-              syncStatus={syncStatus}
-              username={authUsername}
-              onOpenTasks={openMineTasks}
-              onOpenSettings={openCounter}
-              onLogout={() =>
-                setPendingConfirm({
-                  message: authUsername
-                    ? `退出账号「${authUsername}」？数据都在云端，下次用用户名和密码登录即可。`
-                    : '退出登录？老密钥账号下次用密钥登录，或先绑定用户名再退出。',
-                  action: () => void handleLogout()
-                })
-              }
-            />
-            {mineView.page === 'tasks' && (
-              <BottomSheet
-                title="我的指令"
-                subtitle={`共 ${state.tasks.length} 条 · 长按管理，左滑置顶，点插队立即接令`}
-                fullHeight
-                onClose={backToMineHome}
-              >
-              <TaskPoolView
-                key={mineView.filter}
-                mode="mine"
-                initialVisibilityFilter={mineView.filter}
-                tasks={state.tasks}
-                ledger={state.ledger}
-                currentTaskId={state.currentTaskId}
-                deferredTaskIds={state.deferredTaskIds}
-                publicTasks={publicTasks}
-                publicLoading={publicLoading}
-                publicError={publicError}
-                onRefreshPublicTasks={() => void handleRefreshPublicTasks()}
-                onTogglePublic={handleTogglePublic}
-                onImportPublicTask={handleImportPublicTask}
-                onUploadMedia={handleUploadMedia}
-                onAddTask={handleAddTask}
-                onEditTask={handleEditTask}
-                onDeleteTask={handleDeleteTask}
-                onJumpQueue={handleJumpQueue}
-                onTogglePin={handleTogglePin}
-                onGoDiscover={() => {
-                  setMineView({ page: 'home' });
-                  setActiveTab('discover');
-                  void handleRefreshPublicTasks();
-                }}
-              />
-              </BottomSheet>
-            )}
-          </>
+          <MineView
+            hostName={state.name}
+            coins={state.coins}
+            streak={state.streak}
+            completed={state.completed}
+            themeMode={state.themeMode}
+            styleTheme={state.style}
+            previewStyle={previewStyle}
+            spirit={
+              previewSpirit ??
+              (state.companion.hidden ? null : state.companion.spirit || 'mycat')
+            }
+            previewSpirit={previewSpirit}
+            soundEnabled={state.sound}
+            soundTheme={state.soundTheme}
+            syncStatus={syncStatus}
+            authToken={authToken}
+            username={authUsername}
+            initialSection={mineSection}
+            onSaveName={handleSaveName}
+            onSetThemeMode={handleSetThemeMode}
+            onSetStyle={handleSetStyle}
+            onSetSoundTheme={handleSetSoundTheme}
+            onSelectSpirit={handleSelectSpirit}
+            onCopyToken={handleCopyToken}
+            onResetApiToken={handleResetApiToken}
+            onCopyApiGuide={handleCopyApiGuide}
+            onExportData={handleExportData}
+            onImportFile={handleImportFile}
+            onResetAll={handleResetAll}
+            onNotify={pushToast}
+            onLogout={() =>
+              setPendingConfirm({
+                message: authUsername
+                  ? `退出账号「${authUsername}」？数据已保存在云端。`
+                  : '确认退出当前账号？',
+                action: () => void handleLogout()
+              })
+            }
+          />
         )}
-
-        <BottomNav
-          activeTab={activeTab}
-          hasPenalty={false}
-          onSwitchTab={(tab) => {
-            setActiveTab(tab);
-            // 点「我的」回到个人中心（从指令子页也能一键回首页）
-            if (tab === 'mine') setMineView({ page: 'home' });
-            if (tab === 'directive') ensureCurrent();
-            if (tab !== 'directive') void syncRef.current?.pullIfStale();
-            if (tab === 'discover') void handleRefreshPublicTasks();
-            SoundFX.ding();
-          }}
-        />
       </div>
+
+      <BottomNav
+        activeTab={activeTab}
+        hasPenalty={false}
+        onSwitchTab={(tab) => {
+          setActiveTab(tab);
+          if (tab !== 'mine') setMineSection(null);
+          if (tab === 'directive') ensureCurrent();
+          if (tab !== 'directive') void syncRef.current?.pullIfStale();
+          if (tab === 'tasks') void handleRefreshPublicTasks();
+          SoundFX.ding();
+        }}
+      />
 
       <ManualEntryModal
         open={demeritOpen}
@@ -1205,55 +1139,12 @@ export function HostSystemApp() {
           SoundFX.preview(sound);
           pushToast('已启用新提示音', 'ok');
         }}
-        onOpenSettings={() => openCounter(null)}
+        onOpenSettings={() => openMineSection('appearance')}
         onClose={() => setPendingUnlock(null)}
       />
 
-      <SettingsModal
-        open={settingsOpen}
-        initialGroup={settingsGroup}
-        profile={{
-          hostName: state.name,
-          coins: state.coins,
-          themeMode: state.themeMode,
-          styleTheme: state.style,
-          previewStyle,
-          soundEnabled: state.sound,
-          soundTheme: state.soundTheme,
-          spirit: state.companion.hidden ? null : (state.companion.spirit || 'mycat'),
-          previewSpirit
-        }}
-        sync={{ authToken, syncStatus, username: authUsername }}
-        actions={{
-          onClose: () => {
-            clearStylePreview();
-            clearSpiritPreview();
-            setSettingsOpen(false);
-          },
-          onSaveName: handleSaveName,
-          onSetThemeMode: handleSetThemeMode,
-          onSetStyle: handleSetStyle,
-          onSetSoundTheme: handleSetSoundTheme,
-          onSelectSpirit: handleSelectSpirit,
-          onCopyToken: handleCopyToken,
-          onBindCredentials: handleBindCredentials,
-          onResetApiToken: handleResetApiToken,
-          onCopyApiGuide: handleCopyApiGuide,
-          onLogout: () =>
-            setPendingConfirm({
-              message: authUsername
-                ? `退出账号「${authUsername}」？数据都在云端，下次用用户名和密码登录即可。`
-                : '退出登录？老密钥账号下次用密钥登录，或先绑定用户名再退出。',
-              action: () => void handleLogout()
-            }),
-          onExportData: handleExportData,
-          onImportFile: handleImportFile,
-          onResetAll: handleResetAll
-        }}
-      />
-
       {pendingConfirm && (
-        <BottomSheet title="系统确认" onClose={() => setPendingConfirm(null)}>
+        <BottomSheet title="系统确认" zIndex={80} onClose={() => setPendingConfirm(null)}>
           <div className="pb-2">
             <p className="text-sm text-text-main leading-relaxed">{pendingConfirm.message}</p>
             <div className="mt-5 flex gap-3">

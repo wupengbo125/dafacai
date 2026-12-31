@@ -1,11 +1,13 @@
 'use client';
 
-// 「我的」个人中心：按网易云音乐「我的」的结构——只放身份与资产入口，
-// 资产以入口卡呈现，点进去才是完整列表（指令管理子页在 HostSystemApp）。
+import { useEffect, useRef, useState } from 'react';
 import {
-  ACCENT_OPTIONS,
+  BASE_ACCENT_OPTIONS,
+  MODE_OPTIONS,
+  RARITY_META,
   SOUND_OPTIONS,
   SPIRIT_OPTIONS,
+  TIERED_SKIN_OPTIONS,
   formatCompactAmount,
   getNextWealthRank,
   getSoundOption,
@@ -15,74 +17,49 @@ import {
   isSoundUnlocked,
   isSpiritUnlocked,
   isThemeUnlocked,
+  type RarityTier,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
-  type TaskItem
+  type ThemeMode
 } from '@/lib/host-data';
-import type { SyncStatus } from '@/lib/cloud-sync';
-import { useResolvedMediaUrl } from '@/lib/assets';
+import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
-import { IconChevronRight, IconLink } from '@/components/Icons';
-import { isBuiltinTaskDemoUrl } from '@/components/TaskMediaStage';
-import type { SettingsGroup } from '@/components/SettingsModal';
-import type { TaskVisibilityFilter } from '@/components/TaskPoolView';
+import { IconLock, IconSparkle } from '@/components/Icons';
+
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || 'dev';
+
+export type MineSection = 'appearance' | 'spirit' | 'sound' | 'name' | 'data';
 
 export interface MineViewProps {
   hostName: string;
   coins: number;
   streak: number;
   completed: number;
-  tasks: TaskItem[];
-  spirit: SpiritKey | null;
+  themeMode: ThemeMode;
   styleTheme: StyleTheme;
+  previewStyle?: StyleTheme | null;
+  spirit: SpiritKey | null;
+  previewSpirit?: SpiritKey | null;
   soundEnabled: boolean;
   soundTheme: SoundTheme;
   syncStatus: SyncStatus;
+  authToken?: string | null;
   username: string | null;
-  onOpenTasks: (filter: TaskVisibilityFilter) => void;
-  onOpenSettings: (group: SettingsGroup) => void;
+  initialSection?: MineSection | null;
+  onSaveName: (name: string) => void;
+  onSetThemeMode: (mode: ThemeMode) => void;
+  onSetStyle: (style: StyleTheme) => void;
+  onSetSoundTheme: (theme: SoundTheme) => void;
+  onSelectSpirit: (spirit: SpiritKey) => void;
+  onCopyToken?: () => void;
+  onResetApiToken?: () => Promise<string | null>;
+  onCopyApiGuide?: () => void;
+  onExportData: () => void;
+  onImportFile: (file: File) => void;
+  onResetAll: () => void;
   onLogout: () => void;
-}
-
-function taskAvatarChar(title: string): string {
-  const trimmed = title.trim();
-  const cjkOrAlpha = trimmed.match(/[\u4e00-\u9fffA-Za-z]/);
-  if (cjkOrAlpha) return cjkOrAlpha[0].toUpperCase();
-  return trimmed.slice(0, 1) || '令';
-}
-
-/** 资产卡封面拼贴的一格：有演示图用图，没有用宋体首字签。 */
-function CoverTile({ task, fallbackChar }: { task?: TaskItem; fallbackChar: string }) {
-  const media = task?.media;
-  const resolvedUrl = useResolvedMediaUrl(media?.url ?? '');
-  return (
-    <span className="qz-cover-tile" aria-hidden="true">
-      {task && media?.kind === 'image' ? (
-        <img
-          src={resolvedUrl ?? undefined}
-          alt=""
-          loading="lazy"
-          className={`w-full h-full object-contain p-0.5 ${
-            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink task-media-paper' : ''
-          }`}
-        />
-      ) : task && media?.kind === 'video' ? (
-        <video
-          src={resolvedUrl ?? undefined}
-          muted
-          loop
-          playsInline
-          autoPlay
-          className="w-full h-full object-cover"
-        />
-      ) : task && media?.kind === 'link' ? (
-        <IconLink className="w-3.5 h-3.5 text-text-muted" />
-      ) : (
-        <span className="qz-cover-char">{task ? taskAvatarChar(task.title) : fallbackChar}</span>
-      )}
-    </span>
-  );
+  onNotify?: (msg: string, type: 'ok' | 'warn' | 'info') => void;
 }
 
 export function MineView({
@@ -90,17 +67,78 @@ export function MineView({
   coins,
   streak,
   completed,
-  tasks,
-  spirit,
+  themeMode,
   styleTheme,
+  previewStyle,
+  spirit,
+  previewSpirit,
   soundEnabled,
   soundTheme,
   syncStatus,
+  authToken,
   username,
-  onOpenTasks,
-  onOpenSettings,
-  onLogout
+  initialSection,
+  onSaveName,
+  onSetThemeMode,
+  onSetStyle,
+  onSetSoundTheme,
+  onSelectSpirit,
+  onCopyToken,
+  onResetApiToken,
+  onCopyApiGuide,
+  onExportData,
+  onImportFile,
+  onResetAll,
+  onLogout,
+  onNotify
 }: MineViewProps) {
+  const [openSection, setOpenSection] = useState<MineSection | null>(initialSection ?? null);
+  const [name, setName] = useState(hostName || '宿主');
+  const [skinRarity, setSkinRarity] = useState<RarityTier>(() => {
+    const curOpt = TIERED_SKIN_OPTIONS.find((o) => o.key === styleTheme);
+    return curOpt?.rarity || 'epic';
+  });
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [reloadingApp, setReloadingApp] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setName(hostName || '宿主');
+  }, [hostName]);
+
+  useEffect(() => {
+    if (initialSection) setOpenSection(initialSection);
+  }, [initialSection]);
+
+  const handleForceReload = async () => {
+    if (reloadingApp) return;
+    setReloadingApp(true);
+    try {
+      const probe = await fetch(`/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!probe.ok) throw new Error('offline');
+    } catch {
+      setReloadingApp(false);
+      onNotify?.('当前离线，暂无法刷新版本', 'warn');
+      return;
+    }
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // ignore cleanup failures and still reload
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('_v', Date.now().toString());
+    window.location.replace(url.toString());
+  };
+
   const rank = getWealthRank(coins);
   const nextRank = getNextWealthRank(coins);
   const nextGap = nextRank ? Math.max(0, nextRank.minCoins - coins) : 0;
@@ -112,90 +150,45 @@ export function MineView({
     return Math.min(1, Math.max(0, (coins - rank.minCoins) / span));
   })();
 
-  const publicCount = tasks.filter((t) => !t.sourcePublicId && t.isPublic).length;
-  const importedCount = tasks.filter((t) => t.sourcePublicId).length;
-  const privateCount = tasks.length - publicCount - importedCount;
-  // 封面拼贴优先放带演示图的指令，一眼认得出是自己的资产。
-  const coverTasks = [...tasks]
-    .sort((a, b) => Number(Boolean(b.media)) - Number(Boolean(a.media)))
-    .slice(0, 4);
-  const previewTitles = tasks.slice(0, 3).map((t) => t.title).join(' · ');
-
-  const unlockedSpirits = SPIRIT_OPTIONS.filter((o) => isSpiritUnlocked(o.key, coins)).length;
-  const unlockedSkins = ACCENT_OPTIONS.filter((o) => isThemeUnlocked(o.key, coins)).length;
-  const unlockedSounds = SOUND_OPTIONS.filter((o) => isSoundUnlocked(o.key, coins)).length;
-
+  const activeSkinOpt = getThemeOption(styleTheme);
+  const activeModeOpt = MODE_OPTIONS.find((o) => o.key === themeMode) || MODE_OPTIONS[0];
+  const activeSpiritOpt = spirit ? getSpiritOption(spirit) : null;
+  const activeSoundOpt = getSoundOption(soundTheme);
   const syncLabel =
-    syncStatus === 'synced' ? '已同步' : syncStatus === 'syncing' ? '同步中' : '本地存档';
+    syncStatus === 'synced'
+      ? '已同步'
+      : syncStatus === 'syncing'
+        ? '同步中'
+        : syncStatus === 'offline'
+          ? '离线待同步'
+          : '本地存档';
 
-  const unlockTiles: {
-    group: SettingsGroup;
-    seal: string;
-    title: string;
-    current: string;
-    count: string;
-  }[] = [
-    {
-      group: 'spirit',
-      seal: '灵',
-      title: '伴行灵兽',
-      current: spirit ? getSpiritOption(spirit).label : '未伴行',
-      count: `已解锁 ${unlockedSpirits}/${SPIRIT_OPTIONS.length}`
-    },
-    {
-      group: 'appearance',
-      seal: '肤',
-      title: '界面皮肤',
-      current: getThemeOption(styleTheme).label,
-      count: `已解锁 ${unlockedSkins}/${ACCENT_OPTIONS.length}`
-    },
-    {
-      group: 'sound',
-      seal: '音',
-      title: '提示音',
-      current: soundEnabled ? getSoundOption(soundTheme).label : '已关闭',
-      count: `已解锁 ${unlockedSounds}/${SOUND_OPTIONS.length}`
-    }
-  ];
+  const toggleSection = (sec: MineSection) => {
+    setOpenSection((cur) => (cur === sec ? null : sec));
+  };
 
-  const settingRows: { group: SettingsGroup; title: string; sub: string; value: string }[] = [
-    { group: 'name', title: '宿主称谓', sub: '系统怎么称呼你', value: hostName || '宿主' },
-    { group: 'data', title: '同步与备份', sub: username ? `账号「${username}」· API token · 备份` : 'API token 账号 · 点此绑定用户名', value: syncLabel },
-    { group: 'data', title: 'AI 模板与重置', sub: '复制接入说明 · 恢复初始', value: '' }
-  ];
+  const chevron = (isOpen: boolean) => (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className={`w-4 h-4 text-text-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+      aria-hidden="true"
+    >
+      <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 
   return (
     <div className="space-y-3">
-      {!username && (
-        <button
-          type="button"
-          onClick={() => onOpenSettings('data')}
-          className="qz-bind-banner"
-          aria-label="绑定用户名和密码，以后不用记密钥"
-        >
-          <span className="qz-entry-seal is-red" aria-hidden="true">绑</span>
-          <span className="flex-1 min-w-0 text-left">
-            <span className="block text-[14.5px] font-bold text-text-main">
-              绑定用户名和密码
-            </span>
-            <span className="block text-[12px] text-text-muted mt-0.5">
-              你现在用 API token 登录，绑定用户名只是多一种登录方式，同一份数据，token 继续可用
-            </span>
-          </span>
-          <span className="qz-asset-chevron" aria-hidden="true">
-            <IconChevronRight className="w-4 h-4" />
-          </span>
-        </button>
-      )}
-      {/* 身份头：头像 + 称谓 + 等级，下方三格身份数据 */}
+      {/* 宿主身份卡 */}
       <div className="qz-host-ticket">
         <div className="flex items-center gap-3.5">
           {spirit ? (
             <span className="qz-host-avatar">
-              <SpiritAvatar spirit={spirit} size={58} />
+              <SpiritAvatar spirit={spirit} size={56} />
             </span>
           ) : (
-            <span className="qz-host-seal" aria-hidden="true">
+            <span className="qz-host-monogram" aria-hidden="true">
               {(hostName || '宿').slice(0, 1)}
             </span>
           )}
@@ -204,27 +197,23 @@ export function MineView({
               <span className="qz-host-name">{hostName || '宿主'}</span>
               <span className="qz-rank-pill">{rank.label}</span>
             </div>
-            <div className="qz-page-sub">
-              {spirit
-                ? `系统精灵「${getSpiritOption(spirit).label}」伴行中`
-                : '尚未选择伴行灵兽'}
+            <div className="text-[12px] text-text-muted mt-1 truncate">
+              {username ? `账号 ${username}` : activeSpiritOpt ? `${activeSpiritOpt.label}伴行中` : '宿主终端在线'}
             </div>
           </div>
           <span className="qz-sync-pill shrink-0">{syncLabel}</span>
         </div>
 
-        <div className="qz-perf" aria-hidden="true" />
-
-        <div className="qz-mine-stats">
+        <div className="qz-mine-stats mt-4 pt-3.5 border-t border-line">
           <div>
             <div className="qz-mine-stat-value font-hud tabular-hud">
               ¥{coins.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="qz-mine-stat-label">余 额</div>
+            <div className="qz-mine-stat-label">余额</div>
           </div>
           <div>
             <div className="qz-mine-stat-value font-hud tabular-hud">{streak} 天</div>
-            <div className="qz-mine-stat-label">连 胜</div>
+            <div className="qz-mine-stat-label">连胜</div>
           </div>
           <div>
             <div className="qz-mine-stat-value font-hud tabular-hud">{completed} 笔</div>
@@ -232,7 +221,7 @@ export function MineView({
           </div>
         </div>
 
-        <div className="mt-3">
+        <div className="mt-3.5">
           <div className="flex items-center justify-between text-[11px] text-text-muted">
             <span>
               {nextRank
@@ -247,116 +236,432 @@ export function MineView({
         </div>
       </div>
 
-      {/* 资产入口：我的指令大卡，点进去才是完整列表 */}
-      <div className="qz-asset-card">
-        <button
-          type="button"
-          onClick={() => onOpenTasks('all')}
-          className="qz-asset-main"
-          aria-label={`我的指令，共 ${tasks.length} 条，打开指令管理`}
-        >
-          <span className="qz-cover-grid">
-            {[0, 1, 2, 3].map((i) => (
-              <CoverTile
-                key={i}
-                task={coverTasks[i]}
-                fallbackChar={['令', '赏', '金', '财'][i] ?? '令'}
-              />
-            ))}
-          </span>
-          <span className="flex-1 min-w-0 text-left">
-            <span className="qz-asset-title block">我的指令</span>
-            <span className="block text-[12px] text-text-muted mt-1 font-hud tabular-hud">
-              共 {tasks.length} 条 · 私有 {privateCount} · 已公开 {publicCount}
-              {importedCount > 0 ? ` · 已导入 ${importedCount}` : ''}
-            </span>
-            {previewTitles && (
-              <span className="block text-[12px] text-text-sub mt-1.5 truncate">
-                {previewTitles}
-              </span>
-            )}
-          </span>
-          <span className="qz-asset-chevron" aria-hidden="true">
-            <IconChevronRight className="w-4 h-4" />
-          </span>
-        </button>
-
-        <div className="qz-perf" aria-hidden="true" />
-
-        <div className="grid grid-cols-2">
+      {/* 个性化与系统设置：全部页内直接展开，不弹重复设置窗 */}
+      <div className="space-y-2.5">
+        {/* 1. 界面皮肤（保留全部自由可选皮肤） */}
+        <div className="qz-counter-card">
           <button
             type="button"
-            onClick={() => onOpenTasks('public')}
-            className="qz-asset-sub"
-            aria-label={`我发布的，${publicCount} 条已公开指令`}
+            onClick={() => toggleSection('appearance')}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
-            <span className="qz-entry-seal is-red is-sm" aria-hidden="true">公</span>
-            <span className="flex-1 min-w-0 text-left">
-              <span className="qz-counter-title block">我发布的</span>
-              <span className="block text-[11px] text-text-muted mt-0.5 font-hud tabular-hud">
-                已公开 {publicCount} 条 · 在发现里
+            <span className="qz-counter-title">界面皮肤</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[12px] text-text-muted truncate">
+                {activeSkinOpt.label} · {activeModeOpt.label}
               </span>
-            </span>
-            <span className="text-text-muted text-sm" aria-hidden="true">›</span>
+              {chevron(openSection === 'appearance')}
+            </div>
           </button>
-          <button
-            type="button"
-            onClick={() => onOpenTasks('imported')}
-            className="qz-asset-sub is-divided"
-            aria-label={`已导入，${importedCount} 条从发现导入的指令`}
-          >
-            <span className="qz-entry-seal is-sm" aria-hidden="true">收</span>
-            <span className="flex-1 min-w-0 text-left">
-              <span className="qz-counter-title block">已导入</span>
-              <span className="block text-[11px] text-text-muted mt-0.5 font-hud tabular-hud">
-                从发现收录 {importedCount} 条
-              </span>
-            </span>
-            <span className="text-text-muted text-sm" aria-hidden="true">›</span>
-          </button>
+
+          {openSection === 'appearance' && (
+            <div className="px-4 pb-4 pt-3 space-y-3.5 border-t border-line">
+              <div className="grid grid-cols-3 gap-1 bg-panel-sub p-1 rounded-xl">
+                {MODE_OPTIONS.map((opt) => {
+                  const active = themeMode === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSetThemeMode(opt.key)}
+                      className={`min-h-[38px] py-1 rounded-lg text-xs border transition-colors ${
+                        active
+                          ? 'bg-panel-bg text-text-main font-semibold border-line'
+                          : 'border-transparent text-text-muted hover:text-text-main font-medium'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {BASE_ACCENT_OPTIONS.map((opt) => {
+                  const active = styleTheme === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSetStyle(opt.key)}
+                      className={`min-h-[52px] py-2 px-1.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                        active
+                          ? 'border-primary bg-primary/12 text-glow font-semibold'
+                          : 'border-line bg-panel-sub/50 text-text-main hover:border-primary/50'
+                      }`}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border border-line-strong"
+                        style={{ background: opt.swatch }}
+                      />
+                      <span className="text-[11px] leading-none">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1 bg-panel-sub p-1 rounded-xl">
+                {(['epic', 'legendary', 'mythic'] as RarityTier[]).map((tier) => {
+                  const active = skinRarity === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => setSkinRarity(tier)}
+                      className={`min-h-[36px] py-1 rounded-lg text-xs border transition-colors ${
+                        active
+                          ? 'bg-panel-bg text-text-main font-semibold border-line'
+                          : 'border-transparent text-text-muted hover:text-text-main font-medium'
+                      }`}
+                    >
+                      {RARITY_META[tier].label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {TIERED_SKIN_OPTIONS.filter((opt) => opt.rarity === skinRarity).map((opt) => {
+                  const minCoins = opt.minCoins ?? 0;
+                  const unlocked = isThemeUnlocked(opt.key, coins);
+                  const active = styleTheme === opt.key;
+                  const previewing = previewStyle === opt.key && !active;
+                  const gap = Math.max(0, minCoins - coins);
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSetStyle(opt.key)}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        active
+                          ? 'border-primary bg-primary/12 text-glow'
+                          : previewing
+                            ? 'border-primary/70 bg-primary/10 text-glow'
+                            : unlocked
+                              ? 'border-line bg-panel-sub/50 text-text-main hover:border-primary/50'
+                              : 'border-line/70 bg-panel-sub/30 text-text-muted opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5 mb-0.5">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold truncate">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full shrink-0 border border-line-strong"
+                            style={{ background: opt.swatchGradient || opt.swatch }}
+                          />
+                          <span className="truncate">{opt.label}</span>
+                        </span>
+                        {minCoins > 0 ? (
+                          unlocked ? (
+                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                          ) : (
+                            <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                          )
+                        ) : null}
+                      </div>
+                      <div className="text-[11px] font-hud tabular-hud text-text-muted truncate pl-[22px]">
+                        {active
+                          ? '当前使用'
+                          : previewing
+                            ? `预览中 · ${opt.tierTag}`
+                            : minCoins <= 0
+                              ? '免费'
+                              : unlocked
+                                ? `已解锁 · ${opt.tierTag}`
+                                : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-      </div>
 
-      {/* 解锁成就入口 */}
-      <div className="grid grid-cols-3 gap-2.5">
-        {unlockTiles.map((tile) => (
+        {/* 2. 伴行灵兽 */}
+        <div className="qz-counter-card">
           <button
-            key={tile.group}
             type="button"
-            onClick={() => onOpenSettings(tile.group)}
-            className="qz-unlock-tile"
-            aria-label={`${tile.title}，${tile.count}，当前${tile.current}`}
+            onClick={() => toggleSection('spirit')}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
-            <span className="qz-entry-seal" aria-hidden="true">{tile.seal}</span>
-            <span className="qz-counter-title block mt-2">{tile.title}</span>
-            <span className="block text-[11px] text-text-muted mt-0.5 truncate">{tile.current}</span>
-            <span className="block text-[11px] font-semibold text-glow mt-1 font-hud tabular-hud">
-              {tile.count}
-            </span>
+            <span className="qz-counter-title">伴行灵兽</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[12px] text-text-muted truncate">
+                {activeSpiritOpt ? activeSpiritOpt.label : '已隐藏'}
+              </span>
+              {chevron(openSection === 'spirit')}
+            </div>
           </button>
-        ))}
-      </div>
 
-      {/* 设置入口行 */}
-      <div className="qz-counter-list">
-        {settingRows.map((row) => (
+          {openSection === 'spirit' && (
+            <div className="px-3.5 pb-3.5 pt-3 border-t border-line">
+              <div className="grid grid-cols-4 gap-2">
+                {SPIRIT_OPTIONS.map((opt) => {
+                  const unlocked = isSpiritUnlocked(opt.key, coins);
+                  const active = spirit === opt.key;
+                  const previewing = previewSpirit === opt.key && !active;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSelectSpirit(opt.key)}
+                      className={`relative flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border transition-all ${
+                        active
+                          ? 'border-primary bg-primary/12 text-glow'
+                          : previewing
+                            ? 'border-primary/70 bg-primary/10 text-glow'
+                            : unlocked
+                              ? 'border-transparent bg-panel-sub/50 text-text-main hover:border-line-strong'
+                              : 'border-transparent bg-panel-sub/30 text-text-muted opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      {!unlocked && (
+                        <IconLock className="w-2.5 h-2.5 text-text-muted absolute top-1.5 right-1.5" />
+                      )}
+                      <SpiritAvatar spirit={opt.key} size={36} />
+                      <span className="text-[11px] leading-tight truncate w-full text-center font-medium">
+                        {opt.label}
+                      </span>
+                      {!unlocked && (
+                        <span className="text-[11px] font-hud tabular-hud text-text-muted leading-none">
+                          {opt.tierTag}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. 提示音 */}
+        <div className="qz-counter-card">
           <button
-            key={row.title}
             type="button"
-            onClick={() => onOpenSettings(row.group)}
-            className="qz-counter-row qz-row-compact"
+            onClick={() => toggleSection('sound')}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
           >
-            <span className="qz-counter-dot" aria-hidden="true" />
-            <span className="flex-1 min-w-0 text-left">
-              <span className="qz-counter-title block">{row.title}</span>
-              <span className="block text-[11px] text-text-muted mt-0.5">{row.sub}</span>
-            </span>
-            {row.value && (
-              <span className="text-[12px] text-text-muted truncate max-w-[96px]">{row.value}</span>
-            )}
-            <span className="text-text-muted text-sm" aria-hidden="true">›</span>
+            <span className="qz-counter-title">提示音</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[12px] text-text-muted truncate">
+                {soundEnabled ? activeSoundOpt.label : '已关闭'}
+              </span>
+              {chevron(openSection === 'sound')}
+            </div>
           </button>
-        ))}
+
+          {openSection === 'sound' && (
+            <div className="px-4 pb-4 pt-3 border-t border-line">
+              <div className="grid grid-cols-3 gap-2">
+                {SOUND_OPTIONS.map((opt) => {
+                  const unlocked = isSoundUnlocked(opt.key, coins);
+                  const active = soundEnabled && soundTheme === opt.key;
+                  const gap = Math.max(0, opt.minCoins - coins);
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => onSetSoundTheme(opt.key)}
+                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                        active
+                          ? 'border-primary bg-primary/12 text-glow'
+                          : unlocked
+                            ? 'border-line bg-panel-sub/50 text-text-main hover:border-primary/50'
+                            : 'border-line/70 bg-panel-sub/30 text-text-muted opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span className="text-xs font-semibold truncate">{opt.label}</span>
+                        {unlocked ? (
+                          opt.minCoins > 0 ? (
+                            <IconSparkle className="w-3 h-3 shrink-0 text-glow" />
+                          ) : null
+                        ) : (
+                          <IconLock className="w-3 h-3 shrink-0 text-text-muted" />
+                        )}
+                      </div>
+                      <div className="text-[11px] font-hud tabular-hud text-text-muted truncate">
+                        {active
+                          ? '已启用'
+                          : unlocked
+                            ? opt.minCoins <= 0
+                              ? '免费'
+                              : opt.desc
+                            : `${opt.tierTag} · 差¥${formatCompactAmount(gap)}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 4. 宿主称谓 */}
+        <div className="qz-counter-card">
+          <button
+            type="button"
+            onClick={() => toggleSection('name')}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
+          >
+            <span className="qz-counter-title">宿主称谓</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[12px] text-text-muted truncate">{hostName || '宿主'}</span>
+              {chevron(openSection === 'name')}
+            </div>
+          </button>
+
+          {openSection === 'name' && (
+            <div className="px-4 pb-4 pt-3 border-t border-line flex items-center gap-2">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value.slice(0, 12))}
+                placeholder="宿主"
+                className="flex-1 min-w-0 bg-panel-sub border border-line-strong rounded-xl px-3 py-2.5 text-sm text-text-main focus:outline-none focus:border-primary"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveName(name.trim() || '宿主');
+                  setOpenSection(null);
+                }}
+                className="btn-hud-primary min-h-[42px] px-4 text-xs shrink-0"
+              >
+                保存
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 5. 同步与备份 */}
+        <div className="qz-counter-card">
+          <button
+            type="button"
+            onClick={() => toggleSection('data')}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
+          >
+            <span className="qz-counter-title">同步与备份</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[12px] text-text-muted truncate">{syncLabel}</span>
+              {chevron(openSection === 'data')}
+            </div>
+          </button>
+
+          {openSection === 'data' && (
+            <div className="px-4 pb-4 pt-3 space-y-3 border-t border-line">
+              {authToken && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel-sub border border-line">
+                    <span className="font-hud text-xs text-text-muted truncate">
+                      {`密钥 ${maskToken(authToken)}`}
+                    </span>
+                    {onCopyToken && (
+                      <button
+                        type="button"
+                        onClick={onCopyToken}
+                        className="btn-hud-ghost min-h-[34px] px-3 py-1 text-xs font-semibold shrink-0"
+                      >
+                        复制
+                      </button>
+                    )}
+                  </div>
+
+                  {onCopyApiGuide && (
+                    <button
+                      type="button"
+                      onClick={onCopyApiGuide}
+                      className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold"
+                    >
+                      复制接口接入说明
+                    </button>
+                  )}
+
+                  {onResetApiToken && (
+                    resetConfirm ? (
+                      <div className="space-y-2">
+                        <p role="alert" className="text-xs text-negative">
+                          重置后旧密钥立即失效，数据不变，确认重置？
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setResetConfirm(false)}
+                            className="btn-hud-ghost flex-1 min-h-[42px] text-xs font-semibold"
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const err = await onResetApiToken();
+                              setResetConfirm(false);
+                              setResetError(err || '');
+                            }}
+                            className="flex-1 min-h-[42px] rounded-xl bg-negative text-btn-ink text-xs font-bold"
+                          >
+                            确认重置
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetError('');
+                          setResetConfirm(true);
+                        }}
+                        className="btn-hud-ghost w-full min-h-[42px] px-3 text-xs font-semibold text-negative"
+                      >
+                        重置密钥
+                      </button>
+                    )
+                  )}
+                  {resetError && <p role="alert" className="text-xs text-negative">{resetError}</p>}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={onExportData}
+                  className="btn-hud-ghost min-h-[42px] py-2 text-xs font-semibold"
+                >
+                  导出备份
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!fileRef.current) return;
+                    fileRef.current.value = '';
+                    fileRef.current.click();
+                  }}
+                  className="btn-hud-ghost min-h-[42px] py-2 text-xs font-semibold"
+                >
+                  导入备份
+                </button>
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onImportFile(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={onResetAll}
+                className="w-full min-h-[42px] rounded-xl bg-panel-sub border border-line py-2 text-xs text-text-muted hover:text-negative transition-colors"
+              >
+                重置全部数据
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <button
@@ -367,6 +672,18 @@ export function MineView({
       >
         退出登录{username ? `（${username}）` : ''}
       </button>
+
+      <div className="text-center pt-1 pb-2">
+        <button
+          type="button"
+          disabled={reloadingApp}
+          onClick={handleForceReload}
+          title="点击清理缓存并刷新到最新版本"
+          className="min-h-[44px] px-4 inline-flex items-center justify-center text-[11px] font-mono tabular-nums text-text-muted/75 hover:text-text-main transition-colors disabled:opacity-50"
+        >
+          {reloadingApp ? '更新中…' : `version: ${APP_VERSION} · 刷新`}
+        </button>
+      </div>
     </div>
   );
 }

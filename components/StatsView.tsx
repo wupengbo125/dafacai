@@ -85,11 +85,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     setOffset(0);
     setFilter('all');
     setEditingId(null);
+    setConfirmDeleteId(null);
     setOpenSwipeId(null);
     setExpandedIds(new Set());
   };
 
   const toggleExpand = (id: number) => {
+    setConfirmDeleteId(null);
     setExpandedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -329,6 +331,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   onClick={() => {
                     setDetailTab('summary');
                     setEditingId(null);
+                    setConfirmDeleteId(null);
                   }}
                   className={`qz-filter-item ${detailTab === 'summary' ? 'is-active' : ''}`}
                 >
@@ -339,14 +342,17 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                   type="button"
                   role="tab"
                   aria-selected={detailTab === 'ledger'}
-                  onClick={() => setDetailTab('ledger')}
+                  onClick={() => {
+                    setDetailTab('ledger');
+                    setConfirmDeleteId(null);
+                  }}
                   className={`qz-filter-item ${detailTab === 'ledger' ? 'is-active' : ''}`}
                 >
                   逐笔流水
                   <span className="qz-filter-count font-hud tabular-hud">{s.entries.length}</span>
                 </button>
               </div>
-              <span className="text-[11px] text-text-muted tracking-[0.16em] shrink-0">系统对账</span>
+
             </div>
 
             <div className="flex items-center gap-1">
@@ -360,6 +366,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                       setFilter(f.key);
                       setOpenSwipeId(null);
                       setEditingId(null);
+                      setConfirmDeleteId(null);
                     }}
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs transition-colors ${
                       active
@@ -547,7 +554,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                                   onClick={() => setEditSign(1)}
                                   className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
                                     editSign > 0
-                                      ? 'bg-positive text-white font-bold'
+                                      ? 'bg-positive text-btn-ink font-bold'
                                       : 'text-text-muted'
                                   }`}
                                 >
@@ -558,7 +565,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
                                   onClick={() => setEditSign(-1)}
                                   className={`min-h-[34px] px-2.5 py-1 rounded-lg ${
                                     editSign < 0
-                                      ? 'bg-negative text-white font-bold'
+                                      ? 'bg-negative text-btn-ink font-bold'
                                       : 'text-text-muted'
                                   }`}
                                 >

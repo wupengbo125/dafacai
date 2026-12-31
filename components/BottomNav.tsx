@@ -2,9 +2,9 @@
 
 // @ts-nocheck -- copied from dafacai feat/qianzhuang-skin; typechecked under the branch tsconfig.
 
-import { IconBolt, IconCompass, IconReceipt, IconUser } from '@/components/Icons';
+import { IconBolt, IconLayers, IconReceipt, IconUser } from '@/components/Icons';
 
-export type TabKey = 'directive' | 'discover' | 'ledger' | 'mine';
+export type TabKey = 'directive' | 'tasks' | 'ledger' | 'mine';
 
 interface BottomNavProps {
   activeTab: TabKey;
@@ -14,7 +14,7 @@ interface BottomNavProps {
 
 const TABS: { key: TabKey; label: string; Icon: typeof IconBolt }[] = [
   { key: 'directive', label: '执行', Icon: IconBolt },
-  { key: 'discover', label: '发现', Icon: IconCompass },
+  { key: 'tasks', label: '指令', Icon: IconLayers },
   { key: 'ledger', label: '账本', Icon: IconReceipt },
   { key: 'mine', label: '我的', Icon: IconUser }
 ];
@@ -22,12 +22,11 @@ const TABS: { key: TabKey; label: string; Icon: typeof IconBolt }[] = [
 export function BottomNav({ activeTab, hasPenalty, onSwitchTab }: BottomNavProps) {
   return (
     <nav
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[460px] px-3 pt-1.5 pb-safe-offset-3 bg-gradient-to-t from-bg-base via-bg-base/95 to-transparent"
+      aria-label="主导航"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-panel-bg/95 backdrop-blur-md border-t border-line"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div
-        className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-panel-bg border border-line-strong"
-        style={{ boxShadow: 'var(--shadow-dock)' }}
-      >
+      <div className="w-full max-w-[460px] mx-auto grid grid-cols-4 h-[49px] px-2">
         {TABS.map(({ key, label, Icon }) => {
           const active = activeTab === key;
           return (
@@ -35,21 +34,24 @@ export function BottomNav({ activeTab, hasPenalty, onSwitchTab }: BottomNavProps
               key={key}
               type="button"
               onClick={() => onSwitchTab(key)}
-              className={`min-h-[50px] py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
+              aria-current={active ? 'page' : undefined}
+              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors relative ${
                 active
-                  ? 'bg-primary text-btn-ink font-bold'
-                  : 'text-text-sub hover:text-text-main font-medium'
+                  ? 'text-glow font-semibold'
+                  : 'text-text-muted hover:text-text-main font-medium'
               }`}
             >
-              <Icon className="w-[18px] h-[18px] shrink-0" />
-              <span className="text-[11px] tracking-[0.2em]">{label}</span>
-              {key === 'directive' && (
-                <span
-                  className={`absolute top-1.5 right-2.5 w-1.5 h-1.5 rounded-full ${
-                    hasPenalty ? 'bg-negative' : active ? 'bg-btn-ink/60' : 'bg-positive'
-                  }`}
-                />
-              )}
+              <span className="relative flex items-center justify-center">
+                <Icon className="w-[20px] h-[20px] shrink-0" strokeWidth={active ? 2 : 1.65} />
+                {key === 'directive' && (
+                  <span
+                    className={`absolute -top-0.5 -right-1.5 w-1.5 h-1.5 rounded-full ${
+                      hasPenalty ? 'bg-negative' : active ? 'bg-primary' : 'bg-positive'
+                    }`}
+                  />
+                )}
+              </span>
+              <span className="text-[11px] leading-none tracking-[0.04em]">{label}</span>
             </button>
           );
         })}

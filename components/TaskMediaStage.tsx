@@ -145,7 +145,7 @@ export function TaskMediaStage({
   }
 
   const isBuiltinDemo = isBuiltinTaskDemoUrl(media.url);
-  const isWideBuiltinDemo = /glute-bridge|pushup/.test(media.url);
+  const isWideBuiltinDemo = /glute-bridge/.test(media.url);
   const frameClass = size === 'summary' ? 'task-media-summary' : 'task-media-frame';
 
   return (

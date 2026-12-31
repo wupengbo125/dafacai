@@ -458,6 +458,10 @@ export function createSyncCoordinator(
   };
 
   const setSessionToken = (next: string) => {
+    sessionEpoch += 1;
+    cancelPushTimer();
+    inFlightPush = null;
+    inFlightPull = null;
     token = next;
     ports.storage.saveToken(next);
     emitAuth(true, true);

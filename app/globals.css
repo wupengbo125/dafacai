@@ -48,11 +48,11 @@ body[data-mode="light"] {
   --panel-sub-bg: #eef0f3;
   --text-main: #181a1f;
   --text-sub: #4b525e;
-  --text-muted: #7d8592;
+  --text-muted: #5d6472;
   --btn-ink: #ffffff;
   --border-subtle: rgba(24, 26, 31, 0.08);
   --border-strong: rgba(24, 26, 31, 0.16);
-  --positive: #1f8a65;
+  --positive: #167a57;
   --positive-bg: rgba(31, 138, 101, 0.11);
   --negative: #c94655;
   --negative-bg: rgba(201, 70, 85, 0.10);
@@ -174,7 +174,7 @@ select:focus-visible {
 
 html {
   background-color: var(--bg-base);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -182,7 +182,7 @@ body {
   min-height: 100dvh;
   background-color: var(--bg-base);
   color: var(--text-main);
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.2s ease;
 }
 
@@ -210,27 +210,15 @@ body {
   max-width: 460px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: calc(60px + env(safe-area-inset-top, 0px)) 14px calc(78px + env(safe-area-inset-bottom, 0px));
+  padding: calc(58px + env(safe-area-inset-top, 0px)) 14px calc(68px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.app-shell-fixed {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: none;
-  scrollbar-width: none;
-  gap: 0;
-  padding-top: calc(106px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-}
-.app-shell-fixed::-webkit-scrollbar { display: none; }
-
 @media (min-width: 640px) {
   .app-shell {
-    padding: calc(74px + env(safe-area-inset-top, 0px)) 16px 100px;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 16px 80px;
   }
 }
 
@@ -342,12 +330,12 @@ body {
 }
 html[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled),
 body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
-  background: #d9941e !important;
+  background: #9a6209 !important;
   color: #ffffff !important;
 }
 html[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled):hover,
 body[data-mode="light"] .btn-hud-primary.btn-hud-primary-complete:not(:disabled):hover {
-  background: #c48214 !important;
+  background: #825107 !important;
 }
 
 .btn-hud-ghost {
@@ -1311,14 +1299,12 @@ html[data-mode="dark"] .rarity-pill-mythic {
 }
 html[data-mode="dark"] .task-media-paper,
 body[data-mode="dark"] .task-media-paper {
-  background: #23262d !important;
+  background: #1c1f26 !important;
 }
-html[data-mode="dark"] .task-media-paper img,
-body[data-mode="dark"] .task-media-paper img,
-html[data-mode="dark"] img.task-media-paper,
-body[data-mode="dark"] img.task-media-paper {
-  filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.92);
-  opacity: 0.88;
+html[data-mode="dark"] .task-media-paper img.task-demo-ink,
+body[data-mode="dark"] .task-media-paper img.task-demo-ink {
+  filter: invert(1) hue-rotate(180deg) brightness(0.96) contrast(1.22);
+  opacity: 0.94;
 }
 
 /* ==========================================================================
@@ -1449,132 +1435,139 @@ nav .bg-primary {
    全站统一布局（票据版）：所有皮肤共用，切换皮肤只换颜色、布局不动
    ========================================================================== */
 .qz-serif, .qz-brand, .qz-task-title, .qz-stamp {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+  font-family: inherit;
 }
-/* 顶栏更高，内容区让位 */
-.app-shell {
-  padding-top: calc(64px + env(safe-area-inset-top, 0px));
+
+/* 宿主系统几何徽章 */
+.host-emblem {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.36);
+  color: var(--primary-bright);
+  display: grid;
+  place-items: center;
 }
-@media (min-width: 640px) {
-  .app-shell { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
+.qz-host-monogram {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.36);
+  color: var(--primary-bright);
+  font-size: 24px;
+  font-weight: 700;
 }
+
 .qz-seal {
-  width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0;
-  background: var(--seal, #c8433c); color: #fff;
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.36);
+  color: var(--primary-bright);
   display: grid; place-items: center;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 19px; font-weight: 700; transform: rotate(-3deg);
-  box-shadow: 0 4px 12px rgba(200, 67, 60, 0.35);
+  font-size: 15px; font-weight: 700;
 }
-.qz-brand { font-size: 21px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-main); line-height: 1.15; }
-.qz-brand-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 0.42em; margin-top: 2px; }
-.qz-balance-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.34em; }
-.qz-balance { font-size: 21px; font-weight: 800; color: var(--primary-bright); line-height: 1.15; }
+.qz-brand { font-size: 17px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-main); line-height: 1.15; }
+.qz-brand-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 0.12em; margin-top: 2px; }
+.qz-balance-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.12em; }
+.qz-balance { font-size: 18px; font-weight: 700; color: var(--primary-bright); line-height: 1.15; }
 
 /* 卡片上方统计行 */
 .qz-stats-row {
   display: flex; justify-content: space-between; gap: 10px;
-  margin: 2px 2px 30px; font-size: 12px; color: var(--text-muted);
+  margin: 2px 2px 24px; font-size: 12px; color: var(--text-muted);
 }
 .qz-stats-row b { color: var(--text-main); font-weight: 700; }
 
-/* 指令光屏：悬浮在背景上，不贴边占满 */
+/* 指令光屏：克制、精密的宿主终端卡片 */
 .hud-float-stage { position: relative; padding: 6px 0 10px; }
 .hud-float-stage::before {
-  content: ""; position: absolute; inset: -30px -24px -10px;
-  background: radial-gradient(ellipse 90% 70% at 50% 45%, rgba(var(--primary-rgb), 0.14), transparent 70%);
+  content: ""; position: absolute; inset: -16px -20px -6px;
+  background: radial-gradient(ellipse 90% 70% at 50% 45%, rgba(var(--primary-rgb), 0.08), transparent 70%);
   pointer-events: none;
 }
 .qz-card {
   position: relative;
-  margin: 0 10px;
+  margin: 0 8px;
   background: var(--panel-bg);
-  background: color-mix(in srgb, var(--panel-bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid rgba(var(--primary-rgb), 0.55);
-  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+  border: 1px solid rgba(var(--primary-rgb), 0.28);
+  border-radius: 20px;
   padding: 18px 20px 16px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.22),
-    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
-    0 0 36px rgba(var(--primary-rgb), 0.28);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-}
-.qz-card::before {
-  content: ""; position: absolute; inset: 5px;
-  border: 1px solid rgba(var(--primary-rgb), 0.16);
-  border-radius: 15px; pointer-events: none;
 }
 .qz-card-head {
   display: flex; justify-content: space-between;
-  font-size: 11px; color: var(--text-muted); letter-spacing: 0.24em;
+  font-size: 11px; color: var(--text-muted); letter-spacing: 0.12em;
 }
-.qz-ding { font-size: 15px; color: var(--text-sub); margin-top: 14px; letter-spacing: 0.06em;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
-.qz-task-title { font-size: 28px; font-weight: 700; line-height: 1.3; margin-top: 4px; color: var(--text-main); }
+.qz-ding { font-size: 14px; color: var(--text-sub); margin-top: 12px; letter-spacing: 0.02em; }
+.qz-task-title { font-size: 25px; font-weight: 700; line-height: 1.28; margin-top: 4px; color: var(--text-main); }
 .qz-reward-row { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; }
-.qz-reward-label { font-size: 12px; color: var(--text-muted); letter-spacing: 0.3em; }
-.qz-reward { font-size: 34px; font-weight: 800; color: var(--primary-bright); line-height: 1.1; }
+.qz-reward-label { font-size: 12px; color: var(--text-muted); letter-spacing: 0.12em; }
+.qz-reward { font-size: 30px; font-weight: 800; color: var(--primary-bright); line-height: 1.1; }
 .qz-reward-mult { font-size: 13px; color: var(--primary); margin-left: 6px; }
-.qz-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.08em; }
+.qz-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.03em; }
 .qz-demo-badge {
   position: absolute; top: 6px; left: 6px; z-index: 2;
-  font-size: 9px; letter-spacing: 0.08em; color: var(--primary-bright);
-  border: 1px solid rgba(var(--primary-rgb), 0.7); border-radius: 999px;
-  padding: 1px 6px; background: var(--panel-bg);
+  font-size: 10px; letter-spacing: 0.04em; color: var(--primary-bright);
+  border: 1px solid rgba(var(--primary-rgb), 0.45); border-radius: 999px;
+  padding: 1px 7px; background: var(--panel-bg);
 }
 .qz-card .task-media-frame { margin-top: 12px; }
 
-/* 铜钱环 */
+/* 倒计时环 */
 .qz-ring-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 4px; }
-.qz-ring { position: relative; width: 132px; height: 132px; }
+.qz-ring { position: relative; width: 124px; height: 124px; }
 .qz-ring svg { transform: rotate(-90deg); display: block; }
 .qz-ring-hole {
-  position: absolute; left: 50%; top: 50%; width: 15px; height: 15px;
-  border: 2px solid var(--primary); border-radius: 3px;
-  transform: translate(-50%, -150%); opacity: 0.9;
+  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px;
+  border: 1.5px solid rgba(var(--primary-rgb), 0.7); border-radius: 3px;
+  transform: translate(-50%, -155%); opacity: 0.8;
 }
 .qz-ring-center {
-  position: absolute; inset: 0; padding-top: 30px;
+  position: absolute; inset: 0; padding-top: 26px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.qz-ring-time { font-size: 29px; font-weight: 700; color: var(--text-main); line-height: 1.1; }
-.qz-ring-center small { font-size: 10px; color: var(--text-muted); letter-spacing: 0.3em; margin-top: 3px; }
+.qz-ring-time { font-size: 27px; font-weight: 700; color: var(--text-main); line-height: 1.1; }
+.qz-ring-center small { font-size: 10px; color: var(--text-muted); letter-spacing: 0.16em; margin-top: 3px; }
 
-/* 齿孔 + 票脚 */
+/* 细分隔线 + 底部信息行（去掉票据齿孔与虚线） */
 .qz-perf {
-  border-top: 1.5px dashed rgba(var(--primary-rgb), 0.45);
-  margin: 16px -20px 0; position: relative;
+  border-top: 1px solid var(--border-subtle);
+  margin: 14px 0 0;
+  position: relative;
 }
-.qz-perf::before, .qz-perf::after {
-  content: ""; position: absolute; top: -10px; width: 20px; height: 20px;
-  border-radius: 50%; background: var(--bg-base);
-}
-.qz-perf::before { left: -11px; }
-.qz-perf::after { right: -11px; }
 .qz-ticket-foot {
   display: flex; justify-content: space-between;
-  padding: 11px 0 2px; font-size: 11px; color: var(--text-muted); letter-spacing: 0.16em;
+  padding: 10px 0 2px; font-size: 11px; color: var(--text-muted); letter-spacing: 0.06em;
 }
 
-/* 主按钮放大字距 */
-.qz-actions { margin-top: 14px; }
+/* 主按钮 */
+.qz-actions { margin-top: 12px; }
 .qz-actions .btn-hud-primary {
-  min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 800; letter-spacing: 0.14em;
+  min-height: 48px; border-radius: 12px; font-size: 15px; font-weight: 700; letter-spacing: 0.06em;
 }
 
-/* 结算印章 + 金币 */
+/* 结算印章 + 掉金币庆祝特效（保留用户喜欢的掉金币特效） */
 .qz-stamp {
   position: absolute; right: 18px; bottom: 118px; z-index: 6; pointer-events: none;
-  border: 3px solid var(--seal, #c8433c); color: var(--seal, #c8433c);
-  border-radius: 8px; padding: 4px 12px;
-  font-size: 22px; font-weight: 800; letter-spacing: 0.2em;
-  animation: qzStampIn 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+  border: 2px solid var(--primary-bright); color: var(--primary-bright);
+  background: color-mix(in srgb, var(--panel-bg) 88%, transparent);
+  border-radius: 10px; padding: 4px 12px;
+  font-size: 18px; font-weight: 700; letter-spacing: 0.12em;
+  animation: qzStampIn 0.36s cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
 }
 @keyframes qzStampIn {
-  from { opacity: 0; transform: rotate(-13deg) scale(2.4); }
-  to { opacity: 0.94; transform: rotate(-13deg) scale(1); }
+  from { opacity: 0; transform: scale(1.8); }
+  to { opacity: 0.96; transform: scale(1); }
 }
 .qz-coins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
 .qz-coins span {
@@ -1588,49 +1581,47 @@ nav .bg-primary {
   to { transform: translateY(460px) rotate(320deg); opacity: 0; }
 }
 
-/* 档案 / 设置套皮：金边面板、齿孔虚线分隔、宋体标题已由 h1-h3 规则覆盖 */
+/* 统一实线分隔，去掉虚线 */
 .divide-y > :not([hidden]) ~ :not([hidden]) {
-  border-top: 1px dashed rgba(var(--primary-rgb), 0.28);
+  border-top: 1px solid var(--border-subtle);
 }
 .bg-panel-sub {
-  border-color: rgba(var(--primary-rgb), 0.2);
+  border-color: var(--border-subtle);
 }
 @media (prefers-reduced-motion: reduce) {
   .qz-stamp, .qz-coins span { animation: none !important; }
   .qz-coins { display: none; }
 }
 
-/* 新信息架构页面头（执行/发现/账本/我的） */
+/* 页面头 */
 .qz-page-head { padding: 2px 2px 0; }
 .qz-page-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-main);
+  font-size: 19px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-main);
 }
 .qz-page-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
 
-/* 发现票据卡 */
+/* 发现卡片 */
 .qz-discover-card {
   position: relative; overflow: hidden;
   background: var(--panel-sub-bg);
-  border: 1px solid rgba(var(--primary-rgb), 0.35);
-  border-radius: 18px; padding: 16px 18px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px; padding: 14px 16px;
 }
-.qz-discover-card .qz-perf { margin-left: -18px; margin-right: -18px; }
 .qz-discover-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--text-main);
+  font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--text-main);
 }
-.qz-discover-reward { font-size: 20px; font-weight: 800; color: var(--primary-bright); white-space: nowrap; }
+.qz-discover-reward { font-size: 16px; font-weight: 700; color: var(--primary-bright); white-space: nowrap; }
 .qz-discover-seal {
-  width: 52px; height: 52px; border-radius: 10px;
-  background: var(--seal, #c8433c); color: #fff;
-  display: grid; place-items: center; transform: rotate(-3deg);
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 26px; font-weight: 700;
+  width: 48px; height: 48px; border-radius: 12px;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
+  color: var(--primary-bright);
+  display: grid; place-items: center;
+  font-size: 20px; font-weight: 700;
 }
-/* 全局钱庄化：弹窗/面板/输入框票据边，旧 HUD 圆角收敛 */
+
 .hud-frame-wrap {
-  border-radius: 20px;
+  border-radius: 18px;
 }
 input, textarea, select {
   border-radius: 10px !important;
@@ -1639,10 +1630,9 @@ input, textarea, select {
   border-radius: 10px;
 }
 
-/* ══════════ 逐页重做：票据存根 / 账册 / 柜台（钱庄语言） ══════════ */
-.qz-seal-sm { width: 34px; height: 34px; font-size: 17px; border-radius: 8px; flex-shrink: 0; }
+.qz-seal-sm { width: 32px; height: 32px; font-size: 15px; border-radius: 8px; flex-shrink: 0; }
 
-/* 筛选页签（指令可见范围 / 账期 / 流水视图共用） */
+/* 筛选页签（指令 / 账期 / 流水视图共用） */
 .qz-filter {
   display: inline-flex; align-items: center; gap: 2px;
   background: var(--panel-sub-bg); border: 1px solid var(--border-subtle);
@@ -1657,172 +1647,166 @@ input, textarea, select {
 }
 .qz-filter-item.is-active {
   background: var(--primary); color: var(--btn-ink); font-weight: 700;
-  box-shadow: 0 2px 8px rgba(var(--primary-rgb), .35);
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), .28);
 }
 .qz-filter-count { font-size: 11px; opacity: .75; }
 
-/* 票据存根行（指令 / 流水 / 违纪共用） */
+/* 列表行容器（指令 / 流水 / 违纪共用） */
 .qz-stub {
   position: relative;
   background: var(--panel-sub-bg);
-  border: 1px solid rgba(var(--primary-rgb), .22);
-  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
   padding: 12px 14px;
 }
 .qz-stub-block { display: block; }
 .qz-stub .qz-stub-block, .qz-stub-block > * + * { margin-top: 6px; }
 .qz-stub-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 15.5px; font-weight: 700; line-height: 1.35; color: var(--text-main);
+  font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--text-main);
 }
 .qz-stub-reward {
-  flex-shrink: 0; font-size: 15px; font-weight: 800; color: var(--primary-bright);
+  flex-shrink: 0; font-size: 15px; font-weight: 700; color: var(--primary-bright);
 }
 .qz-stub-reward.is-negative { color: var(--negative); }
 
-/* 可见范围徽章：已公开红印 / 私有灰签 / 已导入金签 */
+/* 状态徽章：去掉斜红章，统一平正柔和胶囊 */
 .qz-badge-seal {
   display: inline-flex; align-items: center; flex-shrink: 0;
-  padding: 1px 7px; border-radius: 5px; transform: rotate(-2deg);
-  background: var(--seal, #c8433c); color: #fff;
-  font-size: 10.5px; font-weight: 700; letter-spacing: .14em; line-height: 1.5;
+  padding: 1px 7px; border-radius: 6px;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.32);
+  color: var(--primary-bright);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .04em; line-height: 1.5;
 }
 .qz-badge-private {
   display: inline-flex; align-items: center; flex-shrink: 0;
-  padding: 1px 7px; border-radius: 5px;
+  padding: 1px 7px; border-radius: 6px;
   border: 1px solid var(--border-strong); color: var(--text-muted);
-  font-size: 10.5px; font-weight: 600; letter-spacing: .14em; line-height: 1.5;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .04em; line-height: 1.5;
 }
 .qz-badge-imported {
   display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
-  padding: 1px 7px; border-radius: 5px;
-  border: 1px solid rgba(var(--primary-rgb), .45); color: var(--primary-bright);
-  font-size: 10.5px; font-weight: 700; letter-spacing: .1em; line-height: 1.5;
+  padding: 1px 7px; border-radius: 6px;
+  border: 1px solid rgba(var(--primary-rgb), .38); color: var(--primary-bright);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .04em; line-height: 1.5;
 }
 
-/* 账册票据头 */
+/* 账本头部卡 */
 .qz-ledger-hero {
   position: relative; overflow: hidden;
   background: var(--panel-bg);
-  border: 1px solid rgba(var(--primary-rgb), .35);
-  border-radius: 20px; padding: 16px 18px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px; padding: 16px 18px 14px;
   box-shadow: var(--shadow-card);
 }
-.qz-ledger-hero .qz-perf { margin-left: -18px; margin-right: -18px; margin-top: 14px; }
 .qz-ledger-net {
-  font-size: 40px; font-weight: 800; line-height: 1.12; margin-top: 4px;
-  color: var(--primary-bright); letter-spacing: .01em;
+  font-size: 36px; font-weight: 800; line-height: 1.12; margin-top: 4px;
+  color: var(--primary-bright); letter-spacing: -.01em;
 }
 .qz-ledger-net.is-negative { color: var(--negative); }
 .qz-pager-btn {
-  width: 32px; height: 32px; display: grid; place-items: center;
+  width: 34px; height: 34px; display: grid; place-items: center;
   border-radius: 999px; border: 1px solid var(--border-subtle);
   background: var(--panel-sub-bg); color: var(--text-sub);
 }
 .qz-pager-btn:disabled { opacity: .35; }
 
-/* 入口票（违纪扣款 / 记一笔） */
+/* 入口卡（违纪扣款 / 记一笔） */
 .qz-entry-ticket {
   display: flex; align-items: center; gap: 10px; text-align: left;
-  min-height: 62px; padding: 10px 14px; border-radius: 16px;
-  background: var(--panel-bg); border: 1px solid rgba(var(--primary-rgb), .3);
+  min-height: 58px; padding: 10px 14px; border-radius: 16px;
+  background: var(--panel-bg); border: 1px solid var(--border-subtle);
   color: var(--text-main); transition: transform .15s ease, border-color .15s ease;
 }
 .qz-entry-ticket:active { transform: scale(.98); }
-.qz-entry-ticket.is-active { border-color: var(--seal, #c8433c); }
+.qz-entry-ticket.is-active { border-color: var(--negative-border); }
 .qz-entry-ticket.is-gold {
   background: linear-gradient(135deg, var(--primary-bright), var(--primary));
   color: var(--btn-ink); border-color: transparent;
 }
 .qz-entry-ticket.is-gold .qz-counter-title { color: var(--btn-ink); }
 .qz-entry-seal {
-  width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center;
-  border-radius: 9px; transform: rotate(-3deg);
-  background: rgba(var(--primary-rgb), .16); color: var(--primary-bright);
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 17px; font-weight: 700;
+  width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: 9px;
+  background: rgba(var(--primary-rgb), .14); color: var(--primary-bright);
+  font-size: 15px; font-weight: 700;
 }
-.qz-entry-seal.is-red { background: var(--seal, #c8433c); color: #fff; }
-.qz-entry-seal.is-sm { width: 28px; height: 28px; font-size: 14px; border-radius: 7px; }
+.qz-entry-seal.is-red { background: var(--negative-bg); color: var(--negative); border: 1px solid var(--negative-border); }
+.qz-entry-seal.is-sm { width: 28px; height: 28px; font-size: 13px; border-radius: 8px; }
 .qz-entry-ticket.is-gold .qz-entry-seal { background: rgba(0,0,0,.14); color: var(--btn-ink); }
 
-/* 违纪扣款按钮：红印金额 */
+/* 违纪扣款按钮 */
 .qz-deduct-btn {
   flex-shrink: 0; min-height: 40px; padding: 6px 14px; border-radius: 12px;
   background: var(--negative-bg); border: 1px solid var(--negative-border);
-  color: var(--negative); font-size: 14px; font-weight: 800;
+  color: var(--negative); font-size: 14px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center;
   transition: transform .15s ease, opacity .15s ease;
 }
 .qz-deduct-btn:active { transform: scale(.96); }
 .qz-deduct-btn.is-auto { opacity: .65; cursor: default; }
 
-/* 宿主档案票 + 柜台行 */
+/* 宿主档案卡 + 设置列表 */
 .qz-host-ticket {
   position: relative; overflow: hidden;
   background: var(--panel-bg);
-  border: 1px solid rgba(var(--primary-rgb), .35);
-  border-radius: 20px; padding: 16px 18px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px; padding: 16px 18px 14px;
   box-shadow: var(--shadow-card);
 }
-.qz-host-ticket .qz-perf { margin-left: -18px; margin-right: -18px; margin-top: 14px; }
 .qz-host-name {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 22px; font-weight: 700; letter-spacing: .06em; color: var(--text-main);
+  font-size: 20px; font-weight: 700; letter-spacing: .01em; color: var(--text-main);
   line-height: 1.25;
 }
 .qz-host-avatar {
-  flex-shrink: 0; width: 62px; height: 62px; display: grid; place-items: center;
-  border-radius: 16px; border: 1px solid rgba(var(--primary-rgb), .4);
+  flex-shrink: 0; width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 16px; border: 1px solid rgba(var(--primary-rgb), .32);
   background: var(--panel-sub-bg); overflow: hidden;
 }
 .qz-host-seal {
-  flex-shrink: 0; width: 62px; height: 62px; display: grid; place-items: center;
-  border-radius: 16px; transform: rotate(-3deg);
-  background: var(--seal, #c8433c); color: #fff;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 30px; font-weight: 700;
+  flex-shrink: 0; width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 16px;
+  background: rgba(var(--primary-rgb), 0.14);
+  border: 1px solid rgba(var(--primary-rgb), 0.36);
+  color: var(--primary-bright);
+  font-size: 24px; font-weight: 700;
 }
 .qz-counter-list {
   background: var(--panel-bg); border: 1px solid var(--border-subtle);
-  border-radius: 20px; overflow: hidden;
+  border-radius: 18px; overflow: hidden;
 }
 .qz-counter-row {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  min-height: 58px; padding: 10px 16px; text-align: left;
+  min-height: 54px; padding: 10px 16px; text-align: left;
   transition: background-color .15s ease;
 }
-.qz-counter-row + .qz-counter-row { border-top: 1px dashed var(--border-subtle); }
+.qz-counter-row + .qz-counter-row { border-top: 1px solid var(--border-subtle); }
 .qz-counter-row:active { background: var(--panel-sub-bg); }
 .qz-counter-dot {
-  width: 7px; height: 7px; flex-shrink: 0; border-radius: 2px;
-  background: var(--seal, #c8433c); transform: rotate(45deg);
+  width: 6px; height: 6px; flex-shrink: 0; border-radius: 999px;
+  background: var(--primary);
 }
 .qz-counter-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 15.5px; font-weight: 700; letter-spacing: .04em; color: var(--text-main);
+  font-size: 15px; font-weight: 600; letter-spacing: .01em; color: var(--text-main);
 }
 .qz-counter-card {
   background: var(--panel-sub-bg);
-  border: 1px solid rgba(var(--primary-rgb), .2);
-  border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px; overflow: hidden;
 }
 
-/* 弹窗 / 表单票据化 */
+/* 弹窗 / 表单标题 */
 .qz-sheet-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-weight: 700; letter-spacing: .06em; color: var(--text-main);
+  font-weight: 700; letter-spacing: .01em; color: var(--text-main);
 }
 [role="dialog"] label > span:first-child {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  letter-spacing: .08em;
+  letter-spacing: .02em;
 }
 .btn-hud-primary {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  letter-spacing: .18em;
+  letter-spacing: .06em;
 }
 
-/* 灵兽气泡：允许换行，不再左侧截断 */
+/* 灵兽气泡：允许换行，不截断 */
 .sprite-mini-bubble {
   max-width: min(200px, 64vw);
   white-space: normal;
@@ -1830,29 +1814,28 @@ input, textarea, select {
   word-break: break-word;
 }
 
-/* ══════════ 「我的」个人中心：身份 + 资产入口（网易云式结构） ══════════ */
+/* 「我的」个人中心 */
 .qz-rank-pill {
   display: inline-flex; align-items: center; flex-shrink: 0;
   padding: 2px 9px; border-radius: 999px;
-  border: 1px solid rgba(var(--primary-rgb), .55);
+  border: 1px solid rgba(var(--primary-rgb), .42);
   background: rgba(var(--primary-rgb), .12);
   color: var(--primary-bright);
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 11.5px; font-weight: 700; letter-spacing: .12em; line-height: 1.5;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .04em; line-height: 1.5;
 }
 .qz-sync-pill {
   padding: 3px 9px; border-radius: 999px;
   border: 1px solid var(--border-subtle); background: var(--panel-sub-bg);
-  font-size: 10.5px; color: var(--text-muted); letter-spacing: .14em; white-space: nowrap;
+  font-size: 10.5px; color: var(--text-muted); letter-spacing: .04em; white-space: nowrap;
 }
 .qz-mine-stats {
   display: grid; grid-template-columns: 1.4fr 1fr 1fr;
-  padding-top: 13px; text-align: center;
+  padding-top: 12px; text-align: center;
 }
-.qz-mine-stats > div + div { border-left: 1px dashed var(--border-subtle); }
-.qz-mine-stat-value { font-size: 17px; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+.qz-mine-stats > div + div { border-left: 1px solid var(--border-subtle); }
+.qz-mine-stat-value { font-size: 17px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
 .qz-mine-stats > div:first-child .qz-mine-stat-value { color: var(--primary-bright); }
-.qz-mine-stat-label { font-size: 10px; color: var(--text-muted); letter-spacing: .3em; margin-top: 3px; }
+.qz-mine-stat-label { font-size: 10.5px; color: var(--text-muted); letter-spacing: .08em; margin-top: 3px; }
 .qz-rank-bar {
   height: 5px; border-radius: 999px; margin-top: 6px; overflow: hidden;
   background: var(--panel-sub-bg); border: 1px solid var(--border-subtle);
@@ -1863,12 +1846,11 @@ input, textarea, select {
   transition: width .5s ease;
 }
 
-/* 资产入口大卡（我的指令） */
 .qz-asset-card {
   position: relative; overflow: hidden;
   background: var(--panel-bg);
-  border: 1px solid rgba(var(--primary-rgb), .4);
-  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
   box-shadow: var(--shadow-card);
 }
 .qz-asset-card .qz-perf { margin: 0; }
@@ -1880,48 +1862,44 @@ input, textarea, select {
 .qz-asset-main:active { background: var(--panel-sub-bg); }
 .qz-cover-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-  width: 76px; height: 76px; flex-shrink: 0;
+  width: 72px; height: 72px; flex-shrink: 0;
 }
 .qz-cover-tile {
   display: grid; place-items: center; overflow: hidden;
-  border-radius: 9px; border: 1px solid rgba(var(--primary-rgb), .28);
+  border-radius: 9px; border: 1px solid var(--border-subtle);
   background: var(--panel-sub-bg);
 }
 .qz-cover-char {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  font-size: 16px; font-weight: 700; color: var(--primary-bright);
-  transform: rotate(-3deg);
+  font-size: 15px; font-weight: 700; color: var(--primary-bright);
 }
 .qz-asset-title {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  font-size: 20px; font-weight: 700; letter-spacing: .06em; color: var(--text-main);
+  font-size: 18px; font-weight: 700; letter-spacing: .01em; color: var(--text-main);
   line-height: 1.25;
 }
 .qz-asset-chevron {
   flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center;
-  border-radius: 999px; border: 1px solid rgba(var(--primary-rgb), .4);
+  border-radius: 999px; border: 1px solid rgba(var(--primary-rgb), .32);
   color: var(--primary-bright); background: rgba(var(--primary-rgb), .1);
 }
 .qz-asset-sub {
   display: flex; align-items: center; gap: 9px; width: 100%;
-  min-height: 56px; padding: 9px 14px; text-align: left;
+  min-height: 54px; padding: 9px 14px; text-align: left;
   transition: background-color .15s ease;
 }
 .qz-asset-sub:active { background: var(--panel-sub-bg); }
-.qz-asset-sub.is-divided { border-left: 1px dashed var(--border-subtle); }
+.qz-asset-sub.is-divided { border-left: 1px solid var(--border-subtle); }
 
-/* 解锁成就三宫格 */
 .qz-unlock-tile {
   display: block; width: 100%; text-align: left;
   padding: 12px 12px 11px; border-radius: 16px;
   background: var(--panel-bg); border: 1px solid var(--border-subtle);
   transition: transform .15s ease, border-color .15s ease;
 }
-.qz-unlock-tile:active { transform: scale(.97); border-color: rgba(var(--primary-rgb), .45); }
+.qz-unlock-tile:active { transform: scale(.97); border-color: rgba(var(--primary-rgb), .42); }
 
-.qz-row-compact { min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+.qz-row-compact { min-height: 50px; padding-top: 8px; padding-bottom: 8px; }
 
-/* 指令管理子页头 + 四格筛选 */
+/* 指令子页头 + 筛选 */
 .qz-subpage-head { display: flex; align-items: center; gap: 11px; padding: 2px 2px 0; }
 .qz-back-btn {
   flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center;
@@ -1935,40 +1913,42 @@ input, textarea, select {
 }
 .qz-filter-wide .qz-filter-item { justify-content: center; padding-left: 4px; padding-right: 4px; }
 
-/* 登录页标题：宋体只做展示层 */
+/* 登录页标题 */
 .qz-auth-title {
-  font-family: "Songti SC", "STSong", "SimSun", serif;
-  font-size: 21px; font-weight: 700; letter-spacing: .08em; color: var(--text-main);
+  font-size: 20px; font-weight: 700; letter-spacing: .02em; color: var(--text-main);
 }
-/* 指令行：置顶小印 + 独立执行按钮 + 管理入口 */
+
+/* 指令行按钮 */
 .qz-badge-pin {
-  font-size: 11px; padding: 2px 6px; border-radius: 6px; font-weight: 700;
+  font-size: 11px; padding: 2px 6px; border-radius: 6px; font-weight: 600;
   color: var(--primary-bright); background: rgba(var(--primary-rgb), .14);
-  border: 1px solid rgba(var(--primary-rgb), .4);
+  border: 1px solid rgba(var(--primary-rgb), .35);
 }
 .qz-exec-btn {
-  flex-shrink: 0; min-height: 34px; padding: 0 13px; border-radius: 999px;
-  font-size: 12.5px; font-weight: 700; letter-spacing: .14em;
+  flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .06em;
   color: var(--btn-ink, #1a1405); background: var(--primary);
   transition: transform .15s ease, opacity .15s ease;
 }
 .qz-exec-btn:active { transform: scale(.94); }
 .qz-more-btn {
-  flex-shrink: 0; width: 32px; height: 34px; display: grid; place-items: center;
+  flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center;
   border-radius: 999px; color: var(--text-muted); font-size: 16px; line-height: 1;
 }
 .qz-more-btn:active { background: var(--panel-sub-bg); color: var(--text-main); }
+
 /* 长按管理菜单（底部抽屉行） */
 .qz-menu-row {
   display: flex; align-items: center; gap: 11px; width: 100%;
-  min-height: 52px; padding: 10px 14px; text-align: left;
+  min-height: 50px; padding: 10px 14px; text-align: left;
   font-size: 14.5px; color: var(--text-main);
-  border-top: 1px dashed var(--border-subtle);
+  border-top: 1px solid var(--border-subtle);
 }
 .qz-menu-row:first-of-type { border-top: none; }
 .qz-menu-row:active { background: var(--panel-sub-bg); }
 .qz-menu-row.is-danger { color: var(--negative); }
-/* 发现：搜索 */
+
+/* 搜索框 */
 .qz-search-input {
   width: 100%; min-height: 42px; border-radius: 12px; padding: 9px 13px;
   background: var(--panel-sub-bg); border: 1px solid var(--border-strong);
@@ -1981,109 +1961,100 @@ input, textarea, select {
 .qz-bind-banner {
   display: flex; align-items: center; gap: 11px; width: 100%;
   padding: 13px 14px; border-radius: 16px; text-align: left;
-  background: rgba(var(--primary-rgb), .1);
-  border: 1.5px solid rgba(var(--primary-rgb), .5);
+  background: rgba(var(--primary-rgb), .08);
+  border: 1px solid rgba(var(--primary-rgb), .36);
   transition: transform .15s ease;
 }
 .qz-bind-banner:active { transform: scale(.985); }
 .qz-logout-btn {
-  display: block; width: 100%; min-height: 50px; border-radius: 16px;
-  font-size: 15px; font-weight: 700; letter-spacing: .18em;
+  display: block; width: 100%; min-height: 48px; border-radius: 14px;
+  font-size: 14.5px; font-weight: 600; letter-spacing: .06em;
   color: var(--negative); background: var(--panel-bg);
   border: 1px solid var(--border-strong);
   transition: transform .15s ease, border-color .15s ease;
 }
 .qz-logout-btn:active { transform: scale(.985); border-color: var(--negative); }
 
-/* Primary CTA stays in card flow: title → reward → demo → timer → actions.
-   Never fixed over content. The directive tab is a single 100dvh screen:
-   top bar + card + tab bar, with no page scrolling in either direction.
-   Every rule below is scoped to .app-shell-fixed (directive tab only), so
-   discover / ledger / mine keep their normal list scrolling. */
+/* ==========================================================================
+   执行页单屏布局（统一收敛为唯一规则块；小屏自动降级允许纵向滚动，避免裁切主按钮）
+   ========================================================================== */
+.qz-topbar { border-bottom-color: var(--border-subtle); }
+.qz-topbar .qz-brand { font-size: 16.5px; letter-spacing: 0.04em; }
+.qz-topbar .qz-balance-label { font-size: 9.5px; letter-spacing: 0.1em; }
+.qz-topbar .qz-balance { font-size: 17px; font-weight: 700; }
+
 .app-shell-fixed {
-  padding-top: calc(106px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  gap: 0;
+  padding-top: calc(58px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
+.app-shell-fixed::-webkit-scrollbar { display: none; }
 .app-shell-fixed > section {
-  min-height: 0;
-  height: 100%;
-  padding-top: 0;
-  padding-bottom: 0;
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+  padding-top: 0; padding-bottom: 0;
 }
 .app-shell-fixed .qz-stats-row {
-  margin: 0 2px;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  white-space: nowrap;
+  margin: 0 4px; gap: 6px; font-size: 11.5px; line-height: 1.35;
+  white-space: nowrap; color: var(--text-muted);
 }
 .app-shell-fixed .hud-float-stage {
-  padding: 0;
-  margin-top: 36px;
+  margin: auto 0; padding: 0; display: flex; flex-direction: column;
 }
 .app-shell-fixed .hud-float-shadow { display: none; }
-/* Spirit + bubble overlay the space above the card instead of reserving
-   their own 62px track in the layout flow. */
 .app-shell-fixed .sprite-runner-track {
-  position: absolute;
-  top: -58px;
-  left: 0;
-  right: 0;
-  width: auto;
-  height: 58px;
-  margin-bottom: 0;
+  position: relative; top: auto; left: auto; right: auto;
+  width: auto; height: 96px; margin: 0 8px -10px; flex-shrink: 0;
 }
 .app-shell-fixed .sprite-runner-mover > button {
   transform: scale(0.72);
   transform-origin: bottom left;
 }
 .app-shell-fixed .sprite-mini-bubble {
-  max-width: 168px;
-  font-size: 10px;
-  padding: 4px 8px;
+  bottom: calc(100% - 14px);
+  max-width: 184px; font-size: 11px; line-height: 1.4;
+  padding: 5px 10px; border-radius: 11px;
+  background: var(--panel-bg);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  transition: transform 0.25s ease;
 }
 .app-shell-fixed .qz-card {
-  margin: 0 6px;
-  padding: 12px 16px 10px;
+  margin: 0 8px; padding: 16px 18px 14px; border-radius: 20px;
+  background: var(--panel-bg);
+  background: color-mix(in srgb, var(--panel-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  border-color: rgba(var(--primary-rgb), 0.28);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
 }
-.app-shell-fixed .qz-card-head { font-size: 10px; }
-.app-shell-fixed .qz-ding { margin-top: 6px; font-size: 13px; }
+.app-shell-fixed .qz-card-head { font-size: 10.5px; letter-spacing: 0.12em; }
+.app-shell-fixed .qz-ding { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
 .app-shell-fixed .qz-task-title {
-  margin-top: 2px;
-  font-size: 25px;
-  line-height: 1.22;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin-top: 2px; font-size: 23px; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .app-shell-fixed .qz-card > p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin-top: 4px; color: var(--text-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.app-shell-fixed .qz-reward-row { margin-top: 5px; }
-.app-shell-fixed .qz-reward { font-size: 29px; }
-.app-shell-fixed .qz-meta { margin-top: 2px; }
+.app-shell-fixed .qz-reward-row { margin-top: 8px; gap: 8px; }
+.app-shell-fixed .qz-reward-label { letter-spacing: 0.12em; }
+.app-shell-fixed .qz-reward { font-size: 27px; font-weight: 750; }
+.app-shell-fixed .qz-meta { margin-top: 3px; letter-spacing: 0.03em; }
 .app-shell-fixed .qz-demo-wrap {
-  margin-top: 8px;
-  overflow: hidden;
-  border-radius: 12px;
-  height: clamp(134px, 16.5dvh, 144px);
+  margin-top: 10px; overflow: hidden; border-radius: 14px;
+  height: clamp(128px, 16.5dvh, 148px);
 }
 .app-shell-fixed .qz-demo-wrap:has(a) { height: auto; }
-.app-shell-fixed .qz-demo-wrap > div {
-  height: 100%;
-  max-width: none;
-}
+.app-shell-fixed .qz-demo-wrap > div { height: 100%; max-width: none; }
 .app-shell-fixed .qz-card .task-media-frame {
-  margin-top: 0;
-  height: 100%;
-  max-height: none;
+  margin-top: 0; height: 100%; max-height: none;
 }
-/* Built-in demos carry transparent padding (glute bridge figure sits in the
-   lower half), so zoom slightly to fill the tightened stage, centred. */
 .app-shell-fixed .qz-card img.task-demo-ink {
   transform: scale(1.07);
   transform-origin: center;
@@ -2092,113 +2063,17 @@ input, textarea, select {
   transform: translateY(-6px) scale(1.34);
   transform-origin: center 62%;
 }
-.app-shell-fixed .qz-card > .world-timer-box { margin-top: 8px; }
-.app-shell-fixed .world-timer-box { padding: 6px 10px; }
-.app-shell-fixed .qz-ring-box { gap: 6px; padding: 8px 0 0; }
-.app-shell-fixed .qz-ring {
-  width: 104px;
-  height: 104px;
-}
-.app-shell-fixed .qz-ring svg {
-  width: 104px;
-  height: 104px;
-}
-.app-shell-fixed .qz-ring-center { padding-top: 22px; }
-.app-shell-fixed .qz-ring-time { font-size: 24px; }
-.app-shell-fixed .qz-perf { margin: 10px -16px 0; }
-.app-shell-fixed .qz-ticket-foot { padding: 7px 0 0; }
-.app-shell-fixed .qz-actions { margin-top: 8px; }
-.app-shell-fixed .qz-actions .btn-hud-primary { min-height: 48px; }
-.app-shell-fixed .qz-actions button:last-child { min-height: 30px; }
-/* Standby card fits the same single screen. */
-.app-shell-fixed .hud-floating-panel { margin: 0 6px; }
-.app-shell-fixed .hud-frame-body {
-  padding-top: 28px;
-  padding-bottom: 28px;
-}
-@media (max-height: 760px) {
-  .app-shell-fixed .hud-float-stage { margin-top: 28px; }
-  .app-shell-fixed .qz-demo-wrap { height: 124px; }
-  .app-shell-fixed .qz-task-title { font-size: 22px; }
-  .app-shell-fixed .qz-reward { font-size: 25px; }
-  .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 44px; }
-}
-
-/* ══════════ 执行页重排（已批准方案）：一屏不滚、顶栏瘦身、灵兽+气泡
-   完整在卡上方不叠字、降饱和多留白。全部限定 .app-shell-fixed
-   （执行页）与 .qz-topbar，其他页布局不动，皮肤仍只换颜色变量。 ══════════ */
-.qz-topbar { border-bottom-color: rgba(var(--primary-rgb), 0.16); }
-.qz-topbar .qz-seal {
-  width: 30px; height: 30px; font-size: 16px; border-radius: 7px;
-  box-shadow: 0 3px 8px rgba(200, 67, 60, 0.22);
-}
-.qz-topbar .qz-brand { font-size: 18px; letter-spacing: 0.1em; }
-.qz-topbar .qz-balance-label { font-size: 9px; letter-spacing: 0.28em; }
-.qz-topbar .qz-balance { font-size: 17px; font-weight: 700; }
-
-.app-shell-fixed {
-  padding-top: calc(62px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-}
-.app-shell-fixed > section {
-  display: flex; flex-direction: column; height: 100%; min-height: 0;
-}
-.app-shell-fixed .qz-stats-row {
-  margin: 0 4px; font-size: 11.5px; color: var(--text-muted);
-}
-/* 灵兽区占真实布局高度：气泡在区内完整显示，不被顶栏切、不压统计行；
-   灵兽坐在卡片上沿（负边距只叠卡边，不叠任何文字）。 */
-.app-shell-fixed .hud-float-stage {
-  margin: auto 0; padding: 0; display: flex; flex-direction: column;
-}
-.app-shell-fixed .hud-float-stage::before {
-  inset: -16px -20px -6px;
-  background: radial-gradient(ellipse 90% 70% at 50% 45%, rgba(var(--primary-rgb), 0.07), transparent 70%);
-}
-.app-shell-fixed .sprite-runner-track {
-  position: relative; top: auto; left: auto; right: auto;
-  width: auto; height: 98px; margin: 0 8px -10px; flex-shrink: 0;
-}
-.app-shell-fixed .sprite-mini-bubble {
-  bottom: calc(100% - 30px);
-  max-width: 184px; font-size: 11px; line-height: 1.4;
-  padding: 5px 10px; border-radius: 11px;
-  background: var(--panel-bg);
-  border-color: var(--border-strong);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-  transition: transform 0.25s ease;
-}
-/* 指令卡：降饱和、细边、柔影，不再重色大块发光 */
-.app-shell-fixed .qz-card {
-  margin: 0 8px; padding: 16px 18px 14px; border-radius: 20px;
-  background: var(--panel-bg);
-  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.12);
-  backdrop-filter: blur(14px) saturate(1.12);
-  border-color: rgba(var(--primary-rgb), 0.3);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-}
-.app-shell-fixed .qz-card::before { border-color: rgba(var(--primary-rgb), 0.1); }
-.app-shell-fixed .qz-card-head { font-size: 10.5px; letter-spacing: 0.18em; }
-.app-shell-fixed .qz-ding { margin-top: 10px; font-size: 13.5px; color: var(--text-muted); }
-.app-shell-fixed .qz-task-title { margin-top: 2px; font-size: 24px; line-height: 1.25; }
-.app-shell-fixed .qz-card > p { margin-top: 4px; color: var(--text-muted); }
-.app-shell-fixed .qz-reward-row { margin-top: 9px; gap: 8px; }
-.app-shell-fixed .qz-reward-label { letter-spacing: 0.2em; }
-.app-shell-fixed .qz-reward { font-size: 27px; font-weight: 750; }
-.app-shell-fixed .qz-meta { margin-top: 3px; letter-spacing: 0.04em; }
-.app-shell-fixed .qz-demo-wrap {
-  margin-top: 11px; height: clamp(132px, 17dvh, 148px); border-radius: 14px;
-}
 .app-shell-fixed .qz-card > .world-timer-box { margin-top: 10px; }
 .app-shell-fixed .world-timer-box {
   padding: 8px 12px; border-radius: 12px; background: var(--panel-sub-bg);
 }
-.app-shell-fixed .qz-ring-box { padding: 10px 0 2px; }
-.app-shell-fixed .qz-perf {
-  margin: 12px -18px 0; border-top-color: rgba(var(--primary-rgb), 0.28);
-}
-.app-shell-fixed .qz-ticket-foot { padding: 8px 0 0; letter-spacing: 0.1em; }
+.app-shell-fixed .qz-ring-box { gap: 6px; padding: 8px 0 0; }
+.app-shell-fixed .qz-ring,
+.app-shell-fixed .qz-ring svg { width: 104px; height: 104px; }
+.app-shell-fixed .qz-ring-center { padding-top: 22px; }
+.app-shell-fixed .qz-ring-time { font-size: 24px; }
+.app-shell-fixed .qz-perf { margin: 12px 0 0; }
+.app-shell-fixed .qz-ticket-foot { padding: 8px 0 0; letter-spacing: 0.06em; }
 .app-shell-fixed .qz-actions { margin-top: 10px; }
 .app-shell-fixed .qz-actions .btn-hud-primary {
   min-height: 48px; border-radius: 12px;
@@ -2211,20 +2086,34 @@ input, textarea, select {
 }
 html[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-primary-complete:not(:disabled),
 body[data-mode="light"] .app-shell-fixed .qz-actions .btn-hud-primary.btn-hud-primary-complete:not(:disabled) {
-  background: #cf942f !important; color: #fff !important;
+  background: #9a6209 !important; color: #ffffff !important;
 }
 .app-shell-fixed .qz-actions button:last-child { min-height: 32px; }
-/* 待机卡同屏同风格 */
 .app-shell-fixed .hud-floating-panel {
   margin: 0 8px; border-radius: 20px;
-  border-color: rgba(var(--primary-rgb), 0.3);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
+  border-color: rgba(var(--primary-rgb), 0.28);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+  background: color-mix(in srgb, var(--panel-bg) 92%, transparent);
 }
+.app-shell-fixed .hud-frame-body {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
 @media (max-height: 760px) {
-  .app-shell-fixed .sprite-runner-track { height: 86px; }
-  .app-shell-fixed .qz-demo-wrap { height: 122px; }
-  .app-shell-fixed .qz-task-title { font-size: 22px; }
+  .app-shell-fixed .sprite-runner-track { height: 84px; }
+  .app-shell-fixed .qz-demo-wrap { height: 120px; }
+  .app-shell-fixed .qz-task-title { font-size: 21px; }
   .app-shell-fixed .qz-reward { font-size: 24px; }
-  .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 46px; }
+  .app-shell-fixed .qz-actions .btn-hud-primary { min-height: 44px; }
+}
+@media (max-height: 680px) {
+  .app-shell-fixed {
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .app-shell-fixed > section {
+    height: auto;
+  }
 }

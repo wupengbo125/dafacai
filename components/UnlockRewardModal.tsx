@@ -11,7 +11,6 @@ import {
 } from '@/lib/host-data';
 import { IconClose, IconSparkle } from '@/components/Icons';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
-import { useModalEffects } from '@/components/useModalEffects';
 import { BottomSheet } from '@/components/BottomSheet';
 
 export function UnlockRewardModal({
@@ -37,7 +36,6 @@ export function UnlockRewardModal({
   onOpenSettings: () => void;
   onClose: () => void;
 }) {
-  useModalEffects(Boolean(payload), onClose);
   if (!payload) return null;
   const { rankUp, skins, spirits, sounds } = payload;
   const hasRewards = skins.length > 0 || spirits.length > 0 || sounds.length > 0;
@@ -54,7 +52,7 @@ export function UnlockRewardModal({
         : '解锁新奖励';
 
   return (
-    <BottomSheet title={heading} onClose={onClose}>
+    <BottomSheet title={heading} zIndex={75} onClose={onClose}>
           <div className="space-y-3 pb-2">
             {rankUp && (
               <div className="p-3 rounded-xl border border-primary/40 bg-primary/10 text-center space-y-1">
@@ -185,7 +183,7 @@ export function UnlockRewardModal({
             )}
 
             <p className="text-[11px] text-text-muted text-center leading-relaxed pt-1">
-              随时可在右上角「设置」中展开切换更多皮肤与灵兽
+              随时可在底部「我的」中切换更多皮肤与灵兽
             </p>
           </div>
 
@@ -198,7 +196,7 @@ export function UnlockRewardModal({
               }}
               className="btn-hud-ghost flex-1 py-2 text-xs font-semibold"
             >
-              去设置看看
+              去我的看看
             </button>
             <button
               type="button"

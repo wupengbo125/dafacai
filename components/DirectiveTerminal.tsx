@@ -611,7 +611,7 @@ export function DirectiveTerminal({
         : timerView.running
           ? '专注中'
           : timerView.secondsLeft === 0
-            ? '已入账'
+            ? '待确认'
             : '已暂停';
     return (
       <div className="qz-ring-box">

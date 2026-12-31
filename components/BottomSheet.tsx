@@ -13,12 +13,18 @@ interface BottomSheetProps {
   subtitle?: string;
   desktopMaxWidth?: string;
   fullHeight?: boolean;
+  zIndex?: number;
   onClose: () => void;
   children: React.ReactNode;
 }
 
 // sheet 套 sheet 时后一层 z 序更高，逐层退回。
 const SheetDepthContext = createContext(0);
+
+function isFormTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+}
 
 /**
  * 全站统一二级界面：底部上滑 sheet（Framer Motion 弹簧）。
@@ -29,14 +35,17 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   subtitle,
   desktopMaxWidth = 'md:max-w-[440px]',
   fullHeight = false,
+  zIndex,
   onClose,
   children
 }) => {
   const depth = useContext(SheetDepthContext);
   const scrollRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
-  const y = useMotionValue(typeof window !== 'undefined' ? window.innerHeight * 0.65 : 500);
-  const backdropBg = useTransform(y, [0, 360], ['rgba(0, 0, 0, 0.30)', 'rgba(0, 0, 0, 0.02)']);
+  const getViewportHeight = () =>
+    typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 700;
+  const y = useMotionValue(getViewportHeight() * 0.65);
+  const backdropBg = useTransform(y, [0, 360], ['rgba(0, 0, 0, 0.42)', 'rgba(0, 0, 0, 0.02)']);
 
   const dragRef = useRef<{
     active: boolean;
@@ -61,7 +70,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     (velocity = 0) => {
       if (closingRef.current) return;
       closingRef.current = true;
-      const target = Math.max(window.innerHeight * 0.75, 420);
+      const target = Math.max(getViewportHeight() * 0.75, 420);
       animate(y, target, {
         type: 'spring',
         stiffness: 420,
@@ -76,6 +85,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   useModalEffects(true, dismiss);
 
   const handleTouchStart = (e: React.TouchEvent, fromHandle: boolean) => {
+    if (!fromHandle && isFormTarget(e.target)) return;
     const scrollTop = scrollRef.current?.scrollTop ?? 0;
     if (!fromHandle && scrollTop > 2) return;
     y.stop();
@@ -109,7 +119,6 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     if (dy >= 0) {
       y.set(dy);
     } else {
-      // 向上轻拉阻尼弹性
       y.set(dy * 0.14);
     }
   };
@@ -132,14 +141,15 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     }
   };
 
-  // portal 到 body：避免被页面容器的 transform/滚动顶偏，遮罩真正盖住底栏。
+  if (typeof document === 'undefined') return null;
+
   return createPortal(
     <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={title || '面板'}
-      style={{ backgroundColor: backdropBg, zIndex: 50 + depth * 10 }}
-      className="fixed inset-0 flex items-end md:items-center justify-center md:p-4"
+      style={{ backgroundColor: backdropBg, zIndex: zIndex ?? 50 + depth * 10 }}
+      className="fixed inset-0 flex items-end md:items-center justify-center md:p-4 overscroll-none"
       onClick={() => dismiss()}
     >
       <motion.div
@@ -148,10 +158,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           fullHeight
             ? 'h-[calc(100dvh-max(env(safe-area-inset-top,0px),14px)-12px)] md:h-auto md:max-h-[86dvh]'
             : 'max-h-[82dvh]'
-        } flex flex-col rounded-t-[28px] md:rounded-[28px] bg-panel-bg border-t border-x md:border border-line shadow-[0_-10px_40px_rgba(0,0,0,0.16)] overflow-hidden will-change-transform`}
+        } flex flex-col rounded-t-[24px] md:rounded-[24px] bg-panel-bg border-t border-x md:border border-line shadow-[0_-10px_40px_rgba(0,0,0,0.28)] overflow-hidden will-change-transform`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Grabber Bar (no close button) */}
+        {/* Top Grabber Bar & Close Button */}
         <div
           className="relative shrink-0 pt-2.5 pb-2 px-5 select-none touch-none cursor-grab active:cursor-grabbing"
           onTouchStart={(e) => handleTouchStart(e, true)}
@@ -159,7 +169,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onTouchEnd={handleTouchEnd}
         >
           <div
-            className="mx-auto w-11 h-[5px] rounded-full mb-2"
+            className="mx-auto w-10 h-[4px] rounded-full mb-2"
             style={{ backgroundColor: 'rgba(120, 120, 128, 0.36)' }}
           />
           <button
@@ -170,16 +180,18 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               dismiss();
             }}
             onTouchStart={(e) => e.stopPropagation()}
-            className="absolute right-3 top-2.5 w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-main bg-panel-sub border border-line active:scale-90 transition"
+            className="absolute right-2 top-1.5 w-11 h-11 rounded-full flex items-center justify-center text-text-muted hover:text-text-main active:scale-90 transition"
           >
-            <IconClose className="w-4 h-4" />
+            <span className="w-8 h-8 rounded-full flex items-center justify-center bg-panel-sub border border-line">
+              <IconClose className="w-4 h-4" />
+            </span>
           </button>
 
           {title && (
-            <div className="pt-2 pb-1">
+            <div className="pt-1.5 pb-1">
               <h2
-                className={`pr-10 qz-sheet-title ${
-                  fullHeight ? 'text-[24px]' : 'text-[18px]'
+                className={`pr-11 qz-sheet-title ${
+                  fullHeight ? 'text-[20px]' : 'text-[17px]'
                 } truncate`}
               >
                 {title}

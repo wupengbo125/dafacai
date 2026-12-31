@@ -288,7 +288,7 @@ function TaskFormFields({
 
       {draft.mediaUrl ? (
         <div className="flex items-center gap-2.5 rounded-xl bg-panel-sub border border-line px-2.5 py-2">
-          <div className="w-11 h-11 rounded-lg overflow-hidden border border-line bg-panel-sub/60 shrink-0 flex items-center justify-center">
+          <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line shrink-0 flex items-center justify-center ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
             {(draft.mediaKind || inferTaskMediaKind(draft.mediaUrl)) === 'video' ? (
               <video
                 src={draft.mediaUrl}
@@ -302,7 +302,7 @@ function TaskFormFields({
               <img
                 src={draft.mediaUrl}
                 alt=""
-                className={`w-full h-full object-contain p-0.5 ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-demo-ink task-media-paper' : ''}`}
+                className={`w-full h-full object-contain p-0.5 ${isBuiltinTaskDemoUrl(draft.mediaUrl) ? 'task-demo-ink' : ''}`}
               />
             ) : (
               <IconLink className="w-4 h-4 text-glow" />
@@ -379,8 +379,7 @@ function TaskFormFields({
             )}
           </div>
           <p className="text-[11px] text-text-muted leading-relaxed">
-            演示只收动图：GIF / 动画 WebP，建议 640×400（16:10）、透明底、≤2MB，不收视频。
-            给 AI 的规格：做一张 640×400、透明底、细线条火柴人循环动图（GIF 或动画 WebP，≤2MB），动作完整循环、深色线条。
+            支持 GIF / 动画 WebP 动图（≤2MB，建议透明底）。
           </p>
           {mediaErr && <p className="text-[11px] text-negative">{mediaErr}</p>}
         </div>
@@ -664,15 +663,16 @@ const IconSparklePin = () => <IconBolt className="w-4 h-4 text-glow" />;
 
 function TaskThumb({ title, media }: { title: string; media?: TaskMedia | null }) {
   const resolvedUrl = useResolvedMediaUrl(media?.url ?? '');
+  const isBuiltin = Boolean(media?.kind === 'image' && isBuiltinTaskDemoUrl(media.url));
   return (
-    <div className="w-11 h-11 rounded-lg overflow-hidden border border-line/70 bg-panel-sub/60 shrink-0 flex items-center justify-center">
+    <div className={`w-11 h-11 rounded-lg overflow-hidden border border-line/70 shrink-0 flex items-center justify-center ${isBuiltin ? 'task-media-paper' : 'bg-panel-sub/60'}`}>
       {media?.kind === 'image' ? (
         <img
           src={resolvedUrl ?? undefined}
           alt={title}
           loading="lazy"
           className={`w-full h-full object-contain p-1 ${
-            isBuiltinTaskDemoUrl(media.url) ? 'task-demo-ink task-media-paper' : ''
+            isBuiltin ? 'task-demo-ink' : ''
           }`}
         />
       ) : media?.kind === 'video' ? (
@@ -712,7 +712,6 @@ function TaskSummaryModal({
   onClose: () => void;
   onImport?: (item: PublicTaskRecord) => void;
 }) {
-  useModalEffects(Boolean(target), onClose);
   if (!target) return null;
 
   return (
@@ -926,16 +925,18 @@ export function TaskPoolView({
             }
           >
             {mode === 'all' ? (
-            <div className="inline-flex items-center gap-0.5 bg-panel-sub p-0.5 rounded-lg border border-line">
+            <div className="inline-flex items-center gap-0.5 bg-panel-sub p-1 rounded-xl border border-line" role="tablist" aria-label="指令范围">
               <button
                 type="button"
+                role="tab"
+                aria-selected={poolTab === 'mine'}
                 onClick={() => {
                   setOpenSwipeId(null);
                   setPoolTab('mine');
                 }}
-                className={`px-3 py-1 rounded-md text-xs transition-colors ${
+                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors ${
                   poolTab === 'mine'
-                    ? 'font-bold bg-primary text-btn-ink'
+                    ? 'font-semibold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
@@ -943,14 +944,16 @@ export function TaskPoolView({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={poolTab === 'public'}
                 onClick={() => {
                   setOpenSwipeId(null);
                   setPoolTab('public');
                   onRefreshPublicTasks();
                 }}
-                className={`px-3 py-1 rounded-md text-xs transition-colors ${
+                className={`min-h-[34px] px-4 py-1 rounded-lg text-xs transition-colors ${
                   poolTab === 'public'
-                    ? 'font-bold bg-primary text-btn-ink'
+                    ? 'font-semibold bg-primary text-btn-ink'
                     : 'font-medium text-text-sub hover:text-text-main'
                 }`}
               >
@@ -1006,7 +1009,7 @@ export function TaskPoolView({
                 type="button"
                 onClick={onRefreshPublicTasks}
                 disabled={publicLoading}
-                className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition disabled:opacity-50"
+                className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center shrink-0 text-glow hover:bg-panel-sub active:scale-90 transition disabled:opacity-50"
                 aria-label="刷新"
                 title="刷新"
               >
@@ -1015,21 +1018,46 @@ export function TaskPoolView({
             )}
           </div>
 
-          {poolTab === 'mine' && mode !== 'all' && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-text-muted tracking-[0.08em] whitespace-nowrap">
-                长按管理 · 左滑置顶
-              </span>
+          {poolTab === 'mine' && (
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-1" role="tablist" aria-label="筛选">
+                {(
+                  [
+                    ['all', '全部', tasks.length],
+                    ['private', '自建', createdCount],
+                    ['public', '公开', publicCount],
+                    ['imported', '导入', importedCount]
+                  ] as const
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={visibilityFilter === key}
+                    onClick={() => {
+                      setVisibilityFilter(key);
+                      setOpenSwipeId(null);
+                    }}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-[11px] transition-colors ${
+                      visibilityFilter === key
+                        ? 'bg-primary/15 text-glow font-semibold'
+                        : 'text-text-muted hover:text-text-main'
+                    }`}
+                  >
+                    {label} <span className="font-hud tabular-hud opacity-80">{count}</span>
+                  </button>
+                ))}
+              </div>
               <div className="inline-flex items-center gap-0.5 bg-panel-sub p-0.5 rounded-lg border border-line" role="tablist" aria-label="排序方式">
-                {([['recent', '最近执行'], ['added', '最近添加'], ['reward', '赏金最高']] as const).map(([key, label]) => (
+                {([['recent', '最近'], ['added', '最新'], ['reward', '赏金']] as const).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     role="tab"
                     aria-selected={sortKey === key}
                     onClick={() => changeSort(key)}
-                    className={`min-h-[30px] px-2 rounded-md text-[11.5px] whitespace-nowrap transition-colors ${
-                      sortKey === key ? 'font-bold bg-primary text-btn-ink' : 'text-text-sub hover:text-text-main'
+                    className={`min-h-[28px] px-2 rounded-md text-[11px] whitespace-nowrap transition-colors ${
+                      sortKey === key ? 'font-semibold bg-primary text-btn-ink' : 'text-text-sub hover:text-text-main'
                     }`}
                   >
                     {label}
@@ -1100,49 +1128,49 @@ export function TaskPoolView({
                   const isImported = importedPublicIds.has(item.publicId);
                   return (
                     <article key={item.publicId} className="qz-discover-card">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSummaryTarget({
-                            title: def.title,
-                            desc: def.desc,
-                            media: def.media ?? null,
-                            publicItem: item,
-                            canImport: !isMine && !isImported
-                          })
-                        }
-                        className="block w-full text-left cursor-pointer active:opacity-90 transition-opacity"
-                      >
-                        {def.media ? (
-                          <div className="relative">
-                            <span className="qz-demo-badge">演示</span>
-                            <TaskMediaStage media={def.media} title={def.title} centered />
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSummaryTarget({
+                              title: def.title,
+                              desc: def.desc,
+                              media: def.media ?? null,
+                              publicItem: item,
+                              canImport: !isMine && !isImported
+                            })
+                          }
+                          className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer active:opacity-85 transition-opacity"
+                        >
+                          <TaskThumb title={def.title} media={def.media} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <h3 className="qz-discover-title min-w-0 flex-1 truncate">{def.title}</h3>
+                              <span className="qz-discover-reward font-hud tabular-hud shrink-0">+¥{reward}</span>
+                            </div>
+                            {def.desc && (
+                              <p className="text-[12px] text-text-sub leading-snug mt-1 line-clamp-2">{def.desc}</p>
+                            )}
+                            <div className="text-[11px] text-text-muted mt-1.5 font-hud tabular-hud truncate">
+                              {item.ownerName} · {durText} · {timeText} · {dayText}
+                            </div>
                           </div>
-                        ) : (
-                          <div className="qz-discover-seal" aria-hidden="true">{taskAvatarChar(def.title)}</div>
-                        )}
-                        <div className="flex items-baseline justify-between gap-3 mt-3">
-                          <h3 className="qz-discover-title">{def.title}</h3>
-                          <span className="qz-discover-reward font-hud tabular-hud">+¥{reward}</span>
-                        </div>
-                        {def.desc && <p className="text-[13px] text-text-sub leading-snug mt-1">{def.desc}</p>}
-                        <div className="text-[11px] text-text-muted mt-2 font-hud tabular-hud tracking-wide">
-                          {item.ownerName} 公开 · {timeText} · {dayText} · {durText}
-                        </div>
-                      </button>
-                      <div className="qz-perf" aria-hidden="true" />
-                      <div className="flex items-center justify-between pt-3">
-                        <span className="text-[11px] text-text-muted tracking-[0.08em] whitespace-nowrap">系统任务 · 可导入</span>
-                        <span className="flex items-center gap-2">
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-line">
+                        <span className="text-[11px] text-text-muted whitespace-nowrap">
+                          {isMine ? '我公开的指令' : isImported ? '已收录到我的指令' : '点卡片查看详情'}
+                        </span>
+                        <span className="flex items-center gap-2 shrink-0">
                           {isMine ? (
-                            <span className="text-xs text-text-muted font-medium">我的公开指令</span>
+                            <span className="text-xs text-text-muted font-medium">已公开</span>
                           ) : isImported ? (
                             <span className="text-xs text-positive font-semibold">已导入</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => onImportPublicTask(item)}
-                              className="btn-hud-primary min-h-[38px] px-5 text-sm font-bold tracking-[0.2em] active:scale-95 transition"
+                              className="btn-hud-primary min-h-[36px] px-4 text-xs font-semibold active:scale-95 transition"
                             >
                               导入
                             </button>
@@ -1246,8 +1274,13 @@ export function TaskPoolView({
                           media: task.media ?? null
                         });
                       }}
-                      onPointerDown={() => {
+                      onPointerDown={(e) => {
                         longPressFired.current = false;
+                        const startX = e.clientX;
+                        const startY = e.clientY;
+                        const el = e.currentTarget;
+                        el.dataset.lpX = String(startX);
+                        el.dataset.lpY = String(startY);
                         if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
                         longPressTimer.current = window.setTimeout(() => {
                           longPressFired.current = true;
@@ -1255,11 +1288,32 @@ export function TaskPoolView({
                           setMenuTask(task);
                         }, 520);
                       }}
+                      onPointerMove={(e) => {
+                        if (!longPressTimer.current) return;
+                        const sx = Number(e.currentTarget.dataset.lpX || 0);
+                        const sy = Number(e.currentTarget.dataset.lpY || 0);
+                        if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) {
+                          window.clearTimeout(longPressTimer.current);
+                          longPressTimer.current = null;
+                        }
+                      }}
                       onPointerUp={() => {
-                        if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+                        if (longPressTimer.current) {
+                          window.clearTimeout(longPressTimer.current);
+                          longPressTimer.current = null;
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        if (longPressTimer.current) {
+                          window.clearTimeout(longPressTimer.current);
+                          longPressTimer.current = null;
+                        }
                       }}
                       onPointerLeave={() => {
-                        if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+                        if (longPressTimer.current) {
+                          window.clearTimeout(longPressTimer.current);
+                          longPressTimer.current = null;
+                        }
                       }}
                       onContextMenu={(e) => {
                         e.preventDefault();
@@ -1276,15 +1330,12 @@ export function TaskPoolView({
                             {task.title}
                           </span>
                           {task.pinned && <span className="qz-badge-pin">置顶</span>}
-                          {isPublic ? (
-                            <span className="qz-badge-seal">已公开</span>
-                          ) : isLinked ? (
+                          {isPublic && <span className="qz-badge-seal">公开</span>}
+                          {isLinked && (
                             <span className="qz-badge-imported">
                               <IconLink className="w-3 h-3" strokeWidth={2} />
-                              已导入
+                              导入
                             </span>
-                          ) : (
-                            <span className="qz-badge-private">私有</span>
                           )}
 
                           {isCurrent && (

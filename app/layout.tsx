@@ -23,12 +23,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0b0c0f'
+  themeColor: '#0a0b0e'
 };
 
-const PRE_PAINT_THEME_SCRIPT = `(function(){try{var raw=localStorage.getItem('host_system_state_v2');var mode='dark';if(raw){var s=JSON.parse(raw);if(s&&(s.themeMode==='light'||s.themeMode==='dark'||s.themeMode==='system')){mode=s.themeMode;}}if(mode==='system'){mode=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var bg=mode==='light'?'#f6f6f7':'#0b0c0f';var r=document.documentElement;r.setAttribute('data-mode',mode);r.style.backgroundColor=bg;}catch(e){}})();`;
+const PRE_PAINT_THEME_SCRIPT = `(function(){try{var raw=localStorage.getItem('host_system_state_v2');var mode='dark';var accent='qianzhuang';if(raw){var s=JSON.parse(raw);if(s&&(s.themeMode==='light'||s.themeMode==='dark'||s.themeMode==='system')){mode=s.themeMode;}if(s&&typeof s.style==='string'&&s.style){accent=s.style;}}if(mode==='system'){mode=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var bg=mode==='light'?'#f4f1ea':'#0a0b0e';var r=document.documentElement;r.setAttribute('data-mode',mode);r.setAttribute('data-accent',accent);r.style.backgroundColor=bg;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',bg);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
