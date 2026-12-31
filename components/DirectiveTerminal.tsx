@@ -678,7 +678,7 @@ export function DirectiveTerminal({
       <div className="qz-reward-row">
         <span className="qz-reward-label">赏 金</span>
         <span className="qz-reward font-hud tabular-hud">
-          +¥{reward.toFixed(2)}
+          +¥{Math.round(reward).toLocaleString('zh-CN')}
           {streakMult > 1 && <span className="qz-reward-mult">×{streakMult}</span>}
         </span>
       </div>
@@ -724,7 +724,7 @@ export function DirectiveTerminal({
       <StarlightBurstCanvas active={haloBurst} spirit={spirit} />
       <div className="qz-stats-row">
         <span>连胜 <b>{streak} 天</b> · 已执行 <b>{completed}</b></span>
-        <span>今日已结 <b>{todaySettledCount} 笔</b> · 入账 <b className="font-hud tabular-hud">¥{todayIncome.toFixed(2)}</b></span>
+        <span>今日已结 <b>{todaySettledCount} 笔</b> · 入账 <b className="font-hud tabular-hud">¥{Math.round(todayIncome).toLocaleString('zh-CN')}</b></span>
       </div>
       <div className="hud-float-stage relative">
         <TaskCardSpirit

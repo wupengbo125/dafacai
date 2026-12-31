@@ -112,8 +112,8 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     ev.preventDefault();
     if (editingId === null) return;
     const raw = Number(editAmount);
-    const val = Math.round(raw * 100) / 100;
-    if (!Number.isFinite(raw) || val <= 0) return;
+    const val = Math.floor(raw);
+    if (!Number.isFinite(raw) || val < 1) return;
     onEditLedger(
       editingId,
       editTitle.trim() || (editSign > 0 ? '加钱' : '扣钱'),
@@ -126,18 +126,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     <div className="space-y-3">
       {/* 账册票据头：本期结余大字 + 入账/扣款 + 走势 */}
       <div className="qz-ledger-hero">
-        {/* 唯一视觉中心：当前余额 */}
-        <div className="text-center pt-1 pb-4">
-          <div className="qz-reward-label">系 统 余 额</div>
-          <div className={`qz-ledger-net font-hud tabular-hud ${state.coins < 0 ? 'is-negative' : ''}`}>
-            {state.coins < 0 ? '−' : ''}¥{Math.abs(state.coins).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </div>
-          <div className="text-[11px] text-text-muted mt-1 tracking-[0.18em]">
-            连胜 {state.streak} 天 · 已执行 {state.completed} 笔
-          </div>
-        </div>
-        <div className="qz-perf" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-2 pt-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="qz-filter" role="tablist" aria-label="账期">
             {PERIOD_TABS.map((tab) => (
               <button
@@ -191,7 +180,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             <div
               className={`font-hud tabular-hud text-[22px] font-bold leading-tight ${s.net >= 0 ? 'text-glow' : 'text-negative'}`}
             >
-              {s.net >= 0 ? '+' : '−'}¥{Math.abs(s.net).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {s.net >= 0 ? '+' : '−'}¥{Math.abs(Math.round(s.net)).toLocaleString('zh-CN')}
             </div>
           </div>
           <div className="text-right space-y-1 shrink-0">
@@ -228,7 +217,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
         <div className="qz-perf" aria-hidden="true" />
         <div className="grid grid-cols-2 pt-3">
-          <div className="pr-3 border-r border-dashed border-line">
+          <div className="pr-3 border-r border-line">
             <div className="text-[11px] text-text-muted tracking-[0.24em]">入 账</div>
             <div className="font-hud tabular-hud text-lg font-bold text-positive mt-1">
               +¥{s.income}
@@ -248,7 +237,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
 
         <div className="space-y-3.5">
             {s.entries.length > 0 && s.buckets.length > 0 && (
-              <div className="pt-3 border-t border-dashed border-line space-y-2">
+              <div className="pt-3 border-t border-line space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-text-muted">
                   <span className="tracking-[0.2em]">走 势</span>
                   <span className="inline-flex items-center gap-2.5">

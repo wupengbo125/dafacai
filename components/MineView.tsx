@@ -206,12 +206,6 @@ export function MineView({
 
         <div className="qz-mine-stats mt-4 pt-3.5 border-t border-line">
           <div>
-            <div className="qz-mine-stat-value font-hud tabular-hud">
-              ¥{coins.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </div>
-            <div className="qz-mine-stat-label">余额</div>
-          </div>
-          <div>
             <div className="qz-mine-stat-value font-hud tabular-hud">{streak} 天</div>
             <div className="qz-mine-stat-label">连胜</div>
           </div>

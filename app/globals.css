@@ -1363,46 +1363,17 @@ body[data-mode="light"][data-accent="qianzhuang"] {
   --shadow-float: 0 20px 42px -12px rgba(87, 66, 38, 0.18), 0 4px 12px rgba(87, 66, 38, 0.06);
 }
 
-/* 标题宋体：票据/银行感，正文与数字保持原样 */
-h1, h2, h3 {
-  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  letter-spacing: 0.02em;
-}
-
-/* 去掉科技网格，钱庄不玩 HUD */
 .hud-grid {
   display: none;
 }
 
-/* 指令卡 = 一张票：金色细边 + 内圈票据线，去掉 HUD 四角与扫描线 */
 .hud-frame-wrap {
-  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  border: 1px solid var(--border-subtle);
   border-radius: 18px;
-  background: linear-gradient(180deg, var(--panel-bg), var(--panel-bg));
-}
-.hud-frame-wrap::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(var(--primary-rgb), 0.18);
-  border-radius: 13px;
-  pointer-events: none;
-  z-index: 1;
+  background: var(--panel-bg);
 }
 .hud-corner, .holo-scanner {
   display: none;
-}
-/* 卡内分隔线改票据齿孔虚线 */
-.hud-frame-body .border-b {
-  border-bottom: 1.5px dashed rgba(var(--primary-rgb), 0.4);
-}
-/* 卡头小圆点改朱红方印 */
-.hud-frame-body .rounded-full.bg-primary {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--seal);
-  transform: rotate(-4deg);
 }
 
 /* 主按钮金色渐变；完成态的琥珀色由原有规则接管 */
@@ -1829,7 +1800,7 @@ input, textarea, select {
   font-size: 10.5px; color: var(--text-muted); letter-spacing: .04em; white-space: nowrap;
 }
 .qz-mine-stats {
-  display: grid; grid-template-columns: 1.4fr 1fr 1fr;
+  display: grid; grid-template-columns: 1fr 1fr;
   padding-top: 12px; text-align: center;
 }
 .qz-mine-stats > div + div { border-left: 1px solid var(--border-subtle); }

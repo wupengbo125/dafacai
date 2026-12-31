@@ -18,7 +18,10 @@ export function TopBar({ coins }: TopBarProps) {
       <div className="w-full max-w-[460px] mx-auto px-4 sm:px-5 pb-2 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="host-emblem" aria-hidden="true">
-            <span className="host-emblem-core" />
+            <svg viewBox="0 0 20 20" className="w-4 h-4" fill="none">
+              <path d="M10 2.5L17 10L10 17.5L3 10L10 2.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+            </svg>
           </span>
           <div className="flex items-center gap-2 min-w-0">
             <span className="qz-brand truncate">大发财</span>
@@ -37,8 +40,8 @@ export function TopBar({ coins }: TopBarProps) {
 
         <div className="flex items-baseline gap-1.5 shrink-0" title="系统余额">
           <span className="text-[11px] text-text-muted">余额</span>
-          <span className="qz-balance font-hud tabular-hud">
-            ¥{coins.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          <span className={`qz-balance font-hud tabular-hud ${coins < 0 ? 'text-negative' : ''}`}>
+            {coins < 0 ? '−' : ''}¥{Math.abs(Math.round(coins)).toLocaleString('zh-CN')}
           </span>
         </div>
       </div>
