@@ -6,13 +6,18 @@ import {
   clampDurationMinutes,
   completeDirectiveTimer,
   computeTimerView,
+  deriveDirectiveActions,
+  detectTimerCues,
   didCrossMidpoint,
   formatCountdownSeconds,
+  nextDurationOverride,
   overrideDirectiveTimer,
   pauseDirectiveTimer,
+  resolveEffectiveTotalSec,
   resolveTaskTimer,
   startDirectiveTimer,
   startDirectiveTimerWithPrep,
+  toTimerCueSnapshot,
   toggleDirectiveTimer
 } from './directive-timer';
 
@@ -173,4 +178,248 @@ describe('directive-timer pure transitions', () => {
     expect(clampDurationMinutes(150)).toBe(120);
     expect(clampDurationMinutes(Number.NaN)).toBe(1);
   });
+
+  it('emits full prep -> running -> midpoint -> 3-2-1 -> done cue sequence with zero duplicates', () => {
+    const timer = startDirectiveTimerWithPrep(10, 120, T0, 3)!;
+    const snapAt = (offsetMs: number) =>
+      toTimerCueSnapshot(computeTimerView(timer, 120, T0 + offsetMs), 120);
+
+    let prev = snapAt(0);
+    expect(detectTimerCues(null, prev)).toEqual([]);
+
+    const step = (offsetMs: number) => {
+      const next = snapAt(offsetMs);
+      const cues = detectTimerCues(prev, next);
+      prev = next;
+      return cues;
+    };
+
+    // Prep 3s -> 2s (twice in same second) -> 1s -> running
+    expect(step(1_000)).toEqual(['prep_tick']);
+    expect(step(1_250)).toEqual([]);
+    expect(step(2_000)).toEqual(['prep_tick']);
+    expect(step(2_500)).toEqual([]);
+    expect(step(3_000)).toEqual(['prep_complete_start']);
+    expect(step(3_500)).toEqual([]);
+
+    // Running toward midpoint (60s)
+    expect(step(62_000)).toEqual([]); // 61s left
+    expect(step(63_000)).toEqual(['midpoint']); // 60s left
+    expect(step(63_500)).toEqual([]); // duplicate poll at 60s
+    expect(step(64_000)).toEqual([]); // 59s left
+
+    // Final 3-2-1 countdown
+    expect(step(119_000)).toEqual([]); // 4s left
+    expect(step(120_000)).toEqual(['countdown_tick']); // 3s left
+    expect(step(120_500)).toEqual([]); // duplicate poll at 3s
+    expect(step(121_000)).toEqual(['countdown_tick']); // 2s left
+    expect(step(122_000)).toEqual(['countdown_tick']); // 1s left
+
+    // Completion fires once and stays silent on repeated ticks or after completeDirectiveTimer
+    expect(step(123_000)).toEqual(['timer_done']);
+    expect(step(123_500)).toEqual([]);
+    expect(step(130_000)).toEqual([]);
+
+    const completed = toTimerCueSnapshot(
+      computeTimerView(completeDirectiveTimer(timer), 120, T0 + 131_000),
+      120
+    );
+    expect(detectTimerCues(prev, completed)).toEqual([]);
+  });
+
+  it('suppresses spurious midpoint/countdown cues across pause-resume and skip-prep, and emits timer_done on expired mount', () => {
+    const running = startDirectiveTimer(10, 120, 120, T0)!;
+    const beforePause = toTimerCueSnapshot(computeTimerView(running, 120, T0 + 50_000), 120);
+    const paused = pauseDirectiveTimer(running, T0 + 50_000);
+    const pausedSnap = toTimerCueSnapshot(computeTimerView(paused, 120, T0 + 55_000), 120);
+    expect(detectTimerCues(beforePause, pausedSnap)).toEqual([]);
+
+    const resumed = toggleDirectiveTimer(paused, 10, 120, T0 + 60_000)!;
+    const resumedSnap = toTimerCueSnapshot(computeTimerView(resumed, 120, T0 + 60_000), 120);
+    expect(detectTimerCues(pausedSnap, resumedSnap)).toEqual([]);
+
+    // Skip prep resets previous snapshot to null -> no double prep_complete_start
+    const afterSkip = toTimerCueSnapshot(computeTimerView(running, 120, T0), 120);
+    expect(detectTimerCues(null, afterSkip)).toEqual([]);
+
+    // Mounting with an already-expired running timer emits timer_done once
+    const expiredSnap = toTimerCueSnapshot(computeTimerView(running, 120, T0 + 125_000), 120);
+    expect(detectTimerCues(null, expiredSnap)).toEqual(['timer_done']);
+    expect(detectTimerCues(expiredSnap, expiredSnap)).toEqual([]);
+  });
+
+  it('derives unified primary/secondary action states across all directive phases including cut-in tasks', () => {
+    // Non-timed task: ready to complete immediately, shows free reroll
+    const untimed = deriveDirectiveActions({
+      hasTimer: false,
+      totalSec: 0,
+      timerView: computeTimerView(null, 0, T0),
+      completeLabel: '确认完成',
+      rerollCount: 0,
+      rerollMax: 3,
+      nextRerollCost: 0
+    });
+    expect(untimed.needsStartFirst).toBe(false);
+    expect(untimed.isReadyToComplete).toBe(true);
+    expect(untimed.primaryActionKind).toBe('complete');
+    expect(untimed.primaryText).toBe('确认完成');
+    expect(untimed.primaryIcon).toBe('bolt');
+    expect(untimed.secondaryActionKind).toBe('reroll');
+    expect(untimed.secondaryLabel).toBe('换一条 · 免费（0/3）');
+    expect(untimed.secondaryDisabled).toBe(false);
+
+    // Timed, not started: Start CTA + paid reroll or exhausted reroll
+    const idle = deriveDirectiveActions({
+      hasTimer: false,
+      totalSec: 600,
+      timerView: computeTimerView(null, 600, T0),
+      completeLabel: '确认完成',
+      rerollCount: 1,
+      rerollMax: 3,
+      nextRerollCost: 5
+    });
+    expect(idle.needsStartFirst).toBe(true);
+    expect(idle.isReadyToComplete).toBe(false);
+    expect(idle.primaryActionKind).toBe('start_fresh');
+    expect(idle.primaryText).toBe('开始任务');
+    expect(idle.primaryIcon).toBe('clock');
+    expect(idle.secondaryActionKind).toBe('reroll');
+    expect(idle.secondaryLabel).toBe('换一条 · 扣 ¥5（1/3）');
+
+    const exhausted = deriveDirectiveActions({
+      hasTimer: false,
+      totalSec: 600,
+      timerView: computeTimerView(null, 600, T0),
+      completeLabel: '确认完成',
+      rerollCount: 3,
+      rerollMax: 3,
+      nextRerollCost: 0
+    });
+    expect(exhausted.secondaryDisabled).toBe(true);
+    expect(exhausted.secondaryLabel).toBe('今日换签已用完（3/3）');
+
+    // Cut-in / queue-jumped tasks override reroll when not prepping/counting down
+    const cutInDeferred = deriveDirectiveActions({
+      hasTimer: false,
+      totalSec: 600,
+      timerView: computeTimerView(null, 600, T0),
+      completeLabel: '确认完成',
+      canCancelQueueJump: true,
+      hasDeferredTask: true
+    });
+    expect(cutInDeferred.secondaryActionKind).toBe('cancel_queue_jump');
+    expect(cutInDeferred.secondaryLabel).toBe('插队中 · 退回原任务');
+
+    const cutInNoDeferred = deriveDirectiveActions({
+      hasTimer: false,
+      totalSec: 0,
+      timerView: computeTimerView(null, 0, T0),
+      completeLabel: '确认完成',
+      canCancelQueueJump: true,
+      hasDeferredTask: false
+    });
+    expect(cutInNoDeferred.secondaryActionKind).toBe('cancel_queue_jump');
+    expect(cutInNoDeferred.secondaryLabel).toBe('插队中 · 结束插队');
+
+    // Prepping: skip prep + cancel prep (even for cut-in tasks)
+    const preppingTimer = startDirectiveTimerWithPrep(10, 600, T0)!;
+    const prepping = deriveDirectiveActions({
+      hasTimer: true,
+      totalSec: 600,
+      timerView: computeTimerView(preppingTimer, 600, T0 + 2_000),
+      completeLabel: '确认完成',
+      canCancelQueueJump: true,
+      hasDeferredTask: true
+    });
+    expect(prepping.primaryActionKind).toBe('skip_prep');
+    expect(prepping.primaryText).toBe('立即开始');
+    expect(prepping.secondaryActionKind).toBe('cancel_prep');
+    expect(prepping.secondaryLabel).toBe('取消');
+    expect(prepping.showAdjustDuration).toBe(false);
+
+    // Running: pause + reset
+    const runningTimer = startDirectiveTimer(10, 600, 600, T0)!;
+    const running = deriveDirectiveActions({
+      hasTimer: true,
+      totalSec: 600,
+      timerView: computeTimerView(runningTimer, 600, T0 + 10_000),
+      completeLabel: '确认完成'
+    });
+    expect(running.isCountingDown).toBe(true);
+    expect(running.isPaused).toBe(false);
+    expect(running.primaryActionKind).toBe('toggle');
+    expect(running.primaryText).toBe('暂停');
+    expect(running.secondaryActionKind).toBe('reset');
+    expect(running.showAdjustDuration).toBe(false);
+    expect(running.showReset).toBe(true);
+
+    // Paused: resume + adjust duration + reset
+    const pausedTimer = pauseDirectiveTimer(runningTimer, T0 + 10_000);
+    const paused = deriveDirectiveActions({
+      hasTimer: true,
+      totalSec: 600,
+      timerView: computeTimerView(pausedTimer, 600, T0 + 20_000),
+      completeLabel: '确认完成'
+    });
+    expect(paused.isCountingDown).toBe(true);
+    expect(paused.isPaused).toBe(true);
+    expect(paused.primaryActionKind).toBe('toggle');
+    expect(paused.primaryText).toBe('继续');
+    expect(paused.secondaryActionKind).toBe('reset');
+    expect(paused.showAdjustDuration).toBe(true);
+    expect(paused.showReset).toBe(true);
+
+    // Completed: confirm complete with custom reward label + reset still available on focus face
+    const completedTimer = completeDirectiveTimer(runningTimer);
+    const completed = deriveDirectiveActions({
+      hasTimer: true,
+      totalSec: 600,
+      timerView: computeTimerView(completedTimer, 600, T0 + 700_000),
+      completeLabel: '确认完成 · +¥100',
+      rerollCount: 0,
+      rerollMax: 3,
+      nextRerollCost: 0
+    });
+    expect(completed.isReadyToComplete).toBe(true);
+    expect(completed.isCountingDown).toBe(false);
+    expect(completed.isPaused).toBe(false);
+    expect(completed.primaryActionKind).toBe('complete');
+    expect(completed.primaryText).toBe('确认完成 · +¥100');
+    expect(completed.primaryIcon).toBe('bolt');
+    expect(completed.secondaryActionKind).toBe('reroll');
+    expect(completed.showAdjustDuration).toBe(false);
+    expect(completed.showReset).toBe(true);
+  });
+
+  it('resolves pre-start custom duration overrides cleanly and clears when matching default or mismatched taskId', () => {
+    expect(nextDurationOverride(10, 600, 600)).toBeNull();
+    expect(nextDurationOverride(10, 600, 0)).toBeNull();
+    expect(nextDurationOverride(10, 600, 300)).toEqual({ taskId: 10, sec: 300 });
+
+    const override = nextDurationOverride(10, 600, 300);
+    expect(resolveEffectiveTotalSec(null, 10, 600, override)).toEqual({
+      totalSec: 300,
+      hasCustomOverride: true
+    });
+
+    // Mismatched taskId falls back to default without showing override flag
+    expect(resolveEffectiveTotalSec(null, 11, 600, override)).toEqual({
+      totalSec: 600,
+      hasCustomOverride: false
+    });
+
+    // Null taskId falls back safely
+    expect(resolveEffectiveTotalSec(null, null, 600, override)).toEqual({
+      totalSec: 600,
+      hasCustomOverride: false
+    });
+
+    // Active timer always wins over any stale pre-start override
+    const running = startDirectiveTimer(10, 900, 900, T0)!;
+    expect(resolveEffectiveTotalSec(running, 10, 600, override)).toEqual({
+      totalSec: 900,
+      hasCustomOverride: false
+    });
+  });
 });
+

@@ -16,12 +16,19 @@ import {
   clampDurationMinutes,
   completeDirectiveTimer,
   computeTimerView,
-  didCrossMidpoint,
+  deriveDirectiveActions,
+  detectTimerCues,
+  nextDurationOverride,
   overrideDirectiveTimer,
+  resolveEffectiveTotalSec,
   resolveTaskTimer,
   startDirectiveTimer,
   startDirectiveTimerWithPrep,
-  toggleDirectiveTimer
+  toTimerCueSnapshot,
+  toggleDirectiveTimer,
+  type DirectivePrimaryActionKind,
+  type DurationOverride,
+  type TimerCueSnapshot
 } from '@/lib/directive-timer';
 import { IconBolt, IconClock, IconRefresh } from '@/components/Icons';
 import { StarlightBurstCanvas, TaskCardSpirit, type CompanionMood } from '@/components/SpiritCompanion';
@@ -84,10 +91,13 @@ export function DirectiveTerminal({
   const streakMult = calcStreakMultiplier(streak);
   const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, task.minutes, streak) : 0;
   const timer = resolveTaskTimer(rawTimer, task?.id ?? null, defaultTotalSec);
-  const [customTotalOverride, setCustomTotalOverride] = useState<{ taskId: number; sec: number } | null>(null);
-  const idleOverrideSec =
-    !timer && task && customTotalOverride?.taskId === task.id ? customTotalOverride.sec : null;
-  const totalSec = timer ? timer.totalSec : (idleOverrideSec ?? defaultTotalSec);
+  const [customTotalOverride, setCustomTotalOverride] = useState<DurationOverride | null>(null);
+  const { totalSec, hasCustomOverride } = resolveEffectiveTotalSec(
+    timer,
+    task?.id ?? null,
+    defaultTotalSec,
+    customTotalOverride
+  );
 
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);
@@ -125,61 +135,35 @@ export function DirectiveTerminal({
     };
   }, [timerView.running, isPrepping]);
 
-  const doneRef = useRef(false);
+  const prevCueSnapshotRef = useRef<TimerCueSnapshot | null>(null);
   useEffect(() => {
-    if (!timerView.isDone) {
-      if (!timerView.running) doneRef.current = false;
-      return;
-    }
-    if (doneRef.current || !timer) return;
-    doneRef.current = true;
-    onTimerChange(completeDirectiveTimer(timer));
-    onTimerDone();
-  }, [timerView.isDone, timerView.running, timer, onTimerChange, onTimerDone]);
+    const nextSnapshot = toTimerCueSnapshot(timerView, totalSec);
+    const cues = detectTimerCues(prevCueSnapshotRef.current, nextSnapshot);
+    prevCueSnapshotRef.current = nextSnapshot;
 
-  // 10秒准备倒计时读秒 + 准备结束自动进入正式计时提示音
-  const prevPrepSecRef = useRef<number | null>(null);
-  const wasPreppingRef = useRef(false);
-  useEffect(() => {
-    if (isPrepping) {
-      if (
-        prevPrepSecRef.current !== null &&
-        prepSecondsLeft !== prevPrepSecRef.current &&
-        prepSecondsLeft > 0
-      ) {
+    for (const cue of cues) {
+      if (cue === 'prep_tick' || cue === 'countdown_tick') {
         SoundFX.tick();
+      } else if (cue === 'prep_complete_start') {
+        SoundFX.startTask();
+      } else if (cue === 'midpoint') {
+        SoundFX.midpoint();
+      } else if (cue === 'timer_done' && timer) {
+        onTimerChange(completeDirectiveTimer(timer));
+        onTimerDone();
       }
-      prevPrepSecRef.current = prepSecondsLeft;
-      wasPreppingRef.current = true;
-      return;
     }
-    if (wasPreppingRef.current && timerView.running) {
-      SoundFX.startTask();
-    }
-    wasPreppingRef.current = false;
-    prevPrepSecRef.current = null;
-  }, [isPrepping, prepSecondsLeft, timerView.running]);
-
-  // 正式倒计时：过半提示音（银霜微磬）+ 最后 3 秒读秒（3、2、1）
-  const prevMainSecRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (!timerView.running || isPrepping) {
-      prevMainSecRef.current = null;
-      return;
-    }
-    const sec = timerView.secondsLeft;
-    if (didCrossMidpoint(prevMainSecRef.current, sec, totalSec)) {
-      SoundFX.midpoint();
-    } else if (
-      prevMainSecRef.current !== null &&
-      sec !== prevMainSecRef.current &&
-      sec >= 1 &&
-      sec <= 3
-    ) {
-      SoundFX.tick();
-    }
-    prevMainSecRef.current = sec;
-  }, [timerView.running, timerView.secondsLeft, isPrepping, totalSec]);
+  }, [
+    isPrepping,
+    prepSecondsLeft,
+    timerView.running,
+    timerView.secondsLeft,
+    timerView.isDone,
+    totalSec,
+    timer,
+    onTimerChange,
+    onTimerDone
+  ]);
 
   const handleTimerToggle = () => {
     if (!task) return;
@@ -201,7 +185,7 @@ export function DirectiveTerminal({
   const handleSkipPrep = () => {
     if (!task || totalSec <= 0) return;
     const ts = Date.now();
-    wasPreppingRef.current = false;
+    prevCueSnapshotRef.current = null;
     setNow(ts);
     onTimerChange(startDirectiveTimer(task.id, totalSec, totalSec, ts));
     SoundFX.startTask();
@@ -249,7 +233,7 @@ export function DirectiveTerminal({
   const commitTimeEdit = (minutes: number) => {
     if (!task) {
       setEditingTime(false);
-    setPeekFront(false);
+      setPeekFront(false);
       return;
     }
     const nextSec = clampDurationMinutes(minutes) * 60;
@@ -258,7 +242,7 @@ export function DirectiveTerminal({
 
     // Not started yet: only update local pre-start duration so CTA stays "开始任务"
     if (!timer) {
-      setCustomTotalOverride(nextSec === defaultTotalSec ? null : { taskId: task.id, sec: nextSec });
+      setCustomTotalOverride(nextDurationOverride(task.id, defaultTotalSec, nextSec));
       return;
     }
 
@@ -287,67 +271,60 @@ export function DirectiveTerminal({
   };
 
   const seqPadded = String(directiveSeq).padStart(3, '0');
-  const needsStartFirst = totalSec > 0 && !timer;
+  const dispatchPrimaryAction = (kind: DirectivePrimaryActionKind) => {
+    if (kind === 'skip_prep') handleSkipPrep();
+    else if (kind === 'start_fresh') handleStartFresh();
+    else if (kind === 'complete') handleCelebratedComplete();
+    else handleTimerToggle();
+  };
 
   const renderActions = (ctaText: string) => {
-    const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
-    const isCountingDown = Boolean(timer && !isPrepping && !timerView.canComplete);
+    const actions = deriveDirectiveActions({
+      hasTimer: Boolean(timer),
+      totalSec,
+      timerView,
+      completeLabel: ctaText,
+      canCancelQueueJump: isQueueJumped && Boolean(onCancelQueueJump),
+      hasDeferredTask,
+      rerollCount,
+      rerollMax,
+      nextRerollCost
+    });
     const primaryDisabled = haloBurst;
-    const primaryText = isPrepping
-      ? '立即开始'
-      : needsStartFirst
-        ? '开始任务'
-        : timerView.canComplete
-          ? ctaText
-          : timerView.running
-            ? '暂停'
-            : '继续';
-
-    const handlePrimaryClick = () => {
-      if (isPrepping) {
-        handleSkipPrep();
-      } else if (needsStartFirst) {
-        handleStartFresh();
-      } else if (timerView.canComplete) {
-        handleCelebratedComplete();
-      } else {
-        handleTimerToggle();
-      }
-    };
 
     return (
     <div className="pt-0.5 space-y-1.5">
       <button
         type="button"
         disabled={primaryDisabled}
-        onClick={handlePrimaryClick}
+        onClick={() => dispatchPrimaryAction(actions.primaryActionKind)}
         className={`btn-hud-primary ${
-          isReadyToComplete ? 'btn-hud-primary-complete' : ''
+          actions.isReadyToComplete ? 'btn-hud-primary-complete' : ''
         } w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2`}
       >
-        {isReadyToComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
-        <span>{primaryText}</span>
+        {actions.primaryIcon === 'bolt' ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
+        <span>{actions.primaryText}</span>
       </button>
 
-      {isPrepping ? (
+      {actions.secondaryActionKind === 'cancel_prep' ? (
         <button
           type="button"
           onClick={handleCancelPrep}
           disabled={haloBurst}
           className="w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 text-text-muted hover:text-text-main hover:bg-panel-sub/70"
         >
-          <span>取消</span>
+          <span>{actions.secondaryLabel}</span>
         </button>
-      ) : isCountingDown && timerView.canReset ? (
+      ) : actions.secondaryActionKind === 'reset' ? (
         <button
           type="button"
           onClick={() => { setCustomTotalOverride(null); onTimerChange(null); }}
           disabled={haloBurst}
           className="w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 text-text-muted hover:text-text-main hover:bg-panel-sub/70"
         >
-          <span>重置</span>
+          <span>{actions.secondaryLabel}</span>
         </button>
-      ) : isQueueJumped && onCancelQueueJump ? (
+      ) : actions.secondaryActionKind === 'cancel_queue_jump' ? (
         <button
           type="button"
           onClick={onCancelQueueJump}
@@ -359,26 +336,22 @@ export function DirectiveTerminal({
           }`}
         >
           <IconRefresh className="w-3.5 h-3.5" />
-          <span>{hasDeferredTask ? '插队中 · 退回原任务' : '插队中 · 结束插队'}</span>
+          <span>{actions.secondaryLabel}</span>
         </button>
       ) : (
         <button
           type="button"
           onClick={onReroll}
-          disabled={rerollExhausted || haloBurst}
+          disabled={actions.secondaryDisabled || haloBurst}
           className={`w-full min-h-[44px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-            rerollExhausted || haloBurst
+            actions.secondaryDisabled || haloBurst
               ? 'text-text-muted/60 cursor-not-allowed'
               : 'text-text-muted hover:text-text-main hover:bg-panel-sub/70'
           }`}
         >
-          {!rerollExhausted && <IconRefresh className="w-3.5 h-3.5" />}
-          <span className={rerollExhausted ? 'opacity-50' : ''}>
-            {rerollExhausted
-              ? `今日换签已用完（${rerollMax}/${rerollMax}）`
-              : nextRerollCost === 0
-                ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
-                : `换一条 · 扣 ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`}
+          {!actions.secondaryDisabled && <IconRefresh className="w-3.5 h-3.5" />}
+          <span className={actions.secondaryDisabled ? 'opacity-50' : ''}>
+            {actions.secondaryLabel}
           </span>
         </button>
       )}
@@ -435,48 +408,39 @@ export function DirectiveTerminal({
     ) : null;
 
   const renderFocusActions = () => {
-    const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
-    const isPaused = Boolean(timer && !isPrepping && !timerView.running && timerView.secondsLeft > 0);
-    const primaryText = isPrepping
-      ? '立即开始'
-      : isReadyToComplete
-        ? `确认完成 · +¥${Math.round(reward).toLocaleString('zh-CN')}`
-        : timerView.running
-          ? '暂停'
-          : '继续';
-
-    const handlePrimary = () => {
-      if (isPrepping) handleSkipPrep();
-      else if (isReadyToComplete) handleCelebratedComplete();
-      else handleTimerToggle();
-    };
+    const actions = deriveDirectiveActions({
+      hasTimer: Boolean(timer),
+      totalSec,
+      timerView,
+      completeLabel: `确认完成 · +¥${Math.round(reward).toLocaleString('zh-CN')}`
+    });
 
     return (
       <div className="pt-0.5 space-y-1.5">
         <button
           type="button"
           disabled={haloBurst}
-          onClick={handlePrimary}
+          onClick={() => dispatchPrimaryAction(actions.primaryActionKind)}
           className={`btn-hud-primary ${
-            isReadyToComplete ? 'btn-hud-primary-complete' : ''
+            actions.isReadyToComplete ? 'btn-hud-primary-complete' : ''
           } w-full py-2.5 px-4 text-sm tracking-wide flex items-center justify-center gap-2`}
         >
-          {isReadyToComplete ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
-          <span>{primaryText}</span>
+          {actions.primaryIcon === 'bolt' ? <IconBolt className="w-4 h-4" /> : <IconClock className="w-4 h-4" />}
+          <span>{actions.primaryText}</span>
         </button>
 
-        {isPrepping ? (
+        {actions.secondaryActionKind === 'cancel_prep' ? (
           <button
             type="button"
             onClick={handleCancelPrep}
             disabled={haloBurst}
             className="w-full min-h-[40px] px-3 py-1 rounded-xl text-xs font-medium transition-colors flex items-center justify-center text-text-muted hover:text-text-main hover:bg-panel-sub/70"
           >
-            取消
+            {actions.secondaryLabel}
           </button>
         ) : (
           <div className="flex items-center justify-center gap-2">
-            {isPaused && (
+            {actions.showAdjustDuration && (
               <button
                 type="button"
                 onClick={openTimeEditor}
@@ -486,7 +450,7 @@ export function DirectiveTerminal({
                 调整时长
               </button>
             )}
-            {timerView.canReset && (
+            {actions.showReset && (
               <button
                 type="button"
                 onClick={() => {
@@ -579,7 +543,7 @@ export function DirectiveTerminal({
                   <small>分钟</small>
                 </span>
                 <span className="qz-front-duration-sub">
-                  {customTotalOverride !== null ? '已临时调时 · 点开始进入翻页专注' : '点开始进入翻页专注'}
+                  {hasCustomOverride ? '已临时调时 · 点开始进入翻页专注' : '点开始进入翻页专注'}
                 </span>
               </button>
             )}

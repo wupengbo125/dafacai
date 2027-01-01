@@ -195,3 +195,237 @@ export function overrideDirectiveTimer(
     endsAt: null
   };
 }
+
+export interface DurationOverride {
+  taskId: number;
+  sec: number;
+}
+
+export interface EffectiveDuration {
+  totalSec: number;
+  hasCustomOverride: boolean;
+}
+
+export function resolveEffectiveTotalSec(
+  timer: TimerState | null,
+  taskId: number | null,
+  defaultTotalSec: number,
+  customOverride: DurationOverride | null
+): EffectiveDuration {
+  const safeDefault = Math.max(0, defaultTotalSec);
+  if (timer) {
+    return { totalSec: timer.totalSec, hasCustomOverride: false };
+  }
+  if (
+    taskId !== null &&
+    customOverride &&
+    customOverride.taskId === taskId &&
+    customOverride.sec > 0
+  ) {
+    return { totalSec: customOverride.sec, hasCustomOverride: customOverride.sec !== safeDefault };
+  }
+  return { totalSec: safeDefault, hasCustomOverride: false };
+}
+
+export function nextDurationOverride(
+  taskId: number,
+  defaultTotalSec: number,
+  nextTotalSec: number
+): DurationOverride | null {
+  const safeDefault = Math.max(0, defaultTotalSec);
+  const safeNext = Math.max(0, Math.round(nextTotalSec));
+  if (safeNext <= 0 || safeNext === safeDefault) return null;
+  return { taskId, sec: safeNext };
+}
+
+export type TimerCue =
+  | 'prep_tick'
+  | 'prep_complete_start'
+  | 'midpoint'
+  | 'countdown_tick'
+  | 'timer_done';
+
+export interface TimerCueSnapshot {
+  isPrepping: boolean;
+  prepSecondsLeft: number;
+  running: boolean;
+  secondsLeft: number;
+  totalSec: number;
+  isDone: boolean;
+}
+
+export function toTimerCueSnapshot(timerView: TimerViewModel, totalSec: number): TimerCueSnapshot {
+  return {
+    isPrepping: timerView.isPrepping,
+    prepSecondsLeft: timerView.prepSecondsLeft,
+    running: timerView.running,
+    secondsLeft: timerView.secondsLeft,
+    totalSec,
+    isDone: timerView.isDone
+  };
+}
+
+export function detectTimerCues(
+  prev: TimerCueSnapshot | null,
+  next: TimerCueSnapshot
+): TimerCue[] {
+  const cues: TimerCue[] = [];
+
+  if (next.isDone && (!prev || !prev.isDone)) {
+    cues.push('timer_done');
+  }
+
+  if (!prev) {
+    return cues;
+  }
+
+  if (next.isPrepping) {
+    if (
+      prev.isPrepping &&
+      next.prepSecondsLeft !== prev.prepSecondsLeft &&
+      next.prepSecondsLeft > 0
+    ) {
+      cues.push('prep_tick');
+    }
+    return cues;
+  }
+
+  if (prev.isPrepping && next.running) {
+    cues.push('prep_complete_start');
+  }
+
+  if (!next.running) {
+    return cues;
+  }
+
+  const prevMainSec = prev.running && !prev.isPrepping ? prev.secondsLeft : null;
+  if (didCrossMidpoint(prevMainSec, next.secondsLeft, next.totalSec)) {
+    cues.push('midpoint');
+  } else if (
+    prevMainSec !== null &&
+    next.secondsLeft !== prevMainSec &&
+    next.secondsLeft >= 1 &&
+    next.secondsLeft <= 3
+  ) {
+    cues.push('countdown_tick');
+  }
+
+  return cues;
+}
+
+export type DirectivePrimaryActionKind =
+  | 'skip_prep'
+  | 'start_fresh'
+  | 'complete'
+  | 'toggle';
+
+export type DirectiveSecondaryActionKind =
+  | 'cancel_prep'
+  | 'reset'
+  | 'cancel_queue_jump'
+  | 'reroll';
+
+export interface DirectiveActionInput {
+  hasTimer: boolean;
+  totalSec: number;
+  timerView: TimerViewModel;
+  completeLabel: string;
+  canCancelQueueJump?: boolean;
+  hasDeferredTask?: boolean;
+  rerollCount?: number;
+  rerollMax?: number;
+  nextRerollCost?: number;
+}
+
+export interface DirectiveActionState {
+  needsStartFirst: boolean;
+  isReadyToComplete: boolean;
+  isCountingDown: boolean;
+  isPaused: boolean;
+  primaryActionKind: DirectivePrimaryActionKind;
+  primaryText: string;
+  primaryIcon: 'bolt' | 'clock';
+  secondaryActionKind: DirectiveSecondaryActionKind;
+  secondaryLabel: string;
+  secondaryDisabled: boolean;
+  showAdjustDuration: boolean;
+  showReset: boolean;
+}
+
+export function deriveDirectiveActions(input: DirectiveActionInput): DirectiveActionState {
+  const {
+    hasTimer,
+    totalSec,
+    timerView,
+    completeLabel,
+    canCancelQueueJump = false,
+    hasDeferredTask = false,
+    rerollCount = 0,
+    rerollMax = 0,
+    nextRerollCost = 0
+  } = input;
+
+  const isPrepping = timerView.isPrepping;
+  const needsStartFirst = totalSec > 0 && !hasTimer;
+  const isReadyToComplete = !needsStartFirst && !isPrepping && timerView.canComplete;
+  const isCountingDown = Boolean(hasTimer && !isPrepping && !timerView.canComplete);
+  const isPaused = Boolean(hasTimer && !isPrepping && !timerView.running && timerView.secondsLeft > 0);
+  const rerollExhausted = rerollCount >= rerollMax;
+
+  const primaryActionKind: DirectivePrimaryActionKind = isPrepping
+    ? 'skip_prep'
+    : needsStartFirst
+      ? 'start_fresh'
+      : timerView.canComplete
+        ? 'complete'
+        : 'toggle';
+
+  const primaryText = isPrepping
+    ? '立即开始'
+    : needsStartFirst
+      ? '开始任务'
+      : timerView.canComplete
+        ? completeLabel
+        : timerView.running
+          ? '暂停'
+          : '继续';
+
+  let secondaryActionKind: DirectiveSecondaryActionKind;
+  let secondaryLabel: string;
+  let secondaryDisabled = false;
+
+  if (isPrepping) {
+    secondaryActionKind = 'cancel_prep';
+    secondaryLabel = '取消';
+  } else if (isCountingDown && timerView.canReset) {
+    secondaryActionKind = 'reset';
+    secondaryLabel = '重置';
+  } else if (canCancelQueueJump) {
+    secondaryActionKind = 'cancel_queue_jump';
+    secondaryLabel = hasDeferredTask ? '插队中 · 退回原任务' : '插队中 · 结束插队';
+  } else {
+    secondaryActionKind = 'reroll';
+    secondaryDisabled = rerollExhausted;
+    secondaryLabel = rerollExhausted
+      ? `今日换签已用完（${rerollMax}/${rerollMax}）`
+      : nextRerollCost === 0
+        ? `换一条 · 免费（${rerollCount}/${rerollMax}）`
+        : `换一条 · 扣 ¥${nextRerollCost}（${rerollCount}/${rerollMax}）`;
+  }
+
+  return {
+    needsStartFirst,
+    isReadyToComplete,
+    isCountingDown,
+    isPaused,
+    primaryActionKind,
+    primaryText,
+    primaryIcon: isReadyToComplete ? 'bolt' : 'clock',
+    secondaryActionKind,
+    secondaryLabel,
+    secondaryDisabled,
+    showAdjustDuration: isPaused,
+    showReset: timerView.canReset
+  };
+}
+
