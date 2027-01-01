@@ -3,7 +3,8 @@ import { createD1AccountStore, type AccountStore, type D1Database } from './acco
 import {
   b64ToBytes,
   createAccountCommands,
-  type CommandResult
+  type CommandResult,
+  type ExtractedMediaPayload
 } from './account-commands';
 
 interface Fetcher {
@@ -82,10 +83,6 @@ function parseLimit(raw: string | null, fallback: number, max: number): number {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(1, n));
 }
-
-type ExtractedMediaPayload =
-  | { ok: true; bytes: Uint8Array; declaredMime: string }
-  | { ok: false; status: number; error: string };
 
 async function extractMediaUploadPayload(request: Request): Promise<ExtractedMediaPayload> {
   const rawType = normalizeMediaMime(request.headers.get('Content-Type'));
@@ -246,11 +243,9 @@ export async function handleApiRequest(
       return json({ ok: true, spec: MEDIA_SPEC });
     }
     if (path === '/api/media' && method === 'POST') {
-      const payload = await extractMediaUploadPayload(request);
-      if (!payload.ok) {
-        return json({ error: payload.error, spec: MEDIA_SPEC }, payload.status);
-      }
-      return fromResult(await commands.uploadMedia(token, mediaBucket, payload));
+      return fromResult(
+        await commands.uploadMedia(token, mediaBucket, () => extractMediaUploadPayload(request))
+      );
     }
     const mediaMatch = path.match(/^\/api\/media\/([A-Za-z0-9._-]+)$/);
     if (mediaMatch && method === 'GET') {

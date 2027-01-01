@@ -616,4 +616,45 @@ describe('Profile update & Media validation', () => {
     );
     expect(badMime.status).toBe(415);
   });
+
+  it('rejects unauthenticated POST /api/media with 401 before parsing invalid JSON, empty multipart, or oversized Content-Length', async () => {
+    const store = createInMemoryAccountStore();
+    await seedLegacyAccount(store, token, { coins: 100, ledger: [] });
+    const fakeBucket = {
+      async get() {
+        return null;
+      },
+      async put() {}
+    };
+
+    const unauthInvalidJson = new Request('https://example.com/api/media', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{invalid-json'
+    });
+    const resJson = await handleApiRequest(unauthInvalidJson, store, fakeBucket);
+    expect(resJson.status).toBe(401);
+    expect(unauthInvalidJson.bodyUsed).toBe(false);
+
+    const emptyForm = new FormData();
+    const unauthEmptyMultipart = new Request('https://example.com/api/media', {
+      method: 'POST',
+      body: emptyForm
+    });
+    const resMultipart = await handleApiRequest(unauthEmptyMultipart, store, fakeBucket);
+    expect(resMultipart.status).toBe(401);
+    expect(unauthEmptyMultipart.bodyUsed).toBe(false);
+
+    const unauthOversized = new Request('https://example.com/api/media', {
+      method: 'POST',
+      headers: {
+        'content-type': 'image/png',
+        'content-length': String(100 * 1024 * 1024)
+      },
+      body: new Uint8Array([1, 2, 3])
+    });
+    const resOversized = await handleApiRequest(unauthOversized, store, fakeBucket);
+    expect(resOversized.status).toBe(401);
+    expect(unauthOversized.bodyUsed).toBe(false);
+  });
 });

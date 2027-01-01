@@ -74,6 +74,10 @@ export interface MediaBucketPort {
   ): Promise<unknown>;
 }
 
+export type ExtractedMediaPayload =
+  | { ok: true; bytes: Uint8Array; declaredMime: string }
+  | { ok: false; status: number; error: string };
+
 interface AuthedAccount {
   hash: string;
   state: Record<string, unknown>;
@@ -538,7 +542,7 @@ export interface AccountCommands {
   uploadMedia(
     token: string,
     bucket: MediaBucketPort | undefined,
-    payload: { bytes: Uint8Array; declaredMime: string }
+    extractPayload: () => Promise<ExtractedMediaPayload>
   ): Promise<CommandResult>;
 }
 
@@ -1310,10 +1314,14 @@ export function createAccountCommands(store: AccountStore): AccountCommands {
       });
     },
 
-    uploadMedia(token, bucket, payload) {
+    uploadMedia(token, bucket, extractPayload) {
       return withAuthedAccount(token, async (account) => {
         if (!bucket) {
           return fail('尚未开通对象存储，请先贴媒体链接', 503, { spec: MEDIA_SPEC });
+        }
+        const payload = await extractPayload();
+        if (!payload.ok) {
+          return fail(payload.error, payload.status, { spec: MEDIA_SPEC });
         }
         const check = validateMediaUpload({ bytes: payload.bytes, mime: payload.declaredMime });
         if (!check.ok) {
