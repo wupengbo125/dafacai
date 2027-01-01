@@ -860,6 +860,18 @@ export function HostSystemApp() {
     return null;
   };
 
+  const handleChangePassword = async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<string | null> => {
+    const err = await (syncRef.current?.changePassword(currentPassword, newPassword) ??
+      Promise.resolve('同步尚未就绪'));
+    if (err) return err;
+    SoundFX.ding();
+    pushToast('密码已修改', 'ok');
+    return null;
+  };
+
   const handleResetApiToken = async (): Promise<string | null> => {
     const err = await (syncRef.current?.resetApiToken() ?? Promise.resolve('同步尚未就绪'));
     if (err) return err;
@@ -1164,6 +1176,7 @@ export function HostSystemApp() {
             onImportFile={handleImportFile}
             onResetAll={handleResetAll}
             onBindCredentials={handleBindCredentials}
+            onChangePassword={handleChangePassword}
             onDeleteAccount={handleDeleteAccount}
             onNotify={pushToast}
             onLogout={() =>

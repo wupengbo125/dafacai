@@ -269,6 +269,106 @@ describe('Auth lifecycle (register, login, bind, reset-token, delete-account)', 
     const loginData = (await loginRes.json()) as { state: { coins: number } };
     expect(loginData.state.coins).toBe(777);
   });
+
+  it('changes password with validation and keeps the existing session token valid', async () => {
+    const store = createInMemoryAccountStore();
+
+    // Legacy account without password -> 400
+    const legacyToken = 'legacyNoPassToken1234567890';
+    await seedLegacyAccount(store, legacyToken, { coins: 10, ledger: [] });
+    const legacyRes = await handleApiRequest(
+      makeAuthedRequest('/api/auth/change-password', {
+        method: 'POST',
+        token: legacyToken,
+        body: { currentPassword: 'oldpassword', newPassword: 'newpassword1' }
+      }),
+      store
+    );
+    expect(legacyRes.status).toBe(400);
+
+    // Register normal account
+    const regRes = await handleApiRequest(
+      makeAuthedRequest('/api/auth/register', {
+        method: 'POST',
+        body: { username: '改密测试', password: 'oldpassword', state: { coins: 55, ledger: [] } }
+      }),
+      store
+    );
+    expect(regRes.status).toBe(201);
+    const { sessionToken } = (await regRes.json()) as { sessionToken: string };
+
+    // Wrong current password -> 401
+    const wrongCur = await handleApiRequest(
+      makeAuthedRequest('/api/auth/change-password', {
+        method: 'POST',
+        token: sessionToken,
+        body: { currentPassword: 'wrongpassword', newPassword: 'newpassword1' }
+      }),
+      store
+    );
+    expect(wrongCur.status).toBe(401);
+
+    // Too-short new password -> 400
+    const shortNew = await handleApiRequest(
+      makeAuthedRequest('/api/auth/change-password', {
+        method: 'POST',
+        token: sessionToken,
+        body: { currentPassword: 'oldpassword', newPassword: '123' }
+      }),
+      store
+    );
+    expect(shortNew.status).toBe(400);
+
+    // Same password as current -> 400
+    const sameNew = await handleApiRequest(
+      makeAuthedRequest('/api/auth/change-password', {
+        method: 'POST',
+        token: sessionToken,
+        body: { currentPassword: 'oldpassword', newPassword: 'oldpassword' }
+      }),
+      store
+    );
+    expect(sameNew.status).toBe(400);
+
+    // Valid change -> 200 { ok: true }
+    const okRes = await handleApiRequest(
+      makeAuthedRequest('/api/auth/change-password', {
+        method: 'POST',
+        token: sessionToken,
+        body: { currentPassword: 'oldpassword', newPassword: 'newpassword1' }
+      }),
+      store
+    );
+    expect(okRes.status).toBe(200);
+    expect(await okRes.json()).toEqual({ ok: true });
+
+    // Old password login fails (401)
+    const oldLogin = await handleApiRequest(
+      makeAuthedRequest('/api/auth/login', {
+        method: 'POST',
+        body: { username: '改密测试', password: 'oldpassword' }
+      }),
+      store
+    );
+    expect(oldLogin.status).toBe(401);
+
+    // New password login succeeds (200)
+    const newLogin = await handleApiRequest(
+      makeAuthedRequest('/api/auth/login', {
+        method: 'POST',
+        body: { username: '改密测试', password: 'newpassword1' }
+      }),
+      store
+    );
+    expect(newLogin.status).toBe(200);
+
+    // Existing session token still works
+    const stateRes = await handleApiRequest(
+      makeAuthedRequest('/api/state', { token: sessionToken }),
+      store
+    );
+    expect(stateRes.status).toBe(200);
+  });
 });
 
 describe('State GET/PUT and Summary', () => {

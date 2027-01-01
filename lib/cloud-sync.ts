@@ -262,6 +262,34 @@ export async function apiBindCredentials(
   }
 }
 
+export interface ChangePasswordApiResult {
+  ok: boolean;
+  error?: string;
+}
+
+export async function apiChangePassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<ChangePasswordApiResult> {
+  try {
+    const { status, data } = await requestJson('/api/auth/change-password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    if (status >= 200 && status < 300 && data.ok) {
+      return { ok: true };
+    }
+    return { ok: false, error: String(data.error || '修改密码失败，请稍后重试') };
+  } catch {
+    return { ok: false, error: '网络连接失败，请稍后重试' };
+  }
+}
+
 export interface ResetApiTokenApiResult {
   ok: boolean;
   error?: string;

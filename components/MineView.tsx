@@ -62,6 +62,7 @@ export interface MineViewProps {
   onImportFile: (file: File) => void;
   onResetAll: () => void;
   onBindCredentials?: (username: string, password: string) => Promise<string | null>;
+  onChangePassword?: (currentPassword: string, newPassword: string) => Promise<string | null>;
   onDeleteAccount?: (payload: { password?: string; confirm?: string }) => Promise<string | null>;
   onLogout: () => void;
   onNotify?: (msg: string, type: 'ok' | 'warn' | 'info') => void;
@@ -96,6 +97,7 @@ export function MineView({
   onImportFile,
   onResetAll,
   onBindCredentials,
+  onChangePassword,
   onDeleteAccount,
   onLogout,
   onNotify
@@ -113,6 +115,11 @@ export function MineView({
   const [bindPass, setBindPass] = useState('');
   const [bindBusy, setBindBusy] = useState(false);
   const [bindErr, setBindErr] = useState('');
+  const [currentPass, setCurrentPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [changePassBusy, setChangePassBusy] = useState(false);
+  const [changePassErr, setChangePassErr] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteInput, setDeleteInput] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -717,6 +724,94 @@ export function MineView({
                   className="btn-hud-primary w-full min-h-[42px] py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   {bindBusy ? '保存中…' : '保存设置'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* 5.6 修改密码（已设置用户名+密码的账号显示） */}
+        {username && onChangePassword && (
+          <div className="qz-counter-card">
+            <button
+              type="button"
+              aria-expanded={openSection === 'account'}
+              onClick={() => toggleSection('account')}
+              className="w-full flex items-center justify-between gap-3 px-4 min-h-[52px] text-left hover:bg-panel-sub/60 active:bg-panel-sub transition"
+            >
+              <span className="qz-counter-title">修改密码</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[12px] text-text-muted truncate">{username}</span>
+                {chevron(openSection === 'account')}
+              </div>
+            </button>
+
+            {openSection === 'account' && (
+              <form
+                className="px-4 pb-4 pt-3 space-y-2.5 border-t border-line"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (changePassBusy) return;
+                  if (!currentPass || !newPass || !confirmPass) {
+                    setChangePassErr('请完整填写原密码和新密码');
+                    return;
+                  }
+                  if (newPass.length < 6 || newPass.length > 64) {
+                    setChangePassErr('密码需为 6–64 位，自己记得住就行');
+                    return;
+                  }
+                  if (newPass !== confirmPass) {
+                    setChangePassErr('两次输入的新密码不一致');
+                    return;
+                  }
+                  setChangePassErr('');
+                  setChangePassBusy(true);
+                  const err = await onChangePassword(currentPass, newPass);
+                  setChangePassBusy(false);
+                  if (err) {
+                    setChangePassErr(err);
+                  } else {
+                    setCurrentPass('');
+                    setNewPass('');
+                    setConfirmPass('');
+                    setOpenSection(null);
+                  }
+                }}
+              >
+                <p className="text-[12px] text-text-muted leading-relaxed">
+                  修改后当前设备保持登录，下次请使用新密码登录。
+                </p>
+                <input
+                  type="password"
+                  value={currentPass}
+                  onChange={(e) => setCurrentPass(e.target.value)}
+                  placeholder="当前密码"
+                  autoComplete="current-password"
+                  className="input-hud w-full text-sm"
+                />
+                <input
+                  type="password"
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="新密码（6–64 位）"
+                  autoComplete="new-password"
+                  className="input-hud w-full text-sm"
+                />
+                <input
+                  type="password"
+                  value={confirmPass}
+                  onChange={(e) => setConfirmPass(e.target.value)}
+                  placeholder="确认新密码"
+                  autoComplete="new-password"
+                  className="input-hud w-full text-sm"
+                />
+                {changePassErr && <p className="text-[12px] text-negative">{changePassErr}</p>}
+                <button
+                  type="submit"
+                  disabled={changePassBusy || !currentPass || !newPass || !confirmPass}
+                  className="btn-hud-primary w-full min-h-[42px] py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {changePassBusy ? '修改中…' : '确认修改'}
                 </button>
               </form>
             )}

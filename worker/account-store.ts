@@ -59,6 +59,7 @@ export interface AccountStore {
     username: string,
     passwordHash: string
   ) => Promise<void>;
+  updatePassword: (tokenHash: string, passwordHash: string) => Promise<void>;
   setLegacyTokenDisabled: (tokenHash: string) => Promise<void>;
   createSession: (sessionHash: string, accountHash: string, now: number) => Promise<void>;
   findSessionAccountHash: (sessionHash: string) => Promise<string | null>;
@@ -237,6 +238,13 @@ export function createD1AccountStore(db: D1Database): AccountStore {
           'UPDATE host_accounts SET username = ?, username_lower = ?, password_hash = ? WHERE token_hash = ?'
         )
         .bind(username, username.toLowerCase(), passwordHash, tokenHash)
+        .run();
+    },
+
+    async updatePassword(tokenHash: string, passwordHash: string) {
+      await db
+        .prepare('UPDATE host_accounts SET password_hash = ?, updated_at = ? WHERE token_hash = ?')
+        .bind(passwordHash, Date.now(), tokenHash)
         .run();
     },
 
@@ -440,6 +448,14 @@ export function createInMemoryAccountStore(): AccountStore & {
       if (existing) {
         existing.username = username;
         existing.passwordHash = passwordHash;
+      }
+    },
+
+    async updatePassword(tokenHash: string, passwordHash: string) {
+      const existing = accounts.get(tokenHash);
+      if (existing) {
+        existing.passwordHash = passwordHash;
+        existing.updatedAt = Date.now();
       }
     },
 

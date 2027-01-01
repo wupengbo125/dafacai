@@ -52,6 +52,7 @@ function makeHarness(opts: {
     fetchState: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
     pushState: vi.fn(async () => ({ ok: true, updatedAt: now })),
     bindCredentials: vi.fn(async (_tok: string, u: string) => ({ ok: true, username: u })),
+    changePassword: vi.fn(async () => ({ ok: true })),
     resetApiToken: vi.fn(async () => ({ ok: true, sessionToken: 'R'.repeat(28) })),
     deleteAccount: vi.fn(async () => ({ ok: true })),
     fetchPublicTasks: vi.fn(async () => ({ ok: true, tasks: [] })),
@@ -532,6 +533,34 @@ describe('SyncCoordinator ports & adapters', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('changePassword guards unauthenticated calls, delegates with token, and passes through errors', async () => {
+    const unauth = makeHarness();
+    expect(await unauth.coordinator.changePassword('oldpass', 'newpass1')).toBe('请先登录');
+    expect(unauth.remote.changePassword).not.toHaveBeenCalled();
+
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const changeMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: '原密码不正确' })
+      .mockResolvedValueOnce({ ok: true });
+
+    const authed = makeHarness({
+      savedToken: 'K'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+        changePassword: changeMock
+      }
+    });
+
+    await authed.coordinator.hydrate();
+    expect(await authed.coordinator.changePassword('badpass', 'newpass1')).toBe('原密码不正确');
+    expect(changeMock).toHaveBeenCalledWith('K'.repeat(28), 'badpass', 'newpass1');
+    expect(await authed.coordinator.changePassword('oldpass', 'newpass1')).toBeNull();
+    expect(changeMock).toHaveBeenCalledWith('K'.repeat(28), 'oldpass', 'newpass1');
+    expect(authed.getToken()).toBe('K'.repeat(28));
   });
 
   it('resetApiToken updates session token cleanly', async () => {

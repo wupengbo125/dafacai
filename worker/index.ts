@@ -218,6 +218,9 @@ export async function handleApiRequest(
     if (path === '/api/auth/bind' && method === 'POST') {
       return fromResult(await commands.bindCredentials(token, await readJsonBody(request)));
     }
+    if (path === '/api/auth/change-password' && method === 'POST') {
+      return fromResult(await commands.changePassword(token, await readJsonBody(request)));
+    }
     if (path === '/api/auth/reset-token' && method === 'POST') {
       return fromResult(await commands.resetToken(token));
     }

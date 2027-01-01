@@ -1,5 +1,6 @@
 import {
   apiBindCredentials,
+  apiChangePassword,
   apiDeleteAccount,
   apiFetchPublicTasks,
   apiFetchState,
@@ -15,6 +16,7 @@ import {
   saveToken,
   saveUsername,
   type BindCredentialsApiResult,
+  type ChangePasswordApiResult,
   type DeleteAccountApiResult,
   type MediaUploadApiResult,
   type PublicTasksApiResult,
@@ -65,6 +67,11 @@ export interface CloudRemoteAdapter {
     username: string,
     password: string
   ) => Promise<BindCredentialsApiResult>;
+  changePassword: (
+    token: string,
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<ChangePasswordApiResult>;
   resetApiToken: (token: string) => Promise<ResetApiTokenApiResult>;
   deleteAccount: (
     token: string,
@@ -118,6 +125,7 @@ export interface SyncCoordinator {
   login: (username: string, password: string) => Promise<string | null>;
   loginLegacy: (token: string) => Promise<string | null>;
   bindCredentials: (username: string, password: string) => Promise<string | null>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<string | null>;
   resetApiToken: () => Promise<string | null>;
   deleteAccount: (payload: { password?: string; confirm?: string }) => Promise<string | null>;
   refreshPublicTasks: () => Promise<PublicTasksApiResult>;
@@ -157,6 +165,7 @@ export function createBrowserSyncPorts(): SyncPorts {
       fetchState: apiFetchState,
       pushState: apiPushState,
       bindCredentials: apiBindCredentials,
+      changePassword: apiChangePassword,
       resetApiToken: apiResetApiToken,
       deleteAccount: apiDeleteAccount,
       fetchPublicTasks: apiFetchPublicTasks,
@@ -520,6 +529,18 @@ export function createSyncCoordinator(
     return null;
   };
 
+  const changePassword = async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<string | null> => {
+    if (!token) return '请先登录';
+    const epoch = sessionEpoch;
+    const res = await ports.remote.changePassword(token, currentPassword, newPassword);
+    if (disposed || epoch !== sessionEpoch) return null;
+    if (!res.ok) return res.error || '修改密码失败，请稍后重试';
+    return null;
+  };
+
   const resetApiToken = async (): Promise<string | null> => {
     if (!token) return '请先登录';
     const epoch = sessionEpoch;
@@ -598,6 +619,7 @@ export function createSyncCoordinator(
     login,
     loginLegacy,
     bindCredentials,
+    changePassword,
     resetApiToken,
     deleteAccount,
     refreshPublicTasks,

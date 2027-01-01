@@ -123,6 +123,13 @@ function randomToken(length = 40): string {
   return out;
 }
 
+function validatePassword(password: string): string | null {
+  if (password.length < 6 || password.length > 64) {
+    return '密码需为 6–64 位，自己记得住就行';
+  }
+  return null;
+}
+
 function validateCredentials(
   username: string,
   password: string
@@ -131,8 +138,9 @@ function validateCredentials(
   if (!USERNAME_RE.test(name)) {
     return { error: '用户名需为 2–20 位中文、字母、数字或下划线', username: name };
   }
-  if (password.length < 6 || password.length > 64) {
-    return { error: '密码需为 6–64 位，自己记得住就行', username: name };
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    return { error: passwordError, username: name };
   }
   return { username: name };
 }
@@ -487,6 +495,7 @@ export interface AccountCommands {
   registerAccount(body: Record<string, unknown> | null): Promise<CommandResult>;
   loginAccount(body: Record<string, unknown> | null): Promise<CommandResult>;
   bindCredentials(token: string, body: Record<string, unknown> | null): Promise<CommandResult>;
+  changePassword(token: string, body: Record<string, unknown> | null): Promise<CommandResult>;
   resetToken(token: string): Promise<CommandResult>;
   deleteAccount(token: string, body: Record<string, unknown> | null): Promise<CommandResult>;
 
@@ -717,6 +726,33 @@ export function createAccountCommands(store: AccountStore): AccountCommands {
           return fail('这个用户名已被占用，换一个试试', 409);
         }
         return ok({ ok: true, username });
+      });
+    },
+
+    changePassword(token, body) {
+      return withAuthedAccount(token, async (account) => {
+        if (!account.passwordHash) {
+          return fail('当前账号尚未设置密码，请先设置用户名和密码', 400);
+        }
+        const currentPassword =
+          typeof body?.currentPassword === 'string' ? body.currentPassword : '';
+        if (!currentPassword) {
+          return fail('请输入原密码', 400);
+        }
+        const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : '';
+        const newPasswordError = validatePassword(newPassword);
+        if (newPasswordError) {
+          return fail(newPasswordError, 400);
+        }
+        if (!(await verifyPassword(currentPassword, account.passwordHash))) {
+          return fail('原密码不正确', 401);
+        }
+        if (newPassword === currentPassword) {
+          return fail('新密码不能与原密码相同', 400);
+        }
+        const newHash = await hashPassword(newPassword);
+        await store.updatePassword(account.hash, newHash);
+        return ok({ ok: true });
       });
     },
 
