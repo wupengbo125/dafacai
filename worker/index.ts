@@ -55,6 +55,13 @@ import {
   type TaskMedia
 } from '../lib/host-domain';
 import {
+  MAX_MEDIA_BYTES,
+  MEDIA_ERRORS,
+  MEDIA_SPEC,
+  normalizeMediaMime,
+  validateMediaUpload
+} from '../lib/assets';
+import {
   createD1AccountStore,
   type AccountStore,
   type D1Database
@@ -88,85 +95,65 @@ export interface Env {
   MEDIA_BUCKET?: R2BucketLike;
 }
 
-const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
-// Demos are animated images only (GIF / animated WebP); video uploads are rejected.
-const ALLOWED_MEDIA_MIME: Record<string, { ext: string; kind: 'image' }> = {
-  'image/gif': { ext: 'gif', kind: 'image' },
-  'image/webp': { ext: 'webp', kind: 'image' },
-  'image/png': { ext: 'png', kind: 'image' },
-  'image/jpeg': { ext: 'jpg', kind: 'image' }
-};
+type ExtractedMediaPayload =
+  | { ok: true; bytes: Uint8Array; declaredMime: string }
+  | { ok: false; status: number; error: string };
 
-const MEDIA_SPEC = {
-  acceptedMimeTypes: ['image/webp', 'image/gif', 'image/png', 'image/jpeg'],
-  recommendedFormat: 'image/webp',
-  maxBytes: MAX_MEDIA_BYTES,
-  maxMB: 2,
-  recommendedWidth: 640,
-  recommendedHeight: 400,
-  aspectRatio: '16:10',
-  recommendedFps: '10-15',
-  recommendedDurationSec: '1.5-4',
-  loop: true,
-  background: 'transparent',
-  displayContainer: {
-    cardMaxWidthPx: 300,
-    cardHeightPx: '100-140',
-    listThumbPx: '44x44',
-    fit: 'contain'
-  },
-  uploadModes: [
-    'raw binary body with Content-Type: image/webp or image/gif',
-    'multipart/form-data with field "file"',
-    'application/json with { contentType, base64 } or { dataUrl }'
-  ]
-};
+async function extractMediaUploadPayload(request: Request): Promise<ExtractedMediaPayload> {
+  const rawType = normalizeMediaMime(request.headers.get('Content-Type'));
 
-function sniffAnimatedImageMime(bytes: Uint8Array): 'image/gif' | 'image/webp' | 'image/png' | 'image/jpeg' | null {
-  if (bytes.length >= 6) {
-    // GIF87a or GIF89a
-    if (
-      bytes[0] === 0x47 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x38 &&
-      (bytes[4] === 0x37 || bytes[4] === 0x39) &&
-      bytes[5] === 0x61
-    ) {
-      return 'image/gif';
+  if (rawType === 'multipart/form-data') {
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return { ok: false, status: 400, error: '无法解析 multipart/form-data' };
+    }
+    const fileEntry = form.get('file') ?? form.get('media');
+    if (!fileEntry || typeof fileEntry === 'string') {
+      return { ok: false, status: 400, error: MEDIA_ERRORS.missingMultipartFile };
+    }
+    return {
+      ok: true,
+      bytes: new Uint8Array(await fileEntry.arrayBuffer()),
+      declaredMime: fileEntry.type || ''
+    };
+  }
+
+  if (rawType === 'application/json') {
+    const body = await readJsonBody(request);
+    if (!body) {
+      return { ok: false, status: 400, error: 'JSON 请求体无效' };
+    }
+    let b64 = typeof body.base64 === 'string' ? body.base64.trim() : '';
+    let declaredMime = typeof body.contentType === 'string' ? body.contentType : '';
+    if (typeof body.dataUrl === 'string' && body.dataUrl.trim()) {
+      const m = body.dataUrl.trim().match(/^data:([^;,]+);base64,(.+)$/i);
+      if (!m) {
+        return { ok: false, status: 400, error: MEDIA_ERRORS.invalidDataUrl };
+      }
+      declaredMime = m[1];
+      b64 = m[2].trim();
+    }
+    if (!b64) {
+      return { ok: false, status: 400, error: '请提供 base64 或 dataUrl 字段' };
+    }
+    try {
+      return { ok: true, bytes: b64ToBytes(b64.replace(/\s+/g, '')), declaredMime };
+    } catch {
+      return { ok: false, status: 400, error: 'base64 解码失败' };
     }
   }
-  if (bytes.length >= 12) {
-    // RIFF....WEBP
-    if (
-      bytes[0] === 0x52 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x46 &&
-      bytes[8] === 0x57 &&
-      bytes[9] === 0x45 &&
-      bytes[10] === 0x42 &&
-      bytes[11] === 0x50
-    ) {
-      return 'image/webp';
-    }
+
+  const lenHeader = Number(request.headers.get('Content-Length') || '0');
+  if (lenHeader > MAX_MEDIA_BYTES) {
+    return { ok: false, status: 413, error: MEDIA_ERRORS.tooLarge };
   }
-  if (bytes.length >= 8) {
-    // PNG
-    if (
-      bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
-      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
-    ) {
-      return 'image/png';
-    }
-  }
-  if (bytes.length >= 3) {
-    // JPEG
-    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-      return 'image/jpeg';
-    }
-  }
-  return null;
+  return {
+    ok: true,
+    bytes: new Uint8Array(await request.arrayBuffer()),
+    declaredMime: rawType
+  };
 }
 
 function parseTaskInputFromApi(
@@ -871,86 +858,25 @@ export default {
         if (!env.MEDIA_BUCKET) {
           return json({ error: '尚未开通对象存储，请先贴媒体链接', spec: MEDIA_SPEC }, 503);
         }
-        const rawType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-        let resolvedMime = '';
-        let bytes: Uint8Array | null = null;
-
-        if (rawType === 'multipart/form-data') {
-          let form: FormData;
-          try {
-            form = await request.formData();
-          } catch {
-            return json({ error: '无法解析 multipart/form-data', spec: MEDIA_SPEC }, 400);
-          }
-          const fileEntry = form.get('file') ?? form.get('media');
-          if (!fileEntry || typeof fileEntry === 'string') {
-            return json({ error: 'multipart/form-data 需包含名为 file 的动图文件字段', spec: MEDIA_SPEC }, 400);
-          }
-          const arr = new Uint8Array(await fileEntry.arrayBuffer());
-          bytes = arr;
-          const fileType = (fileEntry.type || '').split(';')[0].trim().toLowerCase();
-          resolvedMime = ALLOWED_MEDIA_MIME[fileType] ? fileType : (sniffAnimatedImageMime(arr) ?? '');
-        } else if (rawType === 'application/json') {
-          const body = await readJsonBody(request);
-          if (!body) {
-            return json({ error: 'JSON 请求体无效', spec: MEDIA_SPEC }, 400);
-          }
-          let b64 = typeof body.base64 === 'string' ? body.base64.trim() : '';
-          let declaredMime = typeof body.contentType === 'string' ? body.contentType.split(';')[0].trim().toLowerCase() : '';
-          if (typeof body.dataUrl === 'string' && body.dataUrl.trim()) {
-            const m = body.dataUrl.trim().match(/^data:([^;,]+);base64,(.+)$/i);
-            if (!m) {
-              return json({ error: 'dataUrl 格式无效，应为 data:image/webp;base64,... 或 data:image/gif;base64,...', spec: MEDIA_SPEC }, 400);
-            }
-            declaredMime = m[1].trim().toLowerCase();
-            b64 = m[2].trim();
-          }
-          if (!b64) {
-            return json({ error: '请提供 base64 或 dataUrl 字段', spec: MEDIA_SPEC }, 400);
-          }
-          try {
-            bytes = b64ToBytes(b64.replace(/\s+/g, ''));
-          } catch {
-            return json({ error: 'base64 解码失败', spec: MEDIA_SPEC }, 400);
-          }
-          resolvedMime = ALLOWED_MEDIA_MIME[declaredMime] ? declaredMime : (sniffAnimatedImageMime(bytes) ?? '');
-        } else {
-          const lenHeader = Number(request.headers.get('Content-Length') || '0');
-          if (lenHeader > MAX_MEDIA_BYTES) {
-            return json({ error: '动图不能超过 2MB，建议 640×400（16:10）', spec: MEDIA_SPEC }, 413);
-          }
-          const arr = new Uint8Array(await request.arrayBuffer());
-          bytes = arr;
-          resolvedMime = ALLOWED_MEDIA_MIME[rawType] ? rawType : (sniffAnimatedImageMime(arr) ?? '');
+        const payload = await extractMediaUploadPayload(request);
+        if (!payload.ok) {
+          return json({ error: payload.error, spec: MEDIA_SPEC }, payload.status);
         }
-
-        const meta = ALLOWED_MEDIA_MIME[resolvedMime];
-        if (!meta) {
-          return json(
-            {
-              error: '只接受动图：GIF 或动画 WebP，不接受视频。建议 640×400（16:10）、透明底、≤2MB',
-              spec: MEDIA_SPEC
-            },
-            415
-          );
+        const check = validateMediaUpload({ bytes: payload.bytes, mime: payload.declaredMime });
+        if (!check.ok) {
+          return json({ error: check.error, spec: MEDIA_SPEC }, check.status);
         }
-        if (!bytes || bytes.byteLength === 0) {
-          return json({ error: '文件内容为空', spec: MEDIA_SPEC }, 400);
-        }
-        if (bytes.byteLength > MAX_MEDIA_BYTES) {
-          return json({ error: '动图不能超过 2MB，建议 640×400（16:10）', spec: MEDIA_SPEC }, 413);
-        }
-        const key = `${loaded.account.hash.slice(0, 12)}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${meta.ext}`;
-        await env.MEDIA_BUCKET.put(key, bytes, {
-          httpMetadata: { contentType: resolvedMime }
+        const key = `${loaded.account.hash.slice(0, 12)}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${check.ext}`;
+        await env.MEDIA_BUCKET.put(key, payload.bytes, {
+          httpMetadata: { contentType: check.mime }
         });
         return json(
           {
             ok: true,
             url: `/api/media/${key}`,
-            kind: meta.kind,
-            mimeType: resolvedMime,
-            bytes: bytes.byteLength,
+            kind: check.kind,
+            mimeType: check.mime,
+            bytes: payload.bytes.byteLength,
             spec: MEDIA_SPEC
           },
           201

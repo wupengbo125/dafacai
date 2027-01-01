@@ -1,4 +1,5 @@
 import type { HostState, PublicTaskRecord } from '@/lib/host-data';
+import { validateMediaUpload } from './assets';
 
 export const TOKEN_STORAGE_KEY = 'host_system_auth_token_v1';
 export const TOKEN_COOKIE_NAME = 'host_sys_token';
@@ -362,8 +363,6 @@ export async function apiFetchPublicTasks(token?: string | null): Promise<Public
   }
 }
 
-export const MAX_MEDIA_UPLOAD_BYTES = 2 * 1024 * 1024;
-
 export interface MediaUploadApiResult {
   ok: boolean;
   status?: number;
@@ -373,11 +372,9 @@ export interface MediaUploadApiResult {
 }
 
 export async function apiUploadMedia(token: string, file: File): Promise<MediaUploadApiResult> {
-  if (!['image/gif', 'image/webp', 'image/png', 'image/jpeg'].includes(file.type)) {
-    return { ok: false, status: 415, error: '只支持图片或动图（GIF / WebP / PNG / JPG），≤2MB' };
-  }
-  if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
-    return { ok: false, status: 413, error: '动图不能超过 2MB，建议 640×400（16:10）' };
+  const check = validateMediaUpload({ mime: file.type, size: file.size });
+  if (!check.ok) {
+    return { ok: false, status: check.status, error: check.error };
   }
   try {
     const res = await fetch('/api/media', {

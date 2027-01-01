@@ -3,11 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TaskMedia } from '@/lib/host-data';
 import { IconLink, IconPlay, IconVolume, IconVolumeOff } from '@/components/Icons';
-import { useResolvedMediaUrl } from '@/lib/assets';
-
-export function isBuiltinTaskDemoUrl(url?: string | null): boolean {
-  return Boolean(url && url.startsWith('/task-demos/'));
-}
+import { isBuiltinTaskDemoUrl, useResolvedMediaUrl } from '@/lib/assets';
 
 interface TaskMediaStageProps {
   media: TaskMedia;

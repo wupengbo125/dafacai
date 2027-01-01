@@ -41,8 +41,8 @@ import {
 } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { BottomSheet } from '@/components/BottomSheet';
-import { TaskMediaStage, isBuiltinTaskDemoUrl } from '@/components/TaskMediaStage';
-import { useResolvedMediaUrl } from '@/lib/assets';
+import { TaskMediaStage } from '@/components/TaskMediaStage';
+import { isBuiltinTaskDemoUrl, useResolvedMediaUrl } from '@/lib/assets';
 
 export interface TaskFormPayload {
   title: string;
