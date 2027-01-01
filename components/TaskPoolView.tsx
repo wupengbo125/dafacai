@@ -1425,7 +1425,7 @@ export function TaskPoolView({
                                 aria-label="当前执行"
                                 className="inline-flex items-center justify-center shrink-0 text-glow"
                               >
-                                <IconPlay className="w-3 h-3" />
+                                <IconPause className="w-3 h-3" strokeWidth={2.3} />
                               </span>
                             )}
                             {isDeferred && (
@@ -1434,7 +1434,7 @@ export function TaskPoolView({
                                 aria-label="已暂存"
                                 className="inline-flex items-center justify-center shrink-0 text-text-muted"
                               >
-                                <IconPause className="w-3 h-3" strokeWidth={2.3} />
+                                <IconPlay className="w-3 h-3" />
                               </span>
                             )}
                           </div>
