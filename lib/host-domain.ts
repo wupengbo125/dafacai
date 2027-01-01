@@ -262,13 +262,13 @@ export const DEFAULT_TASKS: TaskItem[] = [
   },
   {
     id: 2,
-    title: '站桩 20 分钟（含完整收功）',
+    title: '站桩',
     desc: '姿势松沉，结束搓手浴面收功。',
-    minutes: 20,
+    minutes: 10,
     ratePerMin: 5,
-    coins: 100,
+    coins: 50,
     startTime: '06:00',
-    endTime: '12:00',
+    endTime: '20:00',
     weekdays: [...ALL_WEEKDAYS],
     repeatMode: 'multi',
     minIntervalMinutes: 1200,
@@ -2297,18 +2297,56 @@ export function addTask(state: HostState, payload: TaskInput): HostState {
   };
 }
 
+export function hasTaskInputChanged(task: TaskItem, patch: TaskInput): boolean {
+  const prevWindows = getTaskTimeWindows(task);
+  const nextWindows =
+    patch.timeWindows && patch.timeWindows.length > 0
+      ? patch.timeWindows
+      : [{ startTime: patch.startTime, endTime: patch.endTime }];
+  const prevWeekdays = task.weekdays && task.weekdays.length > 0 ? task.weekdays : ALL_WEEKDAYS;
+  const nextWeekdays = patch.weekdays && patch.weekdays.length > 0 ? patch.weekdays : ALL_WEEKDAYS;
+  const prevMinInterval = getTaskMinIntervalMinutes(task);
+  const nextMinInterval = Math.max(0, patch.minIntervalMinutes);
+  const prevSkipLunch = Boolean(task.skipLunchBreak);
+  const nextSkipLunch =
+    patch.skipLunchBreak === undefined ? prevSkipLunch : Boolean(patch.skipLunchBreak);
+  const prevMedia = task.media ? normalizeTaskMedia(task.media) : undefined;
+  const nextMedia =
+    patch.media === undefined
+      ? prevMedia
+      : patch.media === null
+        ? undefined
+        : normalizeTaskMedia(patch.media);
+
+  return (
+    task.title.trim() !== patch.title.trim() ||
+    (task.desc ?? '').trim() !== (patch.desc ?? '').trim() ||
+    task.minutes !== patch.minutes ||
+    task.ratePerMin !== patch.ratePerMin ||
+    !sameTimeWindows(prevWindows, nextWindows) ||
+    !sameNumbers(prevWeekdays, nextWeekdays) ||
+    prevMinInterval !== nextMinInterval ||
+    prevSkipLunch !== nextSkipLunch ||
+    (prevMedia?.url ?? '') !== (nextMedia?.url ?? '') ||
+    (prevMedia?.kind ?? '') !== (nextMedia?.kind ?? '')
+  );
+}
+
 export function editTask(state: HostState, id: number, patch: TaskInput): HostState {
+  const prevTask = state.tasks.find((t) => t.id === id);
+  if (!prevTask || !hasTaskInputChanged(prevTask, patch)) {
+    return state;
+  }
   const coins = calcTaskReward(patch.ratePerMin, patch.minutes);
   const minIntervalMinutes = Math.max(0, patch.minIntervalMinutes);
   const repeatMode: RepeatMode = minIntervalMinutes < 1440 ? 'multi' : 'once';
   const nextTotalSec = Math.max(0, patch.minutes * 60);
-  const prevTask = state.tasks.find((t) => t.id === id);
-  const prevTitleKey = prevTask?.title.trim() ?? '';
+  const prevTitleKey = prevTask.title.trim();
   const isPrevTitleUnique =
     Boolean(prevTitleKey) &&
     state.tasks.filter((t) => t.title.trim() === prevTitleKey).length === 1;
   const nextLedger =
-    prevTask && prevTask.title !== patch.title
+    prevTask.title !== patch.title
       ? state.ledger.map((e) => {
           if (e.taskId === id) {
             return { ...e, taskId: id, title: patch.title };
@@ -2343,6 +2381,14 @@ export function editTask(state: HostState, id: number, patch: TaskInput): HostSt
               patch.skipLunchBreak === undefined
                 ? Boolean(t.skipLunchBreak)
                 : Boolean(patch.skipLunchBreak),
+            ...(t.sourcePublicId
+              ? {
+                  sourcePublicId: undefined,
+                  sourceOwnerName: undefined,
+                  isPublic: false,
+                  publicId: undefined
+                }
+              : {}),
             ...(patch.media === null
               ? { media: undefined, mediaCleared: true }
               : patch.media !== undefined
@@ -3337,16 +3383,16 @@ export const CURATED_PUBLIC_TASKS: PublicTaskRecord[] = [
     publicId: 'sys_zhan_zhuang',
     ownerName: '官方',
     isMine: false,
-    updatedAt: 1767000003000,
+    updatedAt: 1767200000000,
     task: {
-      title: '站桩 20 分钟（含完整收功）',
+      title: '站桩',
       desc: '姿势松沉，结束搓手浴面收功。',
-      minutes: 20,
+      minutes: 10,
       ratePerMin: 5,
-      coins: 100,
+      coins: 50,
       startTime: '06:00',
-      endTime: '12:00',
-      timeWindows: [{ startTime: '06:00', endTime: '12:00' }],
+      endTime: '20:00',
+      timeWindows: [{ startTime: '06:00', endTime: '20:00' }],
       weekdays: [...ALL_WEEKDAYS],
       repeatMode: 'multi',
       minIntervalMinutes: 1200,

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type TouchEvent } from 'react';
+import { animate, motion, useMotionValue } from 'framer-motion';
 import {
   groupLedgerEntries,
   resolveLedgerEntryTitle,
@@ -77,6 +78,114 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
     return idx === 0 || idx === total - 1 || idx === Math.floor(total / 2);
   };
 
+  const swipeX = useMotionValue(0);
+  const swipeGestureRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    locked: 'none' | 'horizontal' | 'vertical';
+    samples: { x: number; t: number }[];
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    locked: 'none',
+    samples: []
+  });
+
+  const stepOffset = (delta: -1 | 1) => {
+    setOffset((o) => Math.min(0, o + delta));
+    setEditingId(null);
+    setOpenSwipeId(null);
+  };
+
+  const handlePeriodTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (period === 'all' || e.touches.length !== 1) return;
+    const target = e.target;
+    if (
+      target instanceof Element &&
+      target.closest('[data-swipe-row], input, textarea, select, [role="tablist"]')
+    ) {
+      swipeGestureRef.current.active = false;
+      return;
+    }
+    const t = e.touches[0];
+    swipeX.stop();
+    swipeGestureRef.current = {
+      active: true,
+      startX: t.clientX,
+      startY: t.clientY,
+      locked: 'none',
+      samples: [{ x: t.clientX, t: performance.now() }]
+    };
+  };
+
+  const handlePeriodTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const g = swipeGestureRef.current;
+    if (!g.active || period === 'all' || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - g.startX;
+    const dy = t.clientY - g.startY;
+
+    if (g.locked === 'none') {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        g.locked = 'vertical';
+        return;
+      }
+      g.locked = 'horizontal';
+    }
+
+    if (g.locked !== 'horizontal') return;
+    const now = performance.now();
+    g.samples.push({ x: t.clientX, t: now });
+    if (g.samples.length > 6) g.samples.shift();
+
+    if (dx < 0 && offset >= 0) {
+      swipeX.set(Math.max(-28, dx * 0.16));
+    } else {
+      swipeX.set(Math.max(-72, Math.min(72, dx * 0.45)));
+    }
+  };
+
+  const handlePeriodTouchEnd = () => {
+    const g = swipeGestureRef.current;
+    if (!g.active) return;
+    g.active = false;
+    if (g.locked !== 'horizontal') return;
+
+    const samples = g.samples;
+    let vx = 0;
+    if (samples.length >= 2) {
+      const last = samples[samples.length - 1];
+      let first = samples[0];
+      for (let i = samples.length - 2; i >= 0; i--) {
+        if (last.t - samples[i].t >= 45) {
+          first = samples[i];
+          break;
+        }
+      }
+      const dt = Math.max(1, last.t - first.t);
+      vx = ((last.x - first.x) / dt) * 1000;
+    }
+    const rawDx = samples.length ? samples[samples.length - 1].x - g.startX : 0;
+
+    if (rawDx > 44 || vx > 260) {
+      stepOffset(-1);
+      swipeX.set(-18);
+    } else if ((rawDx < -44 || vx < -260) && offset < 0) {
+      stepOffset(1);
+      swipeX.set(18);
+    }
+
+    animate(swipeX, 0, {
+      type: 'spring',
+      stiffness: 460,
+      damping: 32,
+      mass: 0.7
+    });
+  };
+
   const switchPeriod = (next: ReportPeriod) => {
     setPeriod(next);
     setOffset(0);
@@ -108,7 +217,13 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
   };
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3 touch-pan-y"
+      onTouchStart={handlePeriodTouchStart}
+      onTouchMove={handlePeriodTouchMove}
+      onTouchEnd={handlePeriodTouchEnd}
+      onTouchCancel={handlePeriodTouchEnd}
+    >
       {/* 账册票据头：本期结余大字 + 入账/扣款 + 走势 */}
       <div className="qz-ledger-hero">
         <div className="flex items-center justify-between gap-2">
@@ -130,10 +245,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  setOffset((o) => o - 1);
-                  setEditingId(null);
-                }}
+                onClick={() => stepOffset(-1)}
                 aria-label="上一期"
                 className="qz-pager-btn"
               >
@@ -142,10 +254,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
               <button
                 type="button"
                 disabled={offset >= 0}
-                onClick={() => {
-                  setOffset((o) => Math.min(0, o + 1));
-                  setEditingId(null);
-                }}
+                onClick={() => stepOffset(1)}
                 aria-label="下一期"
                 className="qz-pager-btn"
               >
@@ -155,6 +264,7 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
           )}
         </div>
 
+        <motion.div style={{ x: swipeX }} className="will-change-transform">
         <div className="mt-3 flex items-end justify-between gap-3">
           <div>
             <div className="text-[11px] text-text-muted tracking-[0.2em]">
@@ -290,14 +400,15 @@ export function StatsView({ state, onEditLedger, onDeleteLedger }: StatsViewProp
               {period === 'all' ? '账本还是空的，去执行页接任务' : `${s.label} 还没有记录`}
             </div>
           )}
+        </motion.div>
       </div>
 
       {/* 票据流水：按条目汇总 / 逐笔明细 */}
       {s.entries.length > 0 && (
         <div className="hud-frame-wrap">
           <div className="hud-frame-body p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="qz-filter" role="tablist" aria-label="流水视图">
+            <div>
+              <div className="qz-filter qz-filter-2" role="tablist" aria-label="流水视图">
                 <button
                   type="button"
                   role="tab"

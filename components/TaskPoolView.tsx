@@ -29,8 +29,11 @@ import {
   IconBolt,
   IconClose,
   IconEdit,
+  IconHourglass,
   IconLink,
   IconLock,
+  IconPause,
+  IconPlay,
   IconPlus,
   IconRefresh,
   IconTrash,
@@ -1330,16 +1333,16 @@ export function TaskPoolView({
                         ),
                         tone: isPublic ? ('neutral' as const) : ('green' as const),
                         onAction: () => onTogglePublic(task.id)
-                      },
-                      {
-                        key: 'edit',
-                        label: '编辑',
-                        icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
-                        tone: 'blue' as const,
-                        onAction: () => openEditModal(task)
                       }
                     ]
                   : []),
+                {
+                  key: 'edit',
+                  label: '编辑',
+                  icon: <IconEdit className="w-[15px] h-[15px]" strokeWidth={2.1} />,
+                  tone: 'blue',
+                  onAction: () => openEditModal(task)
+                },
                 {
                   key: 'delete',
                   label: isLinked ? '移除' : '删除',
@@ -1389,21 +1392,49 @@ export function TaskPoolView({
                             <span className="qz-stub-title truncate min-w-0">
                               {task.title}
                             </span>
-                            {isPublic && <span className="qz-badge-seal">公开</span>}
+                            {isPublic && (
+                              <span
+                                title="已公开"
+                                aria-label="已公开"
+                                className="inline-flex items-center justify-center shrink-0 text-glow"
+                              >
+                                <IconUnlock className="w-3.5 h-3.5" strokeWidth={2} />
+                              </span>
+                            )}
                             {isLinked && (
-                              <span className="qz-badge-imported">
-                                <IconLink className="w-3 h-3" strokeWidth={2} />
-                                导入
+                              <span
+                                title="已导入"
+                                aria-label="已导入"
+                                className="inline-flex items-center justify-center shrink-0 text-glow/85"
+                              >
+                                <IconLink className="w-3.5 h-3.5" strokeWidth={2} />
+                              </span>
+                            )}
+                            {cooldownMs > 0 && (
+                              <span
+                                title={`冷却剩 ${formatCooldownRemaining(cooldownMs)}`}
+                                aria-label="冷却中"
+                                className="inline-flex items-center justify-center shrink-0 text-amber-500 dark:text-amber-400"
+                              >
+                                <IconHourglass className="w-3.5 h-3.5" strokeWidth={2} />
                               </span>
                             )}
                             {isCurrent && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/15 text-glow font-semibold shrink-0">
-                                当前
+                              <span
+                                title="当前执行"
+                                aria-label="当前执行"
+                                className="inline-flex items-center justify-center shrink-0 text-glow"
+                              >
+                                <IconPlay className="w-3 h-3" />
                               </span>
                             )}
                             {isDeferred && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-panel-sub border border-line text-text-muted shrink-0">
-                                暂存
+                              <span
+                                title="已暂存"
+                                aria-label="已暂存"
+                                className="inline-flex items-center justify-center shrink-0 text-text-muted"
+                              >
+                                <IconPause className="w-3 h-3" strokeWidth={2.3} />
                               </span>
                             )}
                           </div>

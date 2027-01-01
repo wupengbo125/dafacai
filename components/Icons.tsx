@@ -207,3 +207,23 @@ export function IconUser({ className = 'w-4 h-4', ...props }: IconProps) {
     </svg>
   );
 }
+
+export function IconHourglass({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <path d="M5 3h14" />
+      <path d="M5 21h14" />
+      <path d="M7 3v3.5a5 5 0 0 0 2.5 4.33L12 12l2.5-1.17A5 5 0 0 0 17 6.5V3" />
+      <path d="M7 21v-3.5a5 5 0 0 1 2.5-4.33L12 12l2.5 1.17A5 5 0 0 1 17 17.5V21" />
+    </svg>
+  );
+}
+
+export function IconPause({ className = 'w-3.5 h-3.5', ...props }: IconProps) {
+  return (
+    <svg {...baseProps} className={className} {...props}>
+      <line x1="9" x2="9" y1="5" y2="19" />
+      <line x1="15" x2="15" y1="5" y2="19" />
+    </svg>
+  );
+}

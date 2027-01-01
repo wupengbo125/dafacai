@@ -1460,9 +1460,6 @@ export default {
           });
         }
 
-        if (existing.sourcePublicId) {
-          return json({ error: '从发现导入的指令与原作者同步，不能直接编辑' }, 400);
-        }
         const body = await readJsonBody(request);
         if (!body) return json({ error: '请求体需为有效 JSON 对象' }, 400);
 

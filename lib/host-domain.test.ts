@@ -20,6 +20,9 @@ import {
   deleteMistake,
   editMistake,
   editTask,
+  hasTaskInputChanged,
+  DEFAULT_TASKS,
+  CURATED_PUBLIC_TASKS,
   enforceEligibility,
   ensureCurrentDirective,
   getTaskCooldownRemainingMs,
@@ -1623,5 +1626,114 @@ describe('public tasks & live-linked import', () => {
     expect(remainingTasks.some((t) => t.id === linkedId)).toBe(false);
     expect(afterDelete.state.currentTaskId).not.toBe(linkedId);
     expect(Number(afterDelete.state.currentTaskId)).toBeGreaterThan(0);
+  });
+});
+
+describe('imported task edit detaching and default zhan-zhuang task', () => {
+  it('keeps sourcePublicId intact when editTask is called without actual changes', () => {
+    const imported = makeTask({
+      id: 501,
+      title: '站桩',
+      desc: '姿势松沉，结束搓手浴面收功。',
+      minutes: 10,
+      ratePerMin: 5,
+      coins: 50,
+      startTime: '06:00',
+      endTime: '20:00',
+      timeWindows: [{ startTime: '06:00', endTime: '20:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true,
+      sourcePublicId: 'sys_zhan_zhuang',
+      sourceOwnerName: '官方',
+      completedCount: 3
+    });
+    const state = makeState({ tasks: [imported], currentTaskId: 501 });
+    const unchangedPatch = {
+      title: '站桩',
+      desc: '姿势松沉，结束搓手浴面收功。',
+      minutes: 10,
+      ratePerMin: 5,
+      startTime: '06:00',
+      endTime: '20:00',
+      timeWindows: [{ startTime: '06:00', endTime: '20:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi' as const,
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true
+    };
+    expect(hasTaskInputChanged(imported, unchangedPatch)).toBe(false);
+    const next = editTask(state, 501, unchangedPatch);
+    expect(next).toBe(state);
+    expect(next.tasks[0].sourcePublicId).toBe('sys_zhan_zhuang');
+    expect(next.tasks[0].sourceOwnerName).toBe('官方');
+  });
+
+  it('detaches imported task into own private task when any field is modified', () => {
+    const imported = makeTask({
+      id: 502,
+      title: '站桩',
+      desc: '姿势松沉，结束搓手浴面收功。',
+      minutes: 10,
+      ratePerMin: 5,
+      coins: 50,
+      startTime: '06:00',
+      endTime: '20:00',
+      timeWindows: [{ startTime: '06:00', endTime: '20:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi',
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true,
+      sourcePublicId: 'sys_zhan_zhuang',
+      sourceOwnerName: '官方',
+      completedCount: 4
+    });
+    const state = makeState({
+      tasks: [imported],
+      currentTaskId: 502,
+      ledger: [{ id: 1, title: '站桩', amount: 50, at: '2026-12-14 08:00', taskId: 502 }]
+    });
+    const modifiedPatch = {
+      title: '晨间站桩',
+      desc: '姿势松沉，结束搓手浴面收功。',
+      minutes: 15,
+      ratePerMin: 5,
+      startTime: '06:00',
+      endTime: '20:00',
+      timeWindows: [{ startTime: '06:00', endTime: '20:00' }],
+      weekdays: [1, 2, 3, 4, 5, 6, 0],
+      repeatMode: 'multi' as const,
+      minIntervalMinutes: 1200,
+      skipLunchBreak: true
+    };
+    expect(hasTaskInputChanged(imported, modifiedPatch)).toBe(true);
+    const next = editTask(state, 502, modifiedPatch);
+    const updated = next.tasks[0];
+    expect(updated.sourcePublicId).toBeUndefined();
+    expect(updated.sourceOwnerName).toBeUndefined();
+    expect(updated.isPublic).toBe(false);
+    expect(updated.title).toBe('晨间站桩');
+    expect(updated.minutes).toBe(15);
+    expect(updated.coins).toBe(75);
+    expect(updated.completedCount).toBe(4);
+    expect(next.ledger[0].title).toBe('晨间站桩');
+  });
+
+  it('uses updated 10-minute 06:00-20:00 站桩 config in both default and curated tasks', () => {
+    const defTask = DEFAULT_TASKS.find((t) => t.id === 2)!;
+    expect(defTask.title).toBe('站桩');
+    expect(defTask.minutes).toBe(10);
+    expect(defTask.coins).toBe(50);
+    expect(defTask.startTime).toBe('06:00');
+    expect(defTask.endTime).toBe('20:00');
+
+    const curated = CURATED_PUBLIC_TASKS.find((t) => t.publicId === 'sys_zhan_zhuang')!;
+    expect(curated.task.title).toBe('站桩');
+    expect(curated.task.minutes).toBe(10);
+    expect(curated.task.coins).toBe(50);
+    expect(curated.task.startTime).toBe('06:00');
+    expect(curated.task.endTime).toBe('20:00');
+    expect(curated.task.timeWindows).toEqual([{ startTime: '06:00', endTime: '20:00' }]);
   });
 });

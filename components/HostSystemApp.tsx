@@ -17,6 +17,7 @@ import {
   editLedgerEntry,
   editMistake,
   editTask,
+  hasTaskInputChanged,
   enforceEligibility,
   ensureCurrentDirective,
   formatCompactAmount,
@@ -595,9 +596,14 @@ export function HostSystemApp() {
   };
 
   const handleEditTask = (id: number, patch: TaskInput) => {
+    const prevTask = latestStateRef.current.tasks.find((t) => t.id === id);
+    if (!prevTask || !hasTaskInputChanged(prevTask, patch)) {
+      return;
+    }
+    const detachedFromPublic = Boolean(prevTask.sourcePublicId);
     updateState((prev) => editTask(prev, id, patch));
     SoundFX.ding();
-    pushToast('指令已更新', 'ok');
+    pushToast(detachedFromPublic ? '已转为我的指令' : '指令已更新', 'ok');
     // 改完时间或星期后立刻校验：当前指令若不在时段内则暂存换班
     setTimeout(() => {
       ensureCurrent();
