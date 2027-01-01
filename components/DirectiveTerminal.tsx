@@ -89,7 +89,6 @@ export function DirectiveTerminal({
   const nextRerollCost = rerollExhausted ? 0 : rerollCost(rerollCount);
   const defaultTotalSec = Math.max(0, (task?.minutes ?? 0) * 60);
   const streakMult = calcStreakMultiplier(streak);
-  const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, task.minutes, streak) : 0;
   const timer = resolveTaskTimer(rawTimer, task?.id ?? null, defaultTotalSec);
   const [customTotalOverride, setCustomTotalOverride] = useState<DurationOverride | null>(null);
   const { totalSec, hasCustomOverride } = resolveEffectiveTotalSec(
@@ -98,6 +97,12 @@ export function DirectiveTerminal({
     defaultTotalSec,
     customTotalOverride
   );
+  const effectiveMinutes = task
+    ? task.minutes > 0 && totalSec > 0
+      ? Math.max(1, Math.round(totalSec / 60))
+      : task.minutes
+    : 0;
+  const reward = task ? calcTaskRewardWithStreak(task.ratePerMin, effectiveMinutes, streak) : 0;
 
   const [now, setNow] = useState(() => Date.now());
   const [haloBurst, setHaloBurst] = useState(false);

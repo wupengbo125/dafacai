@@ -1726,3 +1726,60 @@ describe('imported task edit detaching and default zhan-zhuang task', () => {
     expect(curated.task.timeWindows).toEqual([{ startTime: '06:00', endTime: '20:00' }]);
   });
 });
+
+describe('temporary duration override reward calculation', () => {
+  it('settles reward based on active timer totalSec instead of task default minutes', () => {
+    const task = makeTask({
+      id: 601,
+      title: '站桩',
+      minutes: 10,
+      ratePerMin: 5,
+      coins: 50
+    });
+    const state = makeState({
+      tasks: [task],
+      currentTaskId: 601,
+      streak: 0,
+      coins: 0,
+      timer: {
+        taskId: 601,
+        totalSec: 25 * 60,
+        remaining: 0,
+        endsAt: null
+      }
+    });
+    const res = completeCurrentDirective(state, { nowMs: MON_10_00_CN });
+    expect(res).not.toBeNull();
+    expect(res!.reward).toBe(125);
+    expect(res!.entry.amount).toBe(125);
+    expect(res!.state.coins).toBe(125);
+    expect(res!.completedTask.minutes).toBe(25);
+  });
+
+  it('applies streak bonus on top of overridden duration reward', () => {
+    const task = makeTask({
+      id: 602,
+      title: '正念冥想',
+      minutes: 10,
+      ratePerMin: 10,
+      coins: 100
+    });
+    const state = makeState({
+      tasks: [task],
+      currentTaskId: 602,
+      streak: 10,
+      coins: 0,
+      timer: {
+        taskId: 602,
+        totalSec: 5 * 60,
+        remaining: 0,
+        endsAt: null
+      }
+    });
+    const res = completeCurrentDirective(state, { nowMs: MON_10_00_CN });
+    expect(res).not.toBeNull();
+    // 5 min * 10 = 50, streak 10 => +10% => 55
+    expect(res!.reward).toBe(55);
+    expect(res!.entry.amount).toBe(55);
+  });
+});

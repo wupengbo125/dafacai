@@ -2097,6 +2097,22 @@ export function ensureCurrentDirective(
   };
 }
 
+export function resolveDirectiveMinutes(
+  task: Pick<TaskItem, 'id' | 'minutes'>,
+  timer: TimerState | null | undefined
+): number {
+  if (
+    task.minutes > 0 &&
+    timer &&
+    timer.taskId === task.id &&
+    Number.isFinite(timer.totalSec) &&
+    timer.totalSec > 0
+  ) {
+    return Math.max(1, Math.round(timer.totalSec / 60));
+  }
+  return task.minutes;
+}
+
 export function completeCurrentDirective(
   state: HostState,
   clock: DomainClock = {}
@@ -2113,7 +2129,8 @@ export function completeCurrentDirective(
   const nowMs = clock.nowMs ?? Date.now();
   const today = todayStr(nowMs);
   const at = nowStamp(nowMs);
-  const reward = calcTaskRewardWithStreak(currentTask.ratePerMin, currentTask.minutes, state.streak);
+  const effectiveMinutes = resolveDirectiveMinutes(currentTask, state.timer);
+  const reward = calcTaskRewardWithStreak(currentTask.ratePerMin, effectiveMinutes, state.streak);
   const entry: LedgerEntry = {
     id: nextLedgerId(state.ledger, nowMs),
     title: currentTask.title,
@@ -2148,7 +2165,7 @@ export function completeCurrentDirective(
   const checked = enforceEligibility(nextRaw);
   return {
     state: checked.state,
-    completedTask: { ...currentTask, coins: reward },
+    completedTask: { ...currentTask, minutes: effectiveMinutes, coins: reward },
     reward,
     entry,
     eligibility: checked.eligibility
