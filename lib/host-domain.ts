@@ -834,43 +834,6 @@ export function enforceEligibility(
   };
 }
 
-/** 供 Worker 处理任意局部/未完整 JSON 状态时复用的资格兜底（保留未知字段） */
-export function enforceEligibilityOnRecord(
-  rawState: Record<string, unknown>
-): Record<string, unknown> {
-  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
-  const next: Record<string, unknown> = { ...rawState };
-
-  if (typeof rawState.style === 'string' && rawState.style) {
-    const normalized = normalizeStyleTheme(rawState.style);
-    next.style = resolveAllowedStyle(normalized, coins).style;
-  }
-
-  const rawSound = typeof rawState.soundTheme === 'string' ? rawState.soundTheme : '';
-  if (rawSound === 'tap' || !rawSound) {
-    next.soundTheme = 'jade';
-  } else if (VALID_SOUND_KEYS.has(rawSound)) {
-    next.soundTheme = resolveAllowedSoundTheme(rawSound as SoundTheme, coins).soundTheme;
-  }
-
-  const comp = rawState.companion;
-  if (comp && typeof comp === 'object' && !Array.isArray(comp)) {
-    const compObj = { ...(comp as Record<string, unknown>) };
-    const rawSpirit = typeof compObj.spirit === 'string' ? compObj.spirit : '';
-    if (!FREE_SPIRIT_KEYS.has(rawSpirit)) {
-      const parsed = normalizeSpiritKey(rawSpirit);
-      if (!parsed) {
-        compObj.spirit = null;
-      } else {
-        const req = getSpiritMinCoins(parsed);
-        compObj.spirit = coins >= req ? parsed : (getHighestUnlockedSpirit(coins) ?? 'mycat');
-      }
-    }
-    next.companion = compObj;
-  }
-
-  return next;
-}
 
 // ── 赏金、连胜、换签与时段/冷却规则 ──────────────────────────────────
 
@@ -2756,6 +2719,98 @@ export function triggerMistake(
   };
 }
 
+export function undoLatestMistake(
+  state: HostState,
+  selector: { id?: number; title?: string },
+  clock: DomainClock = {}
+):
+  | {
+      ok: true;
+      state: HostState;
+      mistake: MistakeItem;
+      undone: LedgerEntry;
+      eligibility: EligibilityChanges;
+    }
+  | {
+      ok: false;
+      reason: 'not_found' | 'system_readonly' | 'no_record';
+      available?: { id: number; title: string; cost: number }[];
+    } {
+  const target =
+    selector.id !== undefined && Number.isFinite(selector.id)
+      ? state.mistakes.find((m) => m.id === selector.id)
+      : selector.title
+        ? state.mistakes.find((m) => m.title.trim() === selector.title!.trim())
+        : undefined;
+
+  if (isSystemMistakeSelector(target, selector)) {
+    return { ok: false, reason: 'system_readonly' };
+  }
+
+  if (!target) {
+    return {
+      ok: false,
+      reason: 'not_found',
+      available: state.mistakes
+        .filter((m) => !isSystemMistake(m))
+        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
+    };
+  }
+
+  const targetTitle = target.title.trim();
+  let latestEntry: LedgerEntry | undefined;
+  for (let i = state.ledger.length - 1; i >= 0; i--) {
+    const e = state.ledger[i];
+    if (
+      e.mistakeId === target.id ||
+      (e.mistakeId === undefined &&
+        e.taskId === undefined &&
+        e.amount < 0 &&
+        e.title.trim() === targetTitle)
+    ) {
+      latestEntry = e;
+      break;
+    }
+  }
+
+  if (!latestEntry) {
+    return { ok: false, reason: 'no_record' };
+  }
+
+  const delResult = deleteLedgerEntry(state, latestEntry.id);
+  if (!delResult) {
+    return { ok: false, reason: 'no_record' };
+  }
+
+  const nowMs = clock.nowMs ?? Date.now();
+  const today = todayStr(nowMs);
+  const derived = deriveMistakeLedgerStats(state.mistakes, delResult.state.ledger, nowMs).byId.get(
+    target.id
+  );
+  let updatedMistake: MistakeItem = target;
+  const nextMistakes = state.mistakes.map((m) => {
+    if (m.id !== target.id) return m;
+    updatedMistake = {
+      ...m,
+      todayDate: today,
+      todayCount: derived?.todayCount ?? 0,
+      totalCount: derived?.totalCount ?? 0
+    };
+    return updatedMistake;
+  });
+
+  return {
+    ok: true,
+    state: {
+      ...delResult.state,
+      mistakes: nextMistakes
+    },
+    mistake: updatedMistake,
+    undone: delResult.deleted,
+    eligibility: delResult.eligibility
+  };
+}
+
 export function settleInactiveDays(
   state: HostState,
   clock: DomainClock = {}
@@ -2872,249 +2927,6 @@ export function settleInactiveDays(
     penalizedDays,
     totalPenalty,
     eligibility: checked.eligibility
-  };
-}
-
-// ── Worker 局部 JSON 记录适配辅助（复用同一套纯领域规则，保留未知字段） ──
-
-export function addLedgerEntryOnRecord(
-  rawState: Record<string, unknown>,
-  input: { title: string; amount: number; at?: string },
-  clock: DomainClock = {}
-): { state: Record<string, unknown>; entry: LedgerEntry; coins: number } {
-  const nowMs = clock.nowMs ?? Date.now();
-  const ledger = normalizeLedgerList(rawState.ledger, nowMs);
-  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
-  const amount = round2(input.amount);
-  const entry: LedgerEntry = {
-    id: nextLedgerId(ledger, nowMs),
-    title: input.title,
-    amount,
-    at: input.at || nowStamp(nowMs)
-  };
-  const nextCoins = round2(coins + amount);
-  const nextRaw: Record<string, unknown> = {
-    ...rawState,
-    coins: nextCoins,
-    streak: amount < 0 ? 0 : rawState.streak,
-    ledger: [...ledger, entry]
-  };
-  const enforced = enforceEligibilityOnRecord(nextRaw);
-  return { state: enforced, entry, coins: nextCoins };
-}
-
-export function deleteLedgerEntryOnRecord(
-  rawState: Record<string, unknown>,
-  targetId: number,
-  clock: DomainClock = {}
-): { state: Record<string, unknown>; deleted: LedgerEntry; coins: number } | null {
-  const ledger = normalizeLedgerList(rawState.ledger, clock.nowMs);
-  const target = ledger.find((e) => Number(e.id) === targetId);
-  if (!target) return null;
-  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
-  const nextCoins = round2(coins - target.amount);
-  const nextRaw: Record<string, unknown> = {
-    ...rawState,
-    coins: nextCoins,
-    ledger: ledger.filter((e) => Number(e.id) !== targetId)
-  };
-  const enforced = enforceEligibilityOnRecord(nextRaw);
-  return { state: enforced, deleted: target, coins: nextCoins };
-}
-
-export function triggerMistakeOnRecord(
-  rawState: Record<string, unknown>,
-  selector: { id?: number; title?: string },
-  clock: DomainClock = {}
-):
-  | { state: Record<string, unknown>; mistake: MistakeItem; entry: LedgerEntry; coins: number }
-  | {
-      error: 'not_found' | 'invalid_cost' | 'system_readonly';
-      available?: { id: number; title: string; cost: number }[];
-    } {
-  const nowMs = clock.nowMs ?? Date.now();
-  const mistakes = normalizeMistakeList(rawState.mistakes);
-  const target =
-    selector.id !== undefined && Number.isFinite(selector.id)
-      ? mistakes.find((m) => m.id === selector.id)
-      : selector.title
-        ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
-        : undefined;
-
-  if (isSystemMistakeSelector(target, selector)) {
-    return { error: 'system_readonly' };
-  }
-
-  if (!target) {
-    return {
-      error: 'not_found',
-      available: mistakes
-        .filter((m) => !isSystemMistake(m))
-        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
-    };
-  }
-
-  const cost = round2(Math.abs(Number(target.cost) || 0));
-  if (cost <= 0) {
-    return { error: 'invalid_cost' };
-  }
-
-  const today = todayStr(nowMs);
-  const at = nowStamp(nowMs);
-  const ledger = resolveRecordLedger(rawState, nowMs);
-  const entry: LedgerEntry = {
-    id: nextLedgerId(ledger, nowMs),
-    title: target.title,
-    amount: -cost,
-    at,
-    mistakeId: target.id
-  };
-  const nextLedger = [...ledger, entry];
-  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(target.id);
-  const rawMistakes = Array.isArray(rawState.mistakes)
-    ? (rawState.mistakes as Record<string, unknown>[])
-    : [];
-  let updatedMistake: MistakeItem = target;
-  const nextMistakes = mistakes.map((m, idx) => {
-    const rawBase = rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
-    if (m.id !== target.id) return rawBase;
-    const nextTodayCount = derived?.todayCount ?? 1;
-    const nextTotalCount = derived?.totalCount ?? 1;
-    updatedMistake = {
-      ...m,
-      cost,
-      todayDate: today,
-      todayCount: nextTodayCount,
-      totalCount: nextTotalCount
-    };
-    return {
-      ...rawBase,
-      id: m.id,
-      title: m.title,
-      cost,
-      todayDate: today,
-      todayCount: nextTodayCount,
-      totalCount: nextTotalCount
-    };
-  });
-
-  const coins = Number.isFinite(Number(rawState.coins)) ? Number(rawState.coins) : 0;
-  const nextCoins = round2(coins - cost);
-  const nextRaw: Record<string, unknown> = {
-    ...rawState,
-    coins: nextCoins,
-    streak: 0,
-    mistakesTouched: true,
-    mistakes: nextMistakes,
-    ledger: nextLedger
-  };
-  const enforced = enforceEligibilityOnRecord(nextRaw);
-  return { state: enforced, mistake: updatedMistake, entry, coins: nextCoins };
-}
-
-export function undoLatestMistakeOnRecord(
-  rawState: Record<string, unknown>,
-  selector: { id?: number; title?: string },
-  clock: DomainClock = {}
-):
-  | { state: Record<string, unknown>; mistake: MistakeItem; undone: LedgerEntry; coins: number }
-  | {
-      error: 'not_found' | 'system_readonly' | 'no_record';
-      available?: { id: number; title: string; cost: number }[];
-    } {
-  const nowMs = clock.nowMs ?? Date.now();
-  const normalizedMistakes = normalizeMistakeList(rawState.mistakes);
-  const mistakes = normalizedMistakes.length > 0 ? normalizedMistakes : DEFAULT_MISTAKES;
-  const target =
-    selector.id !== undefined && Number.isFinite(selector.id)
-      ? mistakes.find((m) => m.id === selector.id)
-      : selector.title
-        ? mistakes.find((m) => m.title.trim() === selector.title!.trim())
-        : undefined;
-
-  if (isSystemMistakeSelector(target, selector)) {
-    return { error: 'system_readonly' };
-  }
-
-  if (!target) {
-    return {
-      error: 'not_found',
-      available: mistakes
-        .filter((m) => !isSystemMistake(m))
-        .map((m) => ({ id: m.id, title: m.title, cost: m.cost }))
-    };
-  }
-
-  const ledger = resolveRecordLedger(rawState, nowMs);
-  const targetTitle = target.title.trim();
-  let latestEntry: LedgerEntry | undefined;
-  for (let i = ledger.length - 1; i >= 0; i--) {
-    const e = ledger[i];
-    if (
-      e.mistakeId === target.id ||
-      (e.mistakeId === undefined &&
-        e.taskId === undefined &&
-        e.amount < 0 &&
-        e.title.trim() === targetTitle)
-    ) {
-      latestEntry = e;
-      break;
-    }
-  }
-
-  if (!latestEntry) {
-    return { error: 'no_record' };
-  }
-
-  const stateForDelete =
-    Array.isArray(rawState.ledger) && rawState.ledger.length > 0
-      ? rawState
-      : { ...rawState, ledger };
-  const delResult = deleteLedgerEntryOnRecord(stateForDelete, latestEntry.id, clock);
-  if (!delResult) {
-    return { error: 'no_record' };
-  }
-
-  const today = todayStr(nowMs);
-  const nextLedger = normalizeLedgerList(delResult.state.ledger, nowMs);
-  const derived = deriveMistakeLedgerStats(mistakes, nextLedger, nowMs).byId.get(target.id);
-  const rawMistakes = Array.isArray(rawState.mistakes)
-    ? (rawState.mistakes as Record<string, unknown>[])
-    : [];
-  let updatedMistake: MistakeItem = target;
-  const nextMistakes = mistakes.map((m, idx) => {
-    const rawBase =
-      rawMistakes[idx] && typeof rawMistakes[idx] === 'object' ? rawMistakes[idx] : m;
-    if (m.id !== target.id) return rawBase;
-    const nextTodayCount = derived?.todayCount ?? 0;
-    const nextTotalCount = derived?.totalCount ?? 0;
-    updatedMistake = {
-      ...m,
-      todayDate: today,
-      todayCount: nextTodayCount,
-      totalCount: nextTotalCount
-    };
-    return {
-      ...rawBase,
-      id: m.id,
-      title: m.title,
-      cost: m.cost,
-      todayDate: today,
-      todayCount: nextTodayCount,
-      totalCount: nextTotalCount
-    };
-  });
-
-  const updatedState: Record<string, unknown> = {
-    ...delResult.state,
-    mistakes: nextMistakes
-  };
-
-  return {
-    state: updatedState,
-    mistake: updatedMistake,
-    undone: delResult.deleted,
-    coins: delResult.coins
   };
 }
 

@@ -359,3 +359,169 @@ export function createD1AccountStore(db: D1Database): AccountStore {
     }
   };
 }
+
+export function createInMemoryAccountStore(): AccountStore & {
+  _accounts: Map<string, AccountRow>;
+  _sessions: Map<string, string>;
+  _publicTasks: Map<string, PublicTaskRow>;
+} {
+  const accounts = new Map<string, AccountRow>();
+  const sessions = new Map<string, string>();
+  const publicTasks = new Map<string, PublicTaskRow>();
+
+  return {
+    _accounts: accounts,
+    _sessions: sessions,
+    _publicTasks: publicTasks,
+
+    async ensureReady() {},
+
+    async exists(tokenHash: string) {
+      return accounts.has(tokenHash);
+    },
+
+    async findByHash(tokenHash: string) {
+      const row = accounts.get(tokenHash);
+      return row ? { ...row } : null;
+    },
+
+    async findByUsernameLower(usernameLower: string) {
+      for (const [tokenHash, row] of accounts.entries()) {
+        if (row.username && row.username.toLowerCase() === usernameLower) {
+          return { tokenHash, row: { ...row } };
+        }
+      }
+      return null;
+    },
+
+    async create(tokenHash: string, stateJson: string, now: number) {
+      if (accounts.has(tokenHash)) {
+        throw new Error('UNIQUE constraint failed: host_accounts.token_hash');
+      }
+      accounts.set(tokenHash, {
+        stateJson,
+        updatedAt: now,
+        username: null,
+        passwordHash: null,
+        legacyTokenDisabled: false
+      });
+    },
+
+    async createWithCredentials(
+      tokenHash: string,
+      stateJson: string,
+      now: number,
+      username: string,
+      passwordHash: string
+    ) {
+      const lower = username.toLowerCase();
+      for (const row of accounts.values()) {
+        if (row.username && row.username.toLowerCase() === lower) {
+          throw new Error('UNIQUE constraint failed: host_accounts.username_lower');
+        }
+      }
+      accounts.set(tokenHash, {
+        stateJson,
+        updatedAt: now,
+        username,
+        passwordHash,
+        legacyTokenDisabled: false
+      });
+    },
+
+    async bindCredentials(tokenHash: string, username: string, passwordHash: string) {
+      const lower = username.toLowerCase();
+      for (const [hash, row] of accounts.entries()) {
+        if (hash !== tokenHash && row.username && row.username.toLowerCase() === lower) {
+          throw new Error('UNIQUE constraint failed: host_accounts.username_lower');
+        }
+      }
+      const existing = accounts.get(tokenHash);
+      if (existing) {
+        existing.username = username;
+        existing.passwordHash = passwordHash;
+      }
+    },
+
+    async setLegacyTokenDisabled(tokenHash: string) {
+      const existing = accounts.get(tokenHash);
+      if (existing) existing.legacyTokenDisabled = true;
+    },
+
+    async createSession(sessionHash: string, accountHash: string) {
+      sessions.set(sessionHash, accountHash);
+    },
+
+    async findSessionAccountHash(sessionHash: string) {
+      return sessions.get(sessionHash) ?? null;
+    },
+
+    async deleteSessions(accountHash: string) {
+      for (const [sHash, aHash] of sessions.entries()) {
+        if (aHash === accountHash) sessions.delete(sHash);
+      }
+    },
+
+    async deleteAccount(tokenHash: string) {
+      for (const [sHash, aHash] of sessions.entries()) {
+        if (aHash === tokenHash) sessions.delete(sHash);
+      }
+      for (const [pubId, row] of publicTasks.entries()) {
+        if (row.ownerHash === tokenHash) publicTasks.delete(pubId);
+      }
+      accounts.delete(tokenHash);
+    },
+
+    async updateState(tokenHash: string, stateJson: string, now: number) {
+      const existing = accounts.get(tokenHash);
+      if (!existing) return false;
+      existing.stateJson = stateJson;
+      existing.updatedAt = now;
+      return true;
+    },
+
+    async listPublicTasks() {
+      return Array.from(publicTasks.values())
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, 200)
+        .map((r) => ({ ...r }));
+    },
+
+    async findPublicTasksByIds(publicIds: string[]) {
+      const unique = Array.from(new Set(publicIds.filter(Boolean)));
+      const out: PublicTaskRow[] = [];
+      for (const id of unique) {
+        const row = publicTasks.get(id);
+        if (row) out.push({ ...row });
+      }
+      return out;
+    },
+
+    async syncOwnerPublicTasks(
+      ownerHash: string,
+      ownerName: string,
+      tasks: OwnerPublicTaskInput[],
+      now: number
+    ) {
+      const keepIds = new Set(tasks.map((t) => t.publicId));
+      for (const [pubId, row] of publicTasks.entries()) {
+        if (row.ownerHash === ownerHash && !keepIds.has(pubId)) {
+          publicTasks.delete(pubId);
+        }
+      }
+      for (const item of tasks) {
+        const existing = publicTasks.get(item.publicId);
+        if (existing && existing.ownerHash !== ownerHash) continue;
+        publicTasks.set(item.publicId, {
+          publicId: item.publicId,
+          ownerHash,
+          ownerTaskId: item.ownerTaskId,
+          ownerName,
+          taskJson: item.taskJson,
+          updatedAt: now,
+          createdAt: existing?.createdAt ?? now
+        });
+      }
+    }
+  };
+}

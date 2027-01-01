@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   addLedgerEntry,
-  addLedgerEntryOnRecord,
   addTask,
   calcStreakMultiplier,
   calcTaskReward,
@@ -11,7 +10,6 @@ import {
   createDefaultState,
   dateKeyCN,
   deleteLedgerEntry,
-  deleteLedgerEntryOnRecord,
   deleteTask,
   deriveMistakeLedgerStats,
   deriveTaskLedgerStats,
@@ -50,8 +48,7 @@ import {
   reconcileLinkedTasksOnRecord,
   toggleTaskPublic,
   triggerMistake,
-  triggerMistakeOnRecord,
-  undoLatestMistakeOnRecord,
+  undoLatestMistake,
   resolveRecordLedger,
   type HostState,
   type LedgerEntry,
@@ -345,27 +342,28 @@ describe('Worker record helpers & normalization parity', () => {
       customExtraField: 'keep-me'
     };
 
-    const triggered = triggerMistakeOnRecord(raw, { title: '刷短视频' }, { nowMs: MON_10_00_CN });
-    expect('error' in triggered).toBe(false);
-    if ('error' in triggered) return;
-    expect(triggered.coins).toBe(10_000);
+    const state = normalizeHostState(raw, { nowMs: MON_10_00_CN });
+    const triggered = triggerMistake(state, { title: '刷短视频' }, { nowMs: MON_10_00_CN });
+    expect(triggered.ok).toBe(true);
+    if (!triggered.ok) return;
+    expect(triggered.state.coins).toBe(10_000);
     expect(triggered.state.streak).toBe(0);
     expect(triggered.state.style).toBe('celestial');
     expect(triggered.state.soundTheme).toBe('jade');
-    expect((triggered.state.companion as { spirit: string }).spirit).toBe('fox');
-    expect(triggered.state.customExtraField).toBe('keep-me');
+    expect(triggered.state.companion.spirit).toBe('fox');
+    expect((triggered.state as unknown as Record<string, unknown>).customExtraField).toBe('keep-me');
 
-    const added = addLedgerEntryOnRecord(
+    const added = addLedgerEntry(
       triggered.state,
       { title: '补记', amount: 500 },
       { nowMs: MON_10_00_CN }
     );
     expect(added.entry.id).toBe(MON_10_00_CN + 1);
-    expect(added.coins).toBe(10_500);
+    expect(added.state.coins).toBe(10_500);
 
-    const deleted = deleteLedgerEntryOnRecord(added.state, added.entry.id);
+    const deleted = deleteLedgerEntry(added.state, added.entry.id);
     expect(deleted).not.toBeNull();
-    expect(deleted!.coins).toBe(10_000);
+    expect(deleted!.state.coins).toBe(10_000);
   });
 
   it('falls back to qianzhuang when stored style is locked at current coins', () => {
@@ -604,18 +602,18 @@ describe('stable taskId & mistakeId ledger linkage', () => {
       mistakeId: 7
     });
 
-    const workerRes = triggerMistakeOnRecord(
+    const workerState = normalizeHostState(
       {
         coins: 100,
         streak: 1,
         ledger: [{ id: 1, title: '任务', amount: 50, at: '2026-12-14 08:00', taskId: 101 }],
         mistakes: [{ id: 7, title: '无目的刷手机', cost: 40 }]
       },
-      { id: 7 },
       { nowMs: MON_10_00_CN }
     );
-    expect('error' in workerRes).toBe(false);
-    if ('error' in workerRes) return;
+    const workerRes = triggerMistake(workerState, { id: 7 }, { nowMs: MON_10_00_CN });
+    expect(workerRes.ok).toBe(true);
+    if (!workerRes.ok) return;
     expect(workerRes.entry.mistakeId).toBe(7);
 
     const hydrated = normalizeLedgerList(workerRes.state.ledger, MON_10_00_CN);
@@ -762,16 +760,16 @@ describe('single-source-of-truth ledger-derived counts for mistakes & tasks', ()
     });
   });
 
-  it('returns ledger-derived counts from triggerMistakeOnRecord even when stored counters are stale', () => {
+  it('returns ledger-derived counts from triggerMistake even when stored counters are stale', () => {
     const raw: Record<string, unknown> = {
       coins: 500,
       streak: 0,
       ledger: [{ id: 1, title: '晚睡', amount: -50, at: '2026-12-13 23:00' }],
       mistakes: [{ id: 1, title: '晚睡', cost: 100, todayDate: '2026-12-14', todayCount: 8, totalCount: 88 }]
     };
-    const res = triggerMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect('error' in res).toBe(false);
-    if ('error' in res) return;
+    const res = triggerMistake(normalizeHostState(raw, { nowMs: MON_10_00_CN }), { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
     expect(res.mistake.todayCount).toBe(1);
     expect(res.mistake.totalCount).toBe(2);
   });
@@ -862,7 +860,7 @@ describe('single-source-of-truth ledger-derived counts for mistakes & tasks', ()
     });
   });
 
-  it('backfills legacy demerits in resolveRecordLedger and triggerMistakeOnRecord', () => {
+  it('backfills legacy demerits in resolveRecordLedger and triggerMistake after normalizeHostState', () => {
     const raw: Record<string, unknown> = {
       coins: 500,
       streak: 0,
@@ -874,12 +872,12 @@ describe('single-source-of-truth ledger-derived counts for mistakes & tasks', ()
     expect(resolved).toHaveLength(1);
     expect(resolved[0].amount).toBe(-50);
 
-    const res = triggerMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect('error' in res).toBe(false);
-    if ('error' in res) return;
+    const res = triggerMistake(normalizeHostState(raw, { nowMs: MON_10_00_CN }), { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
     expect(res.mistake.todayCount).toBe(2);
     expect(res.mistake.totalCount).toBe(2);
-    expect((res.state.ledger as unknown[]).length).toBe(2);
+    expect(res.state.ledger.length).toBe(2);
   });
 });
 
@@ -1176,20 +1174,6 @@ describe('system inactive-day mistake & automatic settlement', () => {
       reason: 'system_readonly'
     });
 
-    // triggerMistakeOnRecord refuses by id and by title
-    const raw: Record<string, unknown> = {
-      coins: 500,
-      streak: 4,
-      ledger: [],
-      mistakes: base.mistakes
-    };
-    expect(triggerMistakeOnRecord(raw, { id: 9001 }, { nowMs: MON_10_00_CN })).toEqual({
-      error: 'system_readonly'
-    });
-    expect(triggerMistakeOnRecord(raw, { title: '当天未做任务' }, { nowMs: MON_10_00_CN })).toEqual({
-      error: 'system_readonly'
-    });
-
     // addMistake skips system mistake id 9001
     const added = addMistake(base, { title: '拖延', cost: 20 }, { nowMs: MON_10_00_CN });
     expect(added.mistakes[0].id).toBe(2);
@@ -1328,7 +1312,7 @@ describe('system inactive-day mistake & automatic settlement', () => {
   });
 });
 
-describe('undoLatestMistakeOnRecord', () => {
+describe('undoLatestMistake', () => {
   it('undoes the most recent matching mistake entry, refunds coins, updates counts, and preserves unrelated entries', () => {
     const raw: Record<string, unknown> = {
       coins: 500,
@@ -1345,19 +1329,17 @@ describe('undoLatestMistakeOnRecord', () => {
       ]
     };
 
-    const res = undoLatestMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect('error' in res).toBe(false);
-    if ('error' in res) return;
+    const res = undoLatestMistake(normalizeHostState(raw, { nowMs: MON_10_00_CN }), { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
     expect(res.undone.id).toBe(103);
-    expect(res.coins).toBe(550);
+    expect(res.state.coins).toBe(550);
     expect(res.mistake.todayDate).toBe(todayStr(MON_10_00_CN));
     expect(res.mistake.todayCount).toBe(1);
     expect(res.mistake.totalCount).toBe(1);
-    const nextLedger = res.state.ledger as LedgerEntry[];
-    expect(nextLedger.map((e) => e.id)).toEqual([100, 101, 102]);
-    const nextMistakes = res.state.mistakes as { id: number; todayCount: number; totalCount: number }[];
-    expect(nextMistakes.find((m) => m.id === 1)).toMatchObject({ todayCount: 1, totalCount: 1 });
-    expect(nextMistakes.find((m) => m.id === 2)).toMatchObject({ todayCount: 1, totalCount: 1 });
+    expect(res.state.ledger.map((e) => e.id)).toEqual([100, 101, 102]);
+    expect(res.state.mistakes.find((m) => m.id === 1)).toMatchObject({ todayCount: 1, totalCount: 1 });
+    expect(res.state.mistakes.find((m) => m.id === 2)).toMatchObject({ todayCount: 1, totalCount: 1 });
   });
 
   it('undoes twice in reverse order and returns no_record on the third call', () => {
@@ -1370,70 +1352,77 @@ describe('undoLatestMistakeOnRecord', () => {
       ]
     };
 
-    const u1 = undoLatestMistakeOnRecord(raw, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect('error' in u1).toBe(false);
-    if ('error' in u1) return;
+    const u1 = undoLatestMistake(normalizeHostState(raw, { nowMs: MON_10_00_CN }), { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(u1.ok).toBe(true);
+    if (!u1.ok) return;
     expect(u1.undone.id).toBe(2);
-    expect(u1.coins).toBe(250);
+    expect(u1.state.coins).toBe(250);
     expect(u1.mistake.todayCount).toBe(0);
     expect(u1.mistake.totalCount).toBe(1);
 
-    const u2 = undoLatestMistakeOnRecord(u1.state, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect('error' in u2).toBe(false);
-    if ('error' in u2) return;
+    const u2 = undoLatestMistake(u1.state, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(u2.ok).toBe(true);
+    if (!u2.ok) return;
     expect(u2.undone.id).toBe(1);
-    expect(u2.coins).toBe(300);
+    expect(u2.state.coins).toBe(300);
     expect(u2.mistake.todayCount).toBe(0);
     expect(u2.mistake.totalCount).toBe(0);
 
-    const u3 = undoLatestMistakeOnRecord(u2.state, { id: 1 }, { nowMs: MON_10_00_CN });
-    expect(u3).toEqual({ error: 'no_record' });
+    const u3 = undoLatestMistake(u2.state, { id: 1 }, { nowMs: MON_10_00_CN });
+    expect(u3).toEqual({ ok: false, reason: 'no_record' });
   });
 
   it('rejects SYSTEM_INACTIVE_MISTAKE with system_readonly', () => {
-    const raw: Record<string, unknown> = {
-      coins: 100,
-      mistakes: ensureSystemMistakes([
-        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 }
-      ]),
-      ledger: [
-        {
-          id: 99,
-          title: SYSTEM_INACTIVE_MISTAKE.title,
-          amount: -SYSTEM_INACTIVE_MISTAKE.cost,
-          at: '2026-12-13 23:59:59',
-          mistakeId: SYSTEM_INACTIVE_MISTAKE.id
-        }
-      ]
-    };
+    const state = normalizeHostState(
+      {
+        coins: 100,
+        mistakes: ensureSystemMistakes([
+          { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 }
+        ]),
+        ledger: [
+          {
+            id: 99,
+            title: SYSTEM_INACTIVE_MISTAKE.title,
+            amount: -SYSTEM_INACTIVE_MISTAKE.cost,
+            at: '2026-12-13 23:59:59',
+            mistakeId: SYSTEM_INACTIVE_MISTAKE.id
+          }
+        ]
+      },
+      { nowMs: MON_10_00_CN }
+    );
 
     expect(
-      undoLatestMistakeOnRecord(raw, { id: SYSTEM_INACTIVE_MISTAKE.id }, { nowMs: MON_10_00_CN })
-    ).toEqual({ error: 'system_readonly' });
+      undoLatestMistake(state, { id: SYSTEM_INACTIVE_MISTAKE.id }, { nowMs: MON_10_00_CN })
+    ).toEqual({ ok: false, reason: 'system_readonly' });
     expect(
-      undoLatestMistakeOnRecord(raw, { title: SYSTEM_INACTIVE_MISTAKE.title }, { nowMs: MON_10_00_CN })
-    ).toEqual({ error: 'system_readonly' });
+      undoLatestMistake(state, { title: SYSTEM_INACTIVE_MISTAKE.title }, { nowMs: MON_10_00_CN })
+    ).toEqual({ ok: false, reason: 'system_readonly' });
   });
 
   it('supports lookup by title and returns not_found with available user mistakes for unknown selectors', () => {
-    const raw: Record<string, unknown> = {
-      coins: 300,
-      mistakes: ensureSystemMistakes([
-        { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
-        { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
-      ]),
-      ledger: [{ id: 10, title: '刷短视频', amount: -30, at: '2026-12-14 09:00', mistakeId: 2 }]
-    };
+    const state = normalizeHostState(
+      {
+        coins: 300,
+        mistakes: ensureSystemMistakes([
+          { id: 1, title: '晚睡', cost: 50, todayDate: '', todayCount: 0, totalCount: 0 },
+          { id: 2, title: '刷短视频', cost: 30, todayDate: '', todayCount: 0, totalCount: 0 }
+        ]),
+        ledger: [{ id: 10, title: '刷短视频', amount: -30, at: '2026-12-14 09:00', mistakeId: 2 }]
+      },
+      { nowMs: MON_10_00_CN }
+    );
 
-    const byTitle = undoLatestMistakeOnRecord(raw, { title: '  刷短视频 ' }, { nowMs: MON_10_00_CN });
-    expect('error' in byTitle).toBe(false);
-    if ('error' in byTitle) return;
+    const byTitle = undoLatestMistake(state, { title: '  刷短视频 ' }, { nowMs: MON_10_00_CN });
+    expect(byTitle.ok).toBe(true);
+    if (!byTitle.ok) return;
     expect(byTitle.undone.id).toBe(10);
-    expect(byTitle.coins).toBe(330);
+    expect(byTitle.state.coins).toBe(330);
 
-    const missing = undoLatestMistakeOnRecord(raw, { title: '不存在的违纪' }, { nowMs: MON_10_00_CN });
+    const missing = undoLatestMistake(state, { title: '不存在的违纪' }, { nowMs: MON_10_00_CN });
     expect(missing).toEqual({
-      error: 'not_found',
+      ok: false,
+      reason: 'not_found',
       available: [
         { id: 1, title: '晚睡', cost: 50 },
         { id: 2, title: '刷短视频', cost: 30 }
