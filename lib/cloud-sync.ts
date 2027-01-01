@@ -233,11 +233,17 @@ export async function apiLoginLegacy(token: string): Promise<StateApiResult> {
   }
 }
 
+export interface BindCredentialsApiResult {
+  ok: boolean;
+  error?: string;
+  username?: string | null;
+}
+
 export async function apiBindCredentials(
   token: string,
   username: string,
   password: string
-): Promise<{ ok: boolean; error?: string; username?: string | null }> {
+): Promise<BindCredentialsApiResult> {
   try {
     const { status, data } = await requestJson('/api/auth/bind', {
       method: 'POST',
@@ -256,9 +262,13 @@ export async function apiBindCredentials(
   }
 }
 
-export async function apiResetApiToken(
-  token: string
-): Promise<{ ok: boolean; error?: string; sessionToken?: string }> {
+export interface ResetApiTokenApiResult {
+  ok: boolean;
+  error?: string;
+  sessionToken?: string;
+}
+
+export async function apiResetApiToken(token: string): Promise<ResetApiTokenApiResult> {
   try {
     const { status, data } = await requestJson('/api/auth/reset-token', {
       method: 'POST',
@@ -276,10 +286,15 @@ export async function apiResetApiToken(
   }
 }
 
+export interface DeleteAccountApiResult {
+  ok: boolean;
+  error?: string;
+}
+
 export async function apiDeleteAccount(
   token: string,
   payload: { password?: string; confirm?: string }
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<DeleteAccountApiResult> {
   try {
     const { status, data } = await requestJson('/api/auth/delete-account', {
       method: 'POST',

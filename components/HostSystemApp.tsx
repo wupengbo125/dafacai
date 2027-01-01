@@ -32,6 +32,7 @@ import {
   dateKeyCN,
   todayStr,
   triggerMistake,
+  type EligibilityChanges,
   type HostState,
   type PublicTaskRecord,
   type SoundTheme,
@@ -53,7 +54,7 @@ import {
   type UnlockRewardPayload
 } from '@/lib/cosmetics';
 import { applyAppearance } from '@/lib/appearance';
-import { apiBindCredentials, apiDeleteAccount, apiFetchPublicTasks, apiResetApiToken, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
+import type { SyncStatus } from '@/lib/cloud-sync';
 import {
   createBrowserSyncPorts,
   createSyncCoordinator,
@@ -219,41 +220,22 @@ export function HostSystemApp() {
   }, [pushToast]);
 
   const updateState = useCallback(
-    (updater: (prev: HostState) => HostState) => {
+    (updater: (prev: HostState) => HostState | { state: HostState; eligibility: EligibilityChanges }) => {
       setState((prev) => {
-        const rawNext = updater(prev);
+        const result = updater(prev);
+        if (result === prev) return prev;
+        const isWithEligibility = 'state' in result && 'eligibility' in result;
+        const rawNext = isWithEligibility ? result.state : result;
         if (rawNext === prev) return prev;
-        const { state: next, eligibility } = enforceEligibility(rawNext);
-        const styleDowngradedFrom =
-          eligibility.styleDowngradedFrom ??
-          (next.coins < prev.coins &&
-          next.style !== prev.style &&
-          !isStyleUnlocked(prev.style, next.coins)
-            ? prev.style
-            : undefined);
-        const soundDowngradedFrom =
-          eligibility.soundDowngradedFrom ??
-          (next.coins < prev.coins &&
-          next.soundTheme !== prev.soundTheme &&
-          !isSoundUnlocked(prev.soundTheme, next.coins)
-            ? prev.soundTheme
-            : undefined);
-        const spiritDowngradedFrom =
-          eligibility.spiritDowngradedFrom ??
-          (next.coins < prev.coins &&
-          prev.companion.spirit &&
-          next.companion.spirit !== prev.companion.spirit &&
-          !isSpiritUnlocked(prev.companion.spirit, next.coins)
-            ? prev.companion.spirit
-            : undefined);
-        const spiritAutoUnlocked =
-          eligibility.spiritAutoUnlocked ??
-          (next.coins > prev.coins &&
-          !prev.companion.spirit &&
-          !prev.companion.hidden &&
-          next.companion.spirit
-            ? next.companion.spirit
-            : undefined);
+        const checked = enforceEligibility(rawNext);
+        const next = checked.state;
+        const eligibility = isWithEligibility ? result.eligibility : checked.eligibility;
+        const {
+          styleDowngradedFrom,
+          soundDowngradedFrom,
+          spiritDowngradedFrom,
+          spiritAutoUnlocked
+        } = eligibility;
 
         if (styleDowngradedFrom) {
           applyAppearance(next.themeMode, next.style);
@@ -314,9 +296,12 @@ export function HostSystemApp() {
           totalPenalty: settled.totalPenalty
         };
       }
-      return ensureCurrentDirective(settled.state, {
-        holdEmpty: Boolean(completedTaskRef.current)
-      });
+      return {
+        state: ensureCurrentDirective(settled.state, {
+          holdEmpty: Boolean(completedTaskRef.current)
+        }),
+        eligibility: settled.eligibility
+      };
     });
     window.setTimeout(() => {
       if (!settledInfo) return;
@@ -549,7 +534,7 @@ export function HostSystemApp() {
     if (!result) return;
     updateState((prev) => {
       const done = completeCurrentDirective(prev);
-      return done ? confirmNextDirective(done.state) : prev;
+      return done ? { state: confirmNextDirective(done.state), eligibility: done.eligibility } : prev;
     });
     if (!soundAlreadyPlayed) {
       SoundFX.claimReward();
@@ -568,7 +553,10 @@ export function HostSystemApp() {
   const handleManualEntry = (title: string, amount: number) => {
     const isDeduction = amount < 0;
     const hadStreak = isDeduction && state.streak > 0;
-    updateState((prev) => addLedgerEntry(prev, { title, amount }).state);
+    updateState((prev) => {
+      const res = addLedgerEntry(prev, { title, amount });
+      return { state: res.state, eligibility: res.eligibility };
+    });
     setDemeritOpen(false);
     if (amount > 0) {
       SoundFX.claimReward();
@@ -615,14 +603,14 @@ export function HostSystemApp() {
 
   const handleUploadMedia = useCallback(
     async (file: File): Promise<{ ok: boolean; media?: TaskMedia; error?: string }> => {
-      if (!authToken) return { ok: false, error: '请先登录' };
-      const res = await apiUploadMedia(authToken, file);
+      if (!syncRef.current) return { ok: false, error: '同步尚未就绪' };
+      const res = await syncRef.current.uploadMedia(file);
       if (res.ok && res.url && res.kind) {
         return { ok: true, media: { url: res.url, kind: res.kind } };
       }
       return { ok: false, error: res.error || '上传失败' };
     },
-    [authToken]
+    []
   );
 
   const handleJumpQueue = (id: number) => {
@@ -669,7 +657,7 @@ export function HostSystemApp() {
     }
     updateState((prev) => {
       const res = rerollDirective(prev);
-      return res.ok ? res.state : prev;
+      return res.ok ? { state: res.state, eligibility: res.eligibility } : prev;
     });
     SoundFX.ding();
     pushToast(preview.cost > 0 ? `已换一条，扣 ¥${preview.cost}` : '已免费换一条', 'ok');
@@ -690,11 +678,11 @@ export function HostSystemApp() {
   };
 
   const handleRefreshPublicTasks = useCallback(async () => {
+    if (!syncRef.current) return;
     setPublicLoading(true);
     setPublicError(null);
     try {
-      await syncRef.current?.flush(false);
-      const res = await apiFetchPublicTasks(authToken);
+      const res = await syncRef.current.refreshPublicTasks();
       if (res.ok && res.tasks) {
         setPublicTasks(res.tasks);
       } else {
@@ -704,7 +692,7 @@ export function HostSystemApp() {
       setPublicLoading(false);
     }
     void syncRef.current?.pullIfStale();
-  }, [authToken]);
+  }, []);
 
   const handleTogglePublic = (id: number) => {
     const cur = latestStateRef.current;
@@ -768,7 +756,7 @@ export function HostSystemApp() {
     if (!res.ok) return;
     updateState((prev) => {
       const next = triggerMistake(prev, { id });
-      return next.ok ? next.state : prev;
+      return next.ok ? { state: next.state, eligibility: next.eligibility } : prev;
     });
     SoundFX.penalty();
     pushToast(
@@ -788,14 +776,20 @@ export function HostSystemApp() {
 
   const handleEditLedger = (id: number, title: string, amount: number) => {
     if (!state.ledger.some((e) => e.id === id)) return;
-    updateState((prev) => editLedgerEntry(prev, id, { title, amount })?.state ?? prev);
+    updateState((prev) => {
+      const next = editLedgerEntry(prev, id, { title, amount });
+      return next ? { state: next.state, eligibility: next.eligibility } : prev;
+    });
     SoundFX.ding();
     pushToast('账目已更新', 'ok');
   };
 
   const handleDeleteLedger = (id: number) => {
     if (!state.ledger.some((e) => e.id === id)) return;
-    updateState((prev) => deleteLedgerEntry(prev, id)?.state ?? prev);
+    updateState((prev) => {
+      const next = deleteLedgerEntry(prev, id);
+      return next ? { state: next.state, eligibility: next.eligibility } : prev;
+    });
     SoundFX.ding();
     pushToast('已撤销该笔账目', 'info');
   };
@@ -858,20 +852,17 @@ export function HostSystemApp() {
     username: string,
     password: string
   ): Promise<string | null> => {
-    if (!authToken) return '请先登录';
-    const res = await apiBindCredentials(authToken, username, password);
-    if (!res.ok) return res.error || '绑定失败，请稍后重试';
-    syncRef.current?.setUsername(res.username ?? username);
+    const err = await (syncRef.current?.bindCredentials(username, password) ??
+      Promise.resolve('同步尚未就绪'));
+    if (err) return err;
     SoundFX.levelUp();
     pushToast('已绑定，下次用用户名+密码登录', 'ok');
     return null;
   };
 
   const handleResetApiToken = async (): Promise<string | null> => {
-    if (!authToken) return '请先登录';
-    const res = await apiResetApiToken(authToken);
-    if (!res.ok || !res.sessionToken) return res.error || '重置失败，请稍后重试';
-    syncRef.current?.setSessionToken(res.sessionToken);
+    const err = await (syncRef.current?.resetApiToken() ?? Promise.resolve('同步尚未就绪'));
+    if (err) return err;
     SoundFX.ding();
     pushToast('API token 已重置，旧 token 已失效', 'ok');
     return null;
@@ -881,10 +872,8 @@ export function HostSystemApp() {
     password?: string;
     confirm?: string;
   }): Promise<string | null> => {
-    if (!authToken) return '请先登录';
-    const res = await apiDeleteAccount(authToken, payload);
-    if (!res.ok) return res.error || '注销失败，请稍后重试';
-    await syncRef.current?.logout();
+    const err = await (syncRef.current?.deleteAccount(payload) ?? Promise.resolve('同步尚未就绪'));
+    if (err) return err;
     setMineSection(null);
     setActiveTab('directive');
     pushToast('账号已注销，用户名已释放', 'info');

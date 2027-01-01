@@ -12,10 +12,12 @@ const NOW_MS = Date.UTC(2026, 11, 14, 2, 0, 0); // 2026-12-14 10:00 UTC+8
 
 function makeHarness(opts: {
   savedToken?: string | null;
+  savedUsername?: string | null;
   localState?: HostState;
   remote?: Partial<CloudRemoteAdapter>;
 } = {}) {
   let storedToken: string | null = opts.savedToken ?? null;
+  let storedUsername: string | null = opts.savedUsername ?? null;
   let storedState: HostState | null = opts.localState ?? null;
   let now = NOW_MS;
   let nextTimerId = 1;
@@ -28,6 +30,10 @@ function makeHarness(opts: {
     },
     clearToken: () => {
       storedToken = null;
+    },
+    loadUsername: () => storedUsername,
+    saveUsername: (u) => {
+      storedUsername = u;
     },
     hasLocalState: () => storedState !== null,
     loadLocalState: () => storedState ?? createDefaultState({ nowMs: now, rng: () => 0 }),
@@ -45,6 +51,11 @@ function makeHarness(opts: {
     loginLegacy: vi.fn(async (tok: string) => ({ ok: true, state: null, updatedAt: now, sessionToken: tok })),
     fetchState: vi.fn(async () => ({ ok: true, state: null, updatedAt: now })),
     pushState: vi.fn(async () => ({ ok: true, updatedAt: now })),
+    bindCredentials: vi.fn(async (_tok: string, u: string) => ({ ok: true, username: u })),
+    resetApiToken: vi.fn(async () => ({ ok: true, sessionToken: 'R'.repeat(28) })),
+    deleteAccount: vi.fn(async () => ({ ok: true })),
+    fetchPublicTasks: vi.fn(async () => ({ ok: true, tasks: [] })),
+    uploadMedia: vi.fn(async () => ({ ok: true, url: '/api/media/demo.gif', kind: 'image' as const })),
     ...opts.remote
   };
 
@@ -62,7 +73,13 @@ function makeHarness(opts: {
 
   const events = {
     applied: [] as { state: HostState; source: string; addedLedger?: number; coinsDelta?: number }[],
-    auth: [] as { token: string | null; authChecked: boolean; hydrated: boolean; syncReady: boolean }[],
+    auth: [] as {
+      token: string | null;
+      username: string | null;
+      authChecked: boolean;
+      hydrated: boolean;
+      syncReady: boolean;
+    }[],
     statuses: [] as string[],
     bootPrompts: [] as boolean[],
     unauthorized: [] as string[]
@@ -80,9 +97,11 @@ function makeHarness(opts: {
 
   return {
     coordinator,
+    storage,
     remote,
     events,
     getToken: () => storedToken,
+    getUsername: () => storedUsername,
     getLocalState: () => storedState,
     advanceNow: (ms: number) => {
       now += ms;
@@ -481,5 +500,139 @@ describe('SyncCoordinator ports & adapters', () => {
     await h.coordinator.pullIfStale();
     expect(h.events.statuses.at(-1)).toBe('synced');
     expect(h.coordinator.getLatestState().coins).toBe(80);
+  });
+
+  it('bindCredentials updates saved username via SyncStorageAdapter without touching global localStorage', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const fakeLocalStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
+    };
+    vi.stubGlobal('localStorage', fakeLocalStorage);
+    try {
+      const h = makeHarness({
+        savedToken: 'U'.repeat(28),
+        remote: {
+          fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+          bindCredentials: vi.fn(async (_t, u) => ({ ok: true, username: `${u}_server` }))
+        }
+      });
+
+      await h.coordinator.hydrate();
+      const err = await h.coordinator.bindCredentials('alice', 'secret123');
+      expect(err).toBeNull();
+      expect(h.remote.bindCredentials).toHaveBeenCalledWith('U'.repeat(28), 'alice', 'secret123');
+      expect(h.getUsername()).toBe('alice_server');
+      expect(h.events.auth.at(-1)?.username).toBe('alice_server');
+      expect(fakeLocalStorage.getItem).not.toHaveBeenCalled();
+      expect(fakeLocalStorage.setItem).not.toHaveBeenCalled();
+      expect(fakeLocalStorage.removeItem).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('resetApiToken updates session token cleanly', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const nextToken = 'N'.repeat(28);
+
+    const h = makeHarness({
+      savedToken: 'O'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+        resetApiToken: vi.fn(async () => ({ ok: true, sessionToken: nextToken }))
+      }
+    });
+
+    await h.coordinator.hydrate();
+    const err = await h.coordinator.resetApiToken();
+    expect(err).toBeNull();
+    expect(h.remote.resetApiToken).toHaveBeenCalledWith('O'.repeat(28));
+    expect(h.getToken()).toBe(nextToken);
+    expect(h.events.auth.at(-1)?.token).toBe(nextToken);
+  });
+
+  it('deleteAccount clears token, username, and session cleanly without flushing dirty state', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+
+    const h = makeHarness({
+      savedToken: 'X'.repeat(28),
+      savedUsername: 'bob',
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+        deleteAccount: vi.fn(async () => ({ ok: true }))
+      }
+    });
+
+    await h.coordinator.hydrate();
+    h.coordinator.notifyLocalChange({ ...initial, coins: 777 });
+    const err = await h.coordinator.deleteAccount({ password: 'pw' });
+    expect(err).toBeNull();
+    expect(h.remote.deleteAccount).toHaveBeenCalledWith('X'.repeat(28), { password: 'pw' });
+    expect(h.remote.pushState).not.toHaveBeenCalled();
+    expect(h.getToken()).toBeNull();
+    expect(h.getUsername()).toBeNull();
+    expect(h.getLocalState()).toBeNull();
+    expect(h.events.applied.at(-1)?.source).toBe('logout');
+    expect(h.events.auth.at(-1)).toMatchObject({
+      token: null,
+      username: null,
+      syncReady: false
+    });
+  });
+
+  it('refreshPublicTasks flushes pending local changes before fetching public tasks', async () => {
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const callOrder: string[] = [];
+
+    const h = makeHarness({
+      savedToken: 'P'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS })),
+        pushState: vi.fn(async () => {
+          callOrder.push('pushState');
+          return { ok: true, updatedAt: NOW_MS };
+        }),
+        fetchPublicTasks: vi.fn(async () => {
+          callOrder.push('fetchPublicTasks');
+          return { ok: true, tasks: [] };
+        })
+      }
+    });
+
+    await h.coordinator.hydrate();
+    h.coordinator.notifyLocalChange({ ...initial, coins: 420 });
+    const res = await h.coordinator.refreshPublicTasks();
+    expect(res.ok).toBe(true);
+    expect(callOrder).toEqual(['pushState', 'fetchPublicTasks']);
+    expect(h.remote.fetchPublicTasks).toHaveBeenCalledWith('P'.repeat(28));
+  });
+
+  it('uploadMedia delegates through CloudRemoteAdapter with active token and fails when unauthenticated', async () => {
+    const file = new File([new Uint8Array([1, 2, 3])], 'anim.gif', { type: 'image/gif' });
+
+    const unauth = makeHarness();
+    const unauthRes = await unauth.coordinator.uploadMedia(file);
+    expect(unauthRes.ok).toBe(false);
+    expect(unauth.remote.uploadMedia).not.toHaveBeenCalled();
+
+    const initial = createDefaultState({ nowMs: NOW_MS, rng: () => 0 });
+    initial.bootDate = todayStr(NOW_MS);
+    const authed = makeHarness({
+      savedToken: 'M'.repeat(28),
+      remote: {
+        fetchState: vi.fn(async () => ({ ok: true, state: initial, updatedAt: NOW_MS }))
+      }
+    });
+
+    await authed.coordinator.hydrate();
+    const res = await authed.coordinator.uploadMedia(file);
+    expect(res).toEqual({ ok: true, url: '/api/media/demo.gif', kind: 'image' });
+    expect(authed.remote.uploadMedia).toHaveBeenCalledWith('M'.repeat(28), file);
   });
 });

@@ -1,15 +1,25 @@
 import {
+  apiBindCredentials,
+  apiDeleteAccount,
+  apiFetchPublicTasks,
   apiFetchState,
   apiLogin,
   apiLoginLegacy,
   apiPushState,
   apiRegister,
+  apiResetApiToken,
+  apiUploadMedia,
   clearToken,
   loadSavedToken,
   loadSavedUsername,
   saveToken,
   saveUsername,
+  type BindCredentialsApiResult,
+  type DeleteAccountApiResult,
+  type MediaUploadApiResult,
+  type PublicTasksApiResult,
   type PushApiResult,
+  type ResetApiTokenApiResult,
   type StateApiResult,
   type SyncStatus
 } from './cloud-sync';
@@ -32,6 +42,8 @@ export interface SyncStorageAdapter {
   loadToken: () => string | null;
   saveToken: (token: string) => void;
   clearToken: () => void;
+  loadUsername: () => string | null;
+  saveUsername: (username: string | null) => void;
   hasLocalState: () => boolean;
   loadLocalState: () => HostState;
   saveLocalState: (state: HostState) => void;
@@ -48,6 +60,18 @@ export interface CloudRemoteAdapter {
     state: HostState,
     opts?: { keepalive?: boolean }
   ) => Promise<PushApiResult>;
+  bindCredentials: (
+    token: string,
+    username: string,
+    password: string
+  ) => Promise<BindCredentialsApiResult>;
+  resetApiToken: (token: string) => Promise<ResetApiTokenApiResult>;
+  deleteAccount: (
+    token: string,
+    payload: { password?: string; confirm?: string }
+  ) => Promise<DeleteAccountApiResult>;
+  fetchPublicTasks: (token?: string | null) => Promise<PublicTasksApiResult>;
+  uploadMedia: (token: string, file: File) => Promise<MediaUploadApiResult>;
 }
 
 export interface SyncTimerAdapter {
@@ -93,6 +117,11 @@ export interface SyncCoordinator {
   register: (username: string, password: string) => Promise<string | null>;
   login: (username: string, password: string) => Promise<string | null>;
   loginLegacy: (token: string) => Promise<string | null>;
+  bindCredentials: (username: string, password: string) => Promise<string | null>;
+  resetApiToken: () => Promise<string | null>;
+  deleteAccount: (payload: { password?: string; confirm?: string }) => Promise<string | null>;
+  refreshPublicTasks: () => Promise<PublicTasksApiResult>;
+  uploadMedia: (file: File) => Promise<MediaUploadApiResult>;
   setUsername: (username: string | null) => void;
   setSessionToken: (token: string) => void;
   logout: () => Promise<void>;
@@ -108,6 +137,8 @@ export function createBrowserSyncPorts(): SyncPorts {
       loadToken: loadSavedToken,
       saveToken,
       clearToken,
+      loadUsername: loadSavedUsername,
+      saveUsername,
       hasLocalState: hasLocalHostState,
       loadLocalState: loadHostState,
       saveLocalState: saveHostState,
@@ -124,7 +155,12 @@ export function createBrowserSyncPorts(): SyncPorts {
       login: apiLogin,
       loginLegacy: apiLoginLegacy,
       fetchState: apiFetchState,
-      pushState: apiPushState
+      pushState: apiPushState,
+      bindCredentials: apiBindCredentials,
+      resetApiToken: apiResetApiToken,
+      deleteAccount: apiDeleteAccount,
+      fetchPublicTasks: apiFetchPublicTasks,
+      uploadMedia: apiUploadMedia
     }
   };
 }
@@ -148,7 +184,7 @@ export function createSyncCoordinator(
 ): SyncCoordinator {
   const timers = ports.timers ?? defaultTimers();
   let token: string | null = null;
-  let username: string | null = loadSavedUsername();
+  let username: string | null = ports.storage.loadUsername();
   let syncReady = false;
   let dirty = false;
   let bootedTodayLocal = false;
@@ -181,7 +217,7 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.clearToken();
-    saveUsername(null);
+    ports.storage.saveUsername(null);
     token = null;
     username = null;
     syncReady = false;
@@ -205,7 +241,7 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.saveToken(nextToken);
-    saveUsername(nextUsername);
+    ports.storage.saveUsername(nextUsername);
     token = nextToken;
     username = nextUsername;
     dirty = false;
@@ -300,7 +336,7 @@ export function createSyncCoordinator(
     if (res.ok) {
       if (res.username !== undefined) {
         username = res.username;
-        saveUsername(res.username);
+        ports.storage.saveUsername(res.username);
       }
       if (dirty) {
         // Keep local edits performed while initial remote fetch was in flight
@@ -470,15 +506,31 @@ export function createSyncCoordinator(
 
   const setUsername = (next: string | null) => {
     username = next;
-    saveUsername(next);
+    ports.storage.saveUsername(next);
     emitAuth(true, true);
   };
 
-  const logout = async (): Promise<void> => {
-    if (dirty && token) {
-      await flush(true);
-    }
-    if (disposed) return;
+  const bindCredentials = async (name: string, password: string): Promise<string | null> => {
+    if (!token) return '请先登录';
+    const epoch = sessionEpoch;
+    const res = await ports.remote.bindCredentials(token, name, password);
+    if (disposed || epoch !== sessionEpoch) return null;
+    if (!res.ok) return res.error || '绑定失败，请稍后重试';
+    setUsername(res.username ?? name);
+    return null;
+  };
+
+  const resetApiToken = async (): Promise<string | null> => {
+    if (!token) return '请先登录';
+    const epoch = sessionEpoch;
+    const res = await ports.remote.resetApiToken(token);
+    if (disposed || epoch !== sessionEpoch) return null;
+    if (!res.ok || !res.sessionToken) return res.error || '重置失败，请稍后重试';
+    setSessionToken(res.sessionToken);
+    return null;
+  };
+
+  const clearLocalSession = () => {
     sessionEpoch += 1;
     cancelPushTimer();
     inFlightPush = null;
@@ -486,7 +538,7 @@ export function createSyncCoordinator(
     queuedKeepalive = false;
     lastPullAt = 0;
     ports.storage.clearToken();
-    saveUsername(null);
+    ports.storage.saveUsername(null);
     ports.storage.clearLocalState();
     token = null;
     username = null;
@@ -502,6 +554,37 @@ export function createSyncCoordinator(
     callbacks.onSyncStatus('idle');
   };
 
+  const deleteAccount = async (payload: {
+    password?: string;
+    confirm?: string;
+  }): Promise<string | null> => {
+    if (!token) return '请先登录';
+    const epoch = sessionEpoch;
+    const res = await ports.remote.deleteAccount(token, payload);
+    if (disposed || epoch !== sessionEpoch) return null;
+    if (!res.ok) return res.error || '注销失败，请稍后重试';
+    clearLocalSession();
+    return null;
+  };
+
+  const refreshPublicTasks = async (): Promise<PublicTasksApiResult> => {
+    await flush(false);
+    return ports.remote.fetchPublicTasks(token);
+  };
+
+  const uploadMedia = async (file: File): Promise<MediaUploadApiResult> => {
+    if (!token) return { ok: false, error: '请先登录' };
+    return ports.remote.uploadMedia(token, file);
+  };
+
+  const logout = async (): Promise<void> => {
+    if (dirty && token) {
+      await flush(true);
+    }
+    if (disposed) return;
+    clearLocalSession();
+  };
+
   return {
     hydrate,
     notifyLocalChange,
@@ -514,6 +597,11 @@ export function createSyncCoordinator(
     register,
     login,
     loginLegacy,
+    bindCredentials,
+    resetApiToken,
+    deleteAccount,
+    refreshPublicTasks,
+    uploadMedia,
     setUsername,
     setSessionToken,
     logout,
