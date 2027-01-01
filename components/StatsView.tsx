@@ -21,10 +21,10 @@ interface StatsViewProps {
 }
 
 const PERIOD_TABS: { key: ReportPeriod; label: string; netLabel: string }[] = [
-  { key: 'day', label: '今日', netLabel: '今日结余' },
-  { key: 'week', label: '本周', netLabel: '本周结余' },
-  { key: 'month', label: '本月', netLabel: '本月结余' },
-  { key: 'year', label: '本年', netLabel: '本年结余' },
+  { key: 'day', label: '日', netLabel: '今日结余' },
+  { key: 'week', label: '周', netLabel: '本周结余' },
+  { key: 'month', label: '月', netLabel: '本月结余' },
+  { key: 'year', label: '年', netLabel: '本年结余' },
   { key: 'all', label: '全部', netLabel: '全部结余' }
 ];
 
