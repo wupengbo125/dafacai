@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { calcTaskReward, type TaskItem } from '@/lib/host-data';
+import { calcTaskReward, type TaskItem } from '@/lib/host-domain';
 import { BottomSheet } from '@/components/BottomSheet';
 
 export interface ToastItem {

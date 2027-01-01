@@ -13,7 +13,7 @@ import {
   TIERED_SOUND_THRESHOLDS,
   TIERED_SPIRIT_THRESHOLDS,
   TIERED_STYLE_THRESHOLDS
-} from './unlock-thresholds';
+} from './host-domain';
 
 describe('cosmetics single-truth thresholds & tier tags', () => {
   it('formats tier tags consistently across yuan, thousand, and ten-thousand tiers', () => {
@@ -24,7 +24,7 @@ describe('cosmetics single-truth thresholds & tier tags', () => {
     expect(formatTierTag(10_000_000)).toBe('¥1000万');
   });
 
-  it('keeps catalog thresholds 1:1 aligned with unlock-thresholds.ts', () => {
+  it('keeps catalog thresholds 1:1 aligned with host-domain.ts', () => {
     for (const t of TIERED_STYLE_THRESHOLDS) {
       const opt = TIERED_SKIN_OPTIONS.find((o) => o.key === t.key);
       expect(opt?.minCoins).toBe(t.minCoins);

@@ -14,17 +14,19 @@ import {
   type SyncStatus
 } from './cloud-sync';
 import {
+  hasLocalHostState,
+  loadHostState,
+  saveHostState
+} from './host-data';
+import {
   CONFIG,
   backfillLedger,
   createDefaultState,
-  hasLocalHostState,
-  loadHostState,
   normalizeHostState,
   round2,
-  saveHostState,
   todayStr,
   type HostState
-} from './host-data';
+} from './host-domain';
 
 export interface SyncStorageAdapter {
   loadToken: () => string | null;

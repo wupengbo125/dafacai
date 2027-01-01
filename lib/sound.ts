@@ -1,4 +1,4 @@
-import type { SoundTheme } from './host-data';
+import type { SoundTheme } from './host-domain';
 
 const SILENT_WAV =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';

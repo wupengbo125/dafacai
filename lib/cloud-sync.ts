@@ -1,4 +1,4 @@
-import type { HostState, PublicTaskRecord } from '@/lib/host-data';
+import type { HostState, PublicTaskRecord } from './host-domain';
 import { validateMediaUpload } from './assets';
 
 export const TOKEN_STORAGE_KEY = 'host_system_auth_token_v1';

@@ -24,7 +24,7 @@ import {
   type TaskMedia,
   type TaskMediaKind,
   type TimeWindow
-} from '@/lib/host-data';
+} from '@/lib/host-domain';
 import {
   IconBolt,
   IconClose,

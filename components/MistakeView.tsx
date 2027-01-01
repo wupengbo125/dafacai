@@ -6,7 +6,7 @@ import {
   isSystemMistake,
   type LedgerEntry,
   type MistakeItem
-} from '@/lib/host-data';
+} from '@/lib/host-domain';
 import { IconEdit, IconPlus, IconTrash } from '@/components/Icons';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';

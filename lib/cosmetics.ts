@@ -1,10 +1,7 @@
 import {
   getSoundMinCoins,
   getSpiritMinCoins,
-  getStyleMinCoins
-} from './unlock-thresholds';
-import {
-  isStyleUnlocked,
+  getStyleMinCoins,
   type AccentTheme,
   type BaseVisualTheme,
   type RarityTier,
@@ -276,10 +273,6 @@ export function getThemeTopBarColor(key: StyleTheme, resolvedMode: ResolvedTheme
   if (resolvedMode === 'dark' && opt.topBarColorDark) return opt.topBarColorDark;
   if (resolvedMode === 'light' && opt.topBarColor) return opt.topBarColor;
   return MODE_BG[resolvedMode];
-}
-
-export function isThemeUnlocked(key: StyleTheme, coins: number): boolean {
-  return isStyleUnlocked(key, coins);
 }
 
 interface SpiritMetaDef {

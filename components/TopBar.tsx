@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getWealthRank } from '@/lib/host-data';
+import { getWealthRank } from '@/lib/cosmetics';
 
 interface TopBarProps {
   coins: number;

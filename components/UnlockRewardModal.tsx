@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  RARITY_META,
-  type SoundTheme,
-  type SpiritKey,
-  type StyleTheme,
-  type UnlockRewardPayload
-} from '@/lib/host-data';
+import { RARITY_META, type UnlockRewardPayload } from '@/lib/cosmetics';
+import type { SoundTheme, SpiritKey, StyleTheme } from '@/lib/host-domain';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
 import { BottomSheet } from '@/components/BottomSheet';
 

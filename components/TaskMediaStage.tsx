@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { TaskMedia } from '@/lib/host-data';
+import type { TaskMedia } from '@/lib/host-domain';
 import { IconLink, IconPlay, IconVolume, IconVolumeOff } from '@/components/Icons';
 import { isBuiltinTaskDemoUrl, useResolvedMediaUrl } from '@/lib/assets';
 

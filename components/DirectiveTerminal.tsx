@@ -11,7 +11,7 @@ import {
   type SpiritKey,
   type TaskItem,
   type TimerState
-} from '@/lib/host-data';
+} from '@/lib/host-domain';
 import {
   clampDurationMinutes,
   completeDirectiveTimer,

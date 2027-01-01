@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getSpiritOption, type SpiritKey } from '@/lib/host-data';
+import { getSpiritOption } from '@/lib/cosmetics';
+import type { SpiritKey } from '@/lib/host-domain';
 import { spiritSheetUrl } from '@/lib/assets';
 
 export type CompanionMood = 'idle' | 'focus' | 'happy' | 'sad';

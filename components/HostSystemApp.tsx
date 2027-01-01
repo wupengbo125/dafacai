@@ -13,23 +13,16 @@ import {
   deleteLedgerEntry,
   deleteMistake,
   deleteTask,
-  detectUnlockedRewards,
   editLedgerEntry,
   editMistake,
   editTask,
   hasTaskInputChanged,
   enforceEligibility,
   ensureCurrentDirective,
-  formatCompactAmount,
-  getWealthRank,
-  getSoundOption,
-  getSpiritOption,
-  getThemeOption,
   isSoundUnlocked,
   isSpiritUnlocked,
+  isStyleUnlocked,
   isSystemMistake,
-  isThemeUnlocked,
-  mergeUnlockRewards,
   cancelQueueJump,
   importPublicTask,
   jumpQueueTask,
@@ -47,9 +40,18 @@ import {
   type TaskInput,
   type TaskItem,
   type TaskMedia,
-  type ThemeMode,
+  type ThemeMode
+} from '@/lib/host-domain';
+import {
+  detectUnlockedRewards,
+  formatCompactAmount,
+  getSoundOption,
+  getSpiritOption,
+  getThemeOption,
+  getWealthRank,
+  mergeUnlockRewards,
   type UnlockRewardPayload
-} from '@/lib/host-data';
+} from '@/lib/cosmetics';
 import { applyAppearance } from '@/lib/appearance';
 import { apiBindCredentials, apiDeleteAccount, apiFetchPublicTasks, apiResetApiToken, apiUploadMedia, type SyncStatus } from '@/lib/cloud-sync';
 import {
@@ -226,7 +228,7 @@ export function HostSystemApp() {
           eligibility.styleDowngradedFrom ??
           (next.coins < prev.coins &&
           next.style !== prev.style &&
-          !isThemeUnlocked(prev.style, next.coins)
+          !isStyleUnlocked(prev.style, next.coins)
             ? prev.style
             : undefined);
         const soundDowngradedFrom =
@@ -409,7 +411,7 @@ export function HostSystemApp() {
   }, []);
 
   const handleSetStyle = (style: StyleTheme) => {
-    if (!isThemeUnlocked(style, state.coins)) {
+    if (!isStyleUnlocked(style, state.coins)) {
       const opt = getThemeOption(style);
       const minCoins = opt.minCoins ?? 0;
       const gap = Math.max(0, minCoins - state.coins);

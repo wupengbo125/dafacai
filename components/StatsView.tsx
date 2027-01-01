@@ -9,7 +9,7 @@ import {
   type HostState,
   type LedgerEntry,
   type ReportPeriod
-} from '@/lib/host-data';
+} from '@/lib/host-domain';
 import { IconChevronLeft, IconChevronRight, IconEdit, IconTrash } from '@/components/Icons';
 import { SwipeRow, type SwipeAction } from '@/components/SwipeRow';
 import { BottomSheet } from '@/components/BottomSheet';

@@ -12,9 +12,6 @@ import {
   type TaskItem
 } from './host-domain';
 
-export * from './host-domain';
-export * from './cosmetics';
-
 // ── 浏览器 localStorage 适配层 ─────────────────────────────────────
 
 export function hasLocalHostState(): boolean {

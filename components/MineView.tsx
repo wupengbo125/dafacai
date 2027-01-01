@@ -13,16 +13,18 @@ import {
   getSoundOption,
   getSpiritOption,
   getThemeOption,
-  getWealthRank,
+  getWealthRank
+} from '@/lib/cosmetics';
+import {
   isSoundUnlocked,
   isSpiritUnlocked,
-  isThemeUnlocked,
+  isStyleUnlocked,
   type RarityTier,
   type SoundTheme,
   type SpiritKey,
   type StyleTheme,
   type ThemeMode
-} from '@/lib/host-data';
+} from '@/lib/host-domain';
 import { maskToken, type SyncStatus } from '@/lib/cloud-sync';
 import { SpiritAvatar } from '@/components/SpiritCompanion';
 import { IconLock, IconSparkle } from '@/components/Icons';
@@ -331,7 +333,7 @@ export function MineView({
               <div className="grid grid-cols-2 gap-2">
                 {TIERED_SKIN_OPTIONS.filter((opt) => opt.rarity === skinRarity).map((opt) => {
                   const minCoins = opt.minCoins ?? 0;
-                  const unlocked = isThemeUnlocked(opt.key, coins);
+                  const unlocked = isStyleUnlocked(opt.key, coins);
                   const active = styleTheme === opt.key;
                   const previewing = previewStyle === opt.key && !active;
                   const gap = Math.max(0, minCoins - coins);
