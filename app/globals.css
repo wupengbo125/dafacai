@@ -1746,7 +1746,8 @@ input, textarea, select {
   color: var(--primary-bright); letter-spacing: -.01em;
 }
 .qz-ledger-net.is-negative { color: var(--negative); }
-.qz-ledger-hero .qz-filter-item { padding: 4px 8.5px; font-size: 12px; }
+.qz-ledger-hero .qz-filter { display: grid; grid-template-columns: repeat(5, 1fr); flex: 1; min-width: 0; }
+.qz-ledger-hero .qz-filter-item { justify-content: center; padding: 4px 6px; font-size: 12.5px; }
 .qz-pager-btn {
   width: 36px; height: 36px; display: grid; place-items: center;
   border-radius: 999px; border: 1px solid var(--border-subtle);
